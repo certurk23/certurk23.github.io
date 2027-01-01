@@ -107,6 +107,7 @@ const settled = p => p.waitForFunction(() => [...document.fonts].some(f => /Plex
     await p.mouse.move(5, 600); await b.click();
     assert.equal(await b.getAttribute('aria-expanded'), 'true');
     assert.equal(await p.locator('#menu-tools a').count(), 8);
+    await p.locator('#menu-tools a[aria-current=page]').waitFor();      // the menu fades in
     assert.equal(await p.locator('#menu-tools a[aria-current=page]').innerText(), 'Portfolio risk');
     await p.keyboard.press('Escape'); assert.equal(await b.getAttribute('aria-expanded'), 'false');
     await p.close();

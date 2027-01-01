@@ -132,7 +132,7 @@ def signals_regions(sig, breadth, buys, series):
     vals = sorted(v for _, v, _ in series)
     below = sum(v < breadth['breadth_pct'] for v in vals)
     summary = (
-        f'<div class="q-tiles" {scan_attrs(sig)}>'
+        f'<div class="q-tiles five" {scan_attrs(sig)}>'
         + tile('Session', day(md), f'scanned {stamp(sig["updated"])}')
         + tile('<span class="q-lab buy">BUY</span>', n, f'{n} of {scored} scored ({breadth["breadth_pct"]:.1f}%)')
         + tile('<span class="q-lab watch">WATCH</span>', scored - n, f'below {THR} of {NSIG}')
@@ -268,7 +268,7 @@ def home_regions(sig, b, sec, series, buys):
         f'<a class="more" href="/indices/signal-breadth.html">Full history</a></figcaption>'
         f'<div class="big"><b>{b["breadth_pct"]:.1f}%</b> <span>of stocks scored, {day(b["market_date"])}<br>{word} {day(dates[-2]).rsplit(" ", 1)[0]}</span></div>{svg}</figure>'),
         'HOME_SESSION': (
-        f'<div class="q-tiles" {scan_attrs(sig)}>' + tile('Session', day(b['market_date']), f'scanned {stamp(sig["updated"])}')
+        f'<div class="q-tiles five" {scan_attrs(sig)}>' + tile('Session', day(b['market_date']), f'scanned {stamp(sig["updated"])}')
         + tile('BUY signals', f'{b["buy_signals"]} of {b["scored_stocks"]}', f'{len(new)} new, {len(gone)} dropped off') + tile('Median score', f'{b["median_score"]}/{NSIG}', f'BUY starts at {THR}')
         + tile('Strongest sector', esc(top['sector']), f'mean score {top["mean_score"]:.1f}') + tile('Weakest sector', esc(low['sector']), f'mean score {low["mean_score"]:.1f}') + '</div>')}
 

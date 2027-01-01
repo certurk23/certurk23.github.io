@@ -41,22 +41,22 @@ def evidence(i):
 # an illustration, never a result.
 ART = {
     '/learn/does-signal-breadth-predict-returns.html': ('breadth-predict', 'Many threads rise together, then break into scattered dots beyond a vertical line'),
-    '/learn/signal-breadth-twenty-days.html': ('breadth-twenty', 'Twenty bright vertical strokes beside sixty-five faint ones'),
+    '/learn/signal-breadth-twenty-days.html': ('breadth-twenty', 'Eighty-five small discs in rows, the first twenty filled'),
     '/learn/signal-anatomy-30-checks.html': ('signal-anatomy', 'Thirty strands gathering into nine cords'),
-    '/learn/dsr-trials-experiment.html': ('dsr-trials', 'A hundred arches of different heights, the tallest one bright'),
+    '/learn/dsr-trials-experiment.html': ('dsr-trials', 'A field of identical overlapping fans, one of them picked out in white'),
     '/learn/psr-uncertainty-at-n-24.html': ('psr-uncertainty', 'Twenty-four points inside many uneven rings'),
-    '/learn/hrp-drift-anatomy.html': ('hrp-drift', 'One ellipse drawn again and again, turned slightly each time'),
-    '/learn/vpin-classifier-noise-floor.html': ('vpin-noise', 'Two sets of concentric rings interfering'),
-    '/learn/degenerate-inputs.html': ('degenerate', 'A regular grid twisting into a single hole'),
-    '/learn/how-to-verify-a-quant-implementation.html': ('verify', 'Parallel lines, out of step inside a circle'),
+    '/learn/hrp-drift-anatomy.html': ('hrp-drift', 'Nested squares, each turned a little further than the last'),
+    '/learn/vpin-classifier-noise-floor.html': ('vpin-noise', 'Two lattices of dots, slightly turned, making a new pattern where they overlap'),
+    '/learn/degenerate-inputs.html': ('degenerate', 'A chequered field twisting into a single point'),
+    '/learn/how-to-verify-a-quant-implementation.html': ('verify', 'Ruled lines, out of step inside a circle'),
     '/paper-vpin-order-flow-toxicity.html': ('vpin', 'Flow lines bending around four equal discs'),
-    '/paper-hierarchical-risk-parity.html': ('hrp', 'A circular tree of clusters with one bright branch'),
+    '/paper-hierarchical-risk-parity.html': ('hrp', 'A field divided again and again into hatched rectangles, one branch in green'),
     '/paper-probabilistic-sharpe-ratio.html': ('psr', 'A hill drawn in contour lines, bright beyond a threshold'),
-    '/paper-bid-ask-spread-dynamics.html': ('spread', 'Two fields of parallel lines with a gap between them that widens and narrows'),
+    '/paper-bid-ask-spread-dynamics.html': ('spread', 'A solid wall and a ruled wall, with a gap between them that widens and narrows'),
     '/paper-slippage-latency-modeling.html': ('slippage', 'Rings spreading from a source that keeps moving'),
     '/reports/vpin-example.html': ('report-vpin', 'An engraved rosette, as on a certificate'),
-    '/reports/hrp-example.html': ('report-hrp', 'An engraved rosette, as on a certificate'),
-    '/reports/psr-worked-example.html': ('report-psr', 'An engraved rosette, as on a certificate'),
+    '/reports/hrp-example.html': ('report-hrp', 'A circle whose chords trace a heart-shaped curve'),
+    '/reports/psr-worked-example.html': ('report-psr', 'Crossing waves, like the border of a banknote'),
 }
 
 
@@ -143,7 +143,7 @@ def home():
   and the <a href="/indices/sector-confluence.html">sector averages</a>, with <a href="/datasets.html">downloads</a>. It describes the market&rsquo;s recent past. We tested whether it says anything about the future, and the answer is below.</p></section>
 
   <section class="q-sec"><div class="q-sh"><h2>Research from our own data and simulations</h2><a href="/papers.html">Research library</a></div>
-  <div class="q-lead">{story(research[0], 'big', '(max-width:700px) 345px, (max-width:960px) 92vw, 680px')}<div class="stack">{"".join(story(i) for i in research[1:])}</div></div></section>
+  <div class="q-lead">{story(research[0], 'big', '(max-width:700px) 345px, (max-width:960px) 92vw, 610px')}<div class="stack">{"".join(story(i) for i in research[1:])}</div></div></section>
 
   <section class="q-sec"><div class="q-sh"><h2>{K.words(K.count('tool')).capitalize()} calculators that show their working</h2><a href="/tools/">All calculators</a></div>
   <p class="q-sub">Each one prints every intermediate step, explains what the answer does not cover, and is tested against values computed separately in Python.</p>
@@ -270,14 +270,14 @@ def signals():
   <p class="qm-lede">After each US close we score <strong>{U} liquid US-listed stocks</strong> on <strong>{NS} technical checks</strong>. A stock that passes <strong>{T} or more</strong> is listed as BUY. Anything below the threshold is WATCH. The label describes recent price behaviour. It is not a recommendation, and it has no verified trading record.</p>
   <nav class="q-jump" aria-label="Sections"><a href="#signals">The BUY list</a><a href="#changes">What changed</a><a href="#spread">Score spread</a><a href="#excluded">Not scored</a><a href="#decision-logic">How the scan decides</a><a href="#limits">What a BUY does not tell you</a></nav>
 {region('SIGNALS_SUMMARY')}
-  <h2 id="signals">The BUY list</h2>
+  <div class="q-lhead"><h2 id="signals">The BUY list</h2>
   <div class="q-toolbar" data-filters="signalTable">
     <label>Symbol or sector<input type="search" data-filter="name" autocomplete="off"></label>
     <label>Sector<select data-filter="sector"><option value="">All</option>{region('SECTOR_OPTIONS')}</select></label>
     <label>At least<select data-filter="score" data-min><option value="">{T} checks</option><option value="{T + 1}">{T + 1}</option><option value="{T + 2}">{T + 2}</option><option value="{T + 3}">{T + 3}</option></select></label>
     <label class="c"><input type="checkbox" data-filter="new"> New since the last scan</label>
     <p class="q-status" data-count role="status"></p>
-  </div>
+  </div></div>
   <div class="q-views" role="group" aria-label="Columns to show"><button type="button" aria-pressed="true">Price</button><button type="button" aria-pressed="false">Momentum</button><button type="button" aria-pressed="false">Range</button><button type="button" aria-pressed="false">Sector</button></div>
   <div class="q-scroll q-page" tabindex="0" role="region" aria-label="BUY list"><table class="q-table q-sig cap" id="signalTable" data-view="0" data-sortable>
     <caption>End-of-day figures for the session above. Column meanings are explained below the table.</caption>

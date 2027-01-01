@@ -7,10 +7,11 @@
 
 /* Local stand-ins with the web fonts' widths and heights, so text does not move
    when the real files arrive. */
-@font-face{font-family:QS;font-weight:600;src:local("Times New Roman Bold"),local("TimesNewRomanPS-BoldMT");size-adjust:95.2%;ascent-override:108.9%;descent-override:35.2%;line-gap-override:0%}
+@font-face{font-family:QS;font-weight:600;src:local("Times New Roman Bold"),local("TimesNewRomanPS-BoldMT");size-adjust:95.6%;ascent-override:108.4%;descent-override:35%;line-gap-override:0%}
 @font-face{font-family:QN;font-weight:600;src:local("Noto Serif Bold"),local("NotoSerif-Bold"),local("Georgia Bold");size-adjust:79.9%;ascent-override:129.7%;descent-override:42%;line-gap-override:0%}
-@font-face{font-family:QA;font-weight:400 500;src:local("Arial"),local("Roboto"),local("Liberation Sans");size-adjust:100.7%;ascent-override:101.8%;descent-override:27.3%;line-gap-override:0%}
-@font-face{font-family:QA;font-weight:600 700;src:local("Arial Bold"),local("Roboto Bold"),local("Liberation Sans Bold");size-adjust:97.7%;ascent-override:104.9%;descent-override:28.1%;line-gap-override:0%}
+@font-face{font-family:QA;font-weight:400;src:local("Arial"),local("Roboto"),local("Liberation Sans");size-adjust:100.7%;ascent-override:101.8%;descent-override:27.3%;line-gap-override:0%}
+@font-face{font-family:QA;font-weight:500;src:local("Arial"),local("Roboto"),local("Liberation Sans");size-adjust:103%;ascent-override:99.5%;descent-override:26.7%;line-gap-override:0%}
+@font-face{font-family:QA;font-weight:600 700;src:local("Arial Bold"),local("Roboto Bold"),local("Liberation Sans Bold");size-adjust:97.4%;ascent-override:105.2%;descent-override:28.2%;line-gap-override:0%}
 
 :root{
   color-scheme:dark;
@@ -30,6 +31,7 @@
   --bg2:var(--s1);--bg3:var(--s2);--border:var(--ln);--border2:var(--ln2);
   --q-text:var(--tx);--q-soft:var(--tx2);--q-dim:var(--tx3);--q-accent:var(--em);--q-line:var(--ln);--q-panel:var(--s1);
 }
+[data-theme="dark"] .pic img{filter:brightness(.92)}
 [data-theme="light"]{
   color-scheme:light;
   --bg:#f7f9f8;--s1:#fff;--s2:#eff3f1;--s3:#e3e9e6;
@@ -73,6 +75,13 @@ h4{font:600 16px/1.4 var(--sans)}
 .qm-crumb a:hover{color:var(--emt);text-decoration:underline}
 .qm-lede{font-size:clamp(17px,1.5vw,19px);line-height:1.6;color:var(--tx2);max-width:46em;text-wrap:pretty}
 .q-top+.qm-lede,.q-body>.qm-lede:first-child{margin:0 0 24px}
+/* compact head for the data pages */
+@media(min-width:960px){
+  .dash .q-top{padding:18px 0 10px}
+  .dash .qm-crumb{margin-bottom:8px}
+  .dash .q-top h1{font-size:36px;max-width:none}
+  .dash>.qm-lede{font-size:17px;line-height:1.55;max-width:none;margin-bottom:14px}
+}
 .q-rule{border:0;border-top:3px double var(--ln2)}
 .q-cols{display:grid;grid-template-columns:minmax(0,1fr);border-top:3px double var(--ln2);padding-top:30px}
 .q-body{min-width:0;max-width:760px}
@@ -185,13 +194,18 @@ main code{font-family:var(--mono);font-size:.875em;background:var(--s2);border-r
   :root{--gut:18px;--head:60px}
   .q-top{padding:20px 0 20px}
   .qm-crumb{margin-bottom:12px}
+  .qm-crumb .last{display:none}
   .q-cols{padding-top:22px}
   .q-body h2{margin-top:38px}
   .q-body p,.q-body li,.q-body dd{font-size:16.5px;line-height:1.65}
   .qm-answer p{font-size:17px}
-  .qm-formula,.q-steps,.code-body pre,.qm-repro pre,.qm-cite pre{font-size:12.5px}
+  .qm-formula,.q-steps,.code-body pre,.qm-repro pre,.qm-cite pre{font-size:13px;padding-left:14px;padding-right:14px}
+  .q-toc a:not([class]){padding:11px 16px}
+  .math-block{padding:14px 12px}
+  .math-block mjx-container{font-size:104%!important}
   .qm-record dl{grid-template-columns:minmax(0,1fr);gap:0}
   .qm-record dd{margin-bottom:10px!important}
   .key-takeaways,.qm-repro{padding-left:18px;padding-right:18px}
 }
+@media(max-width:374px){.math-block mjx-container{font-size:90%!important}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

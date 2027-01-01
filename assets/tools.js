@@ -109,7 +109,7 @@
           '<text' + (k === n - 1 ? ' class="lb"' : '') + ' x="' + (b[1] < 0 && b[0] === 0 ? a - 6 : a + w + 7).toFixed(1) + '" y="' + (yy + 10.5) + '"' + (b[1] < 0 && b[0] === 0 ? ' text-anchor="end"' : '') + '>' + esc(b[3]) + '</text>';
       });
     });
-    s += '<line class="axis" x1="' + X(0).toFixed(1) + '" x2="' + X(0).toFixed(1) + '" y1="2" y2="' + H + '"/>';
+    if (!over || lo < 0) s += '<line class="axis" x1="' + X(0).toFixed(1) + '" x2="' + X(0).toFixed(1) + '" y1="2" y2="' + H + '"/>';
     return figure(o, o.legend || '', W, H, s);
   }
   function gauge(g) {

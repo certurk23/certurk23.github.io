@@ -33,10 +33,11 @@ async function pool(items, n, fn) {
 
 /* Runs in the page. Problems a reader would hit, as strings. */
 function inspect() {
-  const out = [], de = document.documentElement;
-  if (de.scrollWidth > window.innerWidth + 1) {
-    const wide = [...document.querySelectorAll('main *')].find(e => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.q-scroll,.q-fig,pre,.qm-formula,.qm-tablewrap,.qm-table-wrap,.code-body,.q-steps,.MathJax,mjx-container'));
-    out.push('page scrolls sideways by ' + (de.scrollWidth - innerWidth) + 'px' + (wide ? ' (' + wide.tagName + '.' + wide.className + ')' : ''));
+  // clientWidth, not innerWidth: a phone zooms out to fit a page that is too wide, and innerWidth grows with it.
+  const out = [], de = document.documentElement, screenW = de.clientWidth;
+  if (de.scrollWidth > screenW + 1) {
+    const wide = [...document.querySelectorAll('main *')].find(e => e.getBoundingClientRect().right > screenW + 1 && !e.closest('.q-scroll,.q-fig,pre,.qm-formula,.qm-tablewrap,.qm-table-wrap,.code-body,.q-steps,.MathJax,mjx-container'));
+    out.push('page scrolls sideways by ' + (de.scrollWidth - screenW) + 'px' + (wide ? ' (' + wide.tagName + '.' + wide.className + ')' : ''));
   }
   document.querySelectorAll('img:not([alt])').forEach(i => out.push('image without alt ' + i.src));
   document.querySelectorAll('input:not([type=hidden]),select,textarea').forEach(i => { if (!i.labels.length && !i.getAttribute('aria-label')) out.push('unlabelled field ' + (i.id || i.name)); });
@@ -62,6 +63,9 @@ function inspect() {
   return out;
 }
 
+/* Web fonts arrive after the load event and change every width. Offline, carry on without them. */
+const settled = p => p.waitForFunction(() => [...document.fonts].some(f => /Plex Sans/.test(f.family) && f.status === 'loaded'), null, { timeout: 4000 }).catch(() => {}).then(() => p.evaluate(() => document.fonts.ready.then(() => {})));
+
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + server.address().port;
@@ -75,24 +79,23 @@ function inspect() {
   const urls = [...fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8').matchAll(/<loc>https:\/\/quantmedia\.io([^<]*)</g)].map(m => m[1]).concat('/search.html', '/no/such/page');
 
   // --- every page, three ways ---
-  for (const [label, opt, theme] of [['desktop, dark', { viewport: { width: 1280, height: 900 } }, 'dark'], ['desktop, light', { viewport: { width: 1280, height: 900 } }, 'light'],
+  await pool([['desktop, dark', { viewport: { width: 1280, height: 900 } }, 'dark'], ['desktop, light', { viewport: { width: 1280, height: 900 } }, 'light'],
     ['phone', { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true }, 'dark'], ['smallest phone, light', { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true }, 'light'],
-    ['tablet, light', { viewport: { width: 768, height: 1024 } }, 'light']]) {
-    await check(`${urls.length} pages, ${label}: no script errors, missing files, overflow, contrast or labelling faults`, async () => {
+    ['tablet, light', { viewport: { width: 768, height: 1024 } }, 'light']], 3, ([label, opt, theme]) =>
+    check(`${urls.length} pages, ${label}: no script errors, missing files, overflow, contrast or labelling faults`, async () => {
       const c = await context(opt, theme), bad = [];
-      await pool(urls, 6, async u => {
+      await pool(urls, 5, async u => {
         const p = await c.newPage();
         p.on('pageerror', e => bad.push(`${u}: ${e.message}`));
         p.on('response', r => { if (r.url().startsWith(base) && r.status() >= 400 && !u.startsWith('/no/')) bad.push(`${u}: ${r.status()} ${r.url()}`); });
         await p.goto(base + u, { waitUntil: 'load' });
-        await p.waitForTimeout(150);
+        await settled(p); await p.waitForTimeout(60);
         (await p.evaluate(inspect)).forEach(m => bad.push(`${u}: ${m}`));
         await p.close();
       });
       await c.close();
       assert.ok(!bad.length, bad.length + ' problems\n' + bad.slice(0, 58).join('\n'));
-    });
-  }
+    }));
 
   const c = await context({ viewport: { width: 1280, height: 900 } });
   const open = async u => { const p = await c.newPage(); await p.goto(base + u, { waitUntil: 'load' }); return p; };
@@ -145,16 +148,17 @@ function inspect() {
     assert.deepEqual(rsi, rsi.slice().sort((a, b) => b - a)); await p.close();
   });
   await check('signals on a phone: one group of columns at a time, never wider than the screen, all rows on request', async () => {
-    const m = await context({ viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true }, 'light'), p = await m.newPage(); await p.goto(base + '/quantum-signals.html');
+    for (const width of [320, 360, 430]) {
+    const m = await context({ viewport: { width, height: 640 }, isMobile: true, hasTouch: true }, 'light'), p = await m.newPage(); await p.goto(base + '/quantum-signals.html'); await settled(p);
+    const all = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/quantum_signals.json'), 'utf8')).buy_count;
+    if (await p.locator('.q-more').count()) await p.locator('.q-more').click();      // the widest figures may be in the hidden rows
     for (let i = 0; i < 4; i++) {
       await p.locator('.q-views button').nth(i).click();
       assert.equal(await p.locator('.q-views button[aria-pressed=true]').count(), 1);
       assert.ok(await p.locator('#signalBody tr').first().locator('td:visible').count() >= 2, 'group ' + i + ' shows too little');
-      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && document.querySelector('#signalTable').getBoundingClientRect().right <= innerWidth + 1), 'group ' + i + ' is wider than the screen');
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1 && document.querySelector('#signalTable').getBoundingClientRect().right <= document.documentElement.clientWidth + 1), 'group ' + i + ' is wider than a ' + width + ' px screen');
     }
-    const all = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/quantum_signals.json'), 'utf8')).buy_count;
-    if (await p.locator('.q-more').count()) await p.locator('.q-more').click();
-    assert.equal(await p.locator('#signalBody tr:visible').count(), all); await m.close();
+    assert.equal(await p.locator('#signalBody tr:visible').count(), all); await m.close(); }
   });
   await check('library shows one topic and returns to all', async () => {
     const p = await open('/papers.html'), vis = () => p.locator('li[data-topics]:visible').count(), total = await vis();

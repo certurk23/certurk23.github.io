@@ -121,7 +121,7 @@ def page(slug, title, description, h1, crumb, body, schema_type='Article', extra
             {'@type': 'ListItem', 'position': i + 1, 'name': n, 'item': SITE + u}
             for i, (n, u) in enumerate(trail + [(h1, chrome.url_of(slug))])]})
     crumbs = ('' if slug == 'index.html' else '<nav class="qm-crumb" aria-label="Breadcrumb">' + ' &rsaquo; '.join(
-        f'<a href="{u}">{n}</a>' for n, u in trail) + f' &rsaquo; <span aria-current="page">{h1}</span></nav>')
+        f'<a href="{u}">{n}</a>' for n, u in trail) + f'<span class="last"> &rsaquo; <span aria-current="page">{h1}</span></span></nav>')
     record = byline(item) if item and item['kind'] in K.RESEARCH else ''
     rel = PS.related(item['url']) if show_related and item else ''
     og = 'article' if schema_type == 'Article' else 'website'
@@ -182,7 +182,7 @@ def page(slug, title, description, h1, crumb, body, schema_type='Article', extra
 <body>
 {chrome.header(slug)}
 <main id="content">
-<div class="page-wrap">
+<div class="page-wrap{' dash' if slug in DASH else ''}">
 {top}{full}{cols}
 </div>
 </main>
@@ -192,6 +192,9 @@ def page(slug, title, description, h1, crumb, body, schema_type='Article', extra
 </html>
 '''
 
+
+# Pages that open on today's figures: a compact head, so the data starts on the first screen.
+DASH = ('quantum-signals.html', 'indices/signal-breadth.html', 'indices/sector-confluence.html')
 
 QM_ANCHOR = re.compile(
     r'<!-- QM:([A-Z_]+):START -->(.*?)<!-- QM:[A-Z_]+:END -->', re.DOTALL)

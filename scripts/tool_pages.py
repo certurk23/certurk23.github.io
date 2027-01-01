@@ -60,9 +60,11 @@ def tool(name, *groups):
 
 def table(head, rows, cap='', num=True):
     n = ' class="n"' if num else ''
-    return ('<div class="q-scroll"><table class="q-table">' + (f'<caption>{cap}</caption>' if cap else '')
+    stack = not num and len(head) > 2                      # tables of prose become a list on phones
+    cell = lambda i, c: f'<td{n}' + (f' data-h="{esc(head[i])}"' if stack and head[i] not in ('Detail', 'What each one asks') else '') + f'>{c}</td>'
+    return (f'<div class="q-scroll"><table class="q-table{" q-stack" if stack else ""}">' + (f'<caption>{cap}</caption>' if cap else '')
             + '<thead><tr>' + ''.join(f'<th{n if i else ""}>{h}</th>' for i, h in enumerate(head)) + '</tr></thead><tbody>'
-            + ''.join('<tr>' + ''.join(f'<th scope="row">{c}</th>' if i == 0 else f'<td{n}>{c}</td>' for i, c in enumerate(r)) + '</tr>' for r in rows)
+            + ''.join('<tr>' + ''.join(f'<th scope="row">{c}</th>' if i == 0 else cell(i, c) for i, c in enumerate(r)) + '</tr>' for r in rows)
             + '</tbody></table></div>')
 
 

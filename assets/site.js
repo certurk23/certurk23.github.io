@@ -169,12 +169,12 @@
         bs.forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
       });
     });
-    var n = t.tBodies[0].rows.length;
+    var n = t.tBodies[0].rows.length, box = t.closest('.q-scroll');
     if (n <= 18) t.classList.remove('cap');
     else {
       var more = d.createElement('button');
       more.type = 'button'; more.className = 'q-btn alt q-more'; more.textContent = 'Show all ' + n + ' stocks';
-      t.parentNode.parentNode.insertBefore(more, t.parentNode.nextSibling);
+      box.parentNode.insertBefore(more, box.nextSibling);
       var uncap = function () { t.classList.remove('cap'); more.remove(); };
       more.addEventListener('click', uncap);
       $$('[data-filter]', g.parentNode).forEach(function (c) { c.addEventListener('input', uncap); });

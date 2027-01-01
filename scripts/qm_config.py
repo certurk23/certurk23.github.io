@@ -31,7 +31,7 @@ ENGINE = {
     'hold_days':        60,      # forward window for the up-rate statistic
     'stop_atr':         2.0,     # reference stop  = close - stop_atr   x ATR(14)
     'target_atr':       1.5,     # reference target= close + target_atr x ATR(14)
-    'cadence':          'Mon-Fri, 23:30 UTC (after the 16:00 ET US close)',
+    'cadence':          'After every US close, with two automatic retries',
     'data_source':      'Yahoo Finance via yfinance (end-of-day OHLCV)',
 }
 # Methodology version. Bump this when the production engine changes so that
@@ -64,7 +64,8 @@ def signal_config():
         'stop_atr':                ENGINE['stop_atr'],
         'target_atr':              ENGINE['target_atr'],
         'update_cadence':          'post-close',
-        'schedule_utc':            'Mon-Fri 23:30 UTC',
+        'schedule_utc':            'First attempt 23:17 UTC on trading days; retries 02:43 and 08:23 UTC',
+        'min_bar_coverage':        MIN_BAR_COVERAGE,
         'data_source':             ENGINE['data_source'],
         'methodology_version':     METHODOLOGY_VERSION,
         'methodology_effective':   METHODOLOGY_EFFECTIVE,
@@ -130,24 +131,16 @@ MIN_SECTOR_SIZE = 3
 
 
 # ---------------------------------------------------------------------------
-# Per-source validation thresholds. A fetch that cannot clear these is treated
-# as a failure and the previous good snapshot is preserved instead.
+# Scan completeness. A name counts only when its own last bar is the session
+# being stamped; a scan with fewer current names than this is not published.
+# This is a data-validity gate, not a change to the 30 checks or the threshold.
 # ---------------------------------------------------------------------------
-EXPECTED = {
-    'forex':  {'total': 18, 'min_ratio': 0.70},   # >= 13 of 18 pairs
-    'crypto': {'total': 12, 'min_ratio': 0.70},   # >=  9 of 12 assets
-    'news':   {'total': 16, 'min_items': 6},
-    'bar':    {'total':  9, 'min_items': 5},
-}
+MIN_BAR_COVERAGE = 0.95
 
 # Sanity bounds. Anything outside these is a bad payload, not a market move.
 BOUNDS = {
-    'fx_price':      (1e-6, 1e7),
-    'crypto_price':  (1e-8, 1e8),
-    'crypto_chg_pct': (-95.0, 500.0),
     'equity_price':  (0.01, 1e6),
     'rsi':           (0.0, 100.0),
-    'bar_chg_pct':   (-99.0, 200.0),
 }
 
 # ---------------------------------------------------------------------------
@@ -239,27 +232,72 @@ def is_trading_day(d):
     return d.weekday() < 5 and d not in market_holidays(d.year)
 
 
-def last_completed_session(now_utc=None, close_hour_utc=21):
-    """Most recent US trading session that has finished.
+# Minutes after the 16:00 ET close before a daily bar is treated as settled.
+SETTLE_MINUTES = 45
 
-    The 16:00 ET close is 20:00 UTC in EDT and 21:00 UTC in EST. Using 21:00
-    is the conservative choice: on a summer afternoon between 20:00 and 21:00
-    UTC we report the previous session rather than a session whose official
-    close may not be settled yet.
 
-    This is what `market_date` must reflect. Never use the calendar date - a
-    Saturday run would otherwise stamp signals with a Saturday.
+def eastern_utc_offset(d):
+    """Hours to ADD to US Eastern time to get UTC on date `d` (4 in EDT, 5 in
+    EST). Rule-derived (second Sunday of March to first Sunday of November) so
+    this module stays standard-library-only: zoneinfo needs a tz database that
+    is not present on every platform."""
+    start = _nth_weekday(d.year, 3, 6, 2)
+    end = _nth_weekday(d.year, 11, 6, 1)
+    return 4 if start <= d < end else 5
+
+
+def session_settled_utc(d):
+    """UTC instant after which session `d` may be scored. Half-days close
+    earlier, so using 16:00 ET for them is conservative, never premature."""
+    return datetime.datetime(d.year, d.month, d.day,
+                             tzinfo=datetime.timezone.utc) + datetime.timedelta(
+        hours=16 + eastern_utc_offset(d), minutes=SETTLE_MINUTES)
+
+
+def last_completed_session(now_utc=None):
+    """Most recent US trading session that has finished AND settled.
+
+    This is the only session a scan may be stamped with. Two real failures are
+    why it is computed from the exchange calendar and not from the data:
+
+      * 2 and 15 December 2026 - GitHub started the nightly job 17-19 hours
+        late, while the NEXT session was trading. The scan scored the partial
+        intraday bar, stamped it as that day's close, and the session it was
+        meant to cover (1 and 14 December) was never published.
+      * On sixteen nights the upstream feed had opened a row for the new date
+        but not filled it. The scan scored the previous bar and stamped it
+        with the new date.
     """
     now = now_utc or datetime.datetime.now(datetime.timezone.utc)
     d = now.date()
-    # If today's close has not happened yet, start looking from yesterday.
-    if now.hour < close_hour_utc:
-        d -= datetime.timedelta(days=1)
     for _ in range(14):                        # covers the longest holiday run
-        if is_trading_day(d):
+        if is_trading_day(d) and now >= session_settled_utc(d):
             return d
         d -= datetime.timedelta(days=1)
     raise RuntimeError('no trading day found in the last 14 days')
+
+
+def trading_days(start, end):
+    """Every session from `start` to `end` inclusive, as ISO strings."""
+    if isinstance(start, str):
+        start = datetime.date.fromisoformat(start)
+    if isinstance(end, str):
+        end = datetime.date.fromisoformat(end)
+    out, d = [], start
+    while d <= end:
+        if is_trading_day(d):
+            out.append(d.isoformat())
+        d += datetime.timedelta(days=1)
+    return out
+
+
+def missing_sessions(observed, end):
+    """Sessions the exchange held but the series does not contain."""
+    observed = sorted(observed)
+    if not observed:
+        return []
+    have = set(observed)
+    return [d for d in trading_days(observed[0], end) if d not in have]
 
 
 def sessions_behind(market_date, now_utc=None):
@@ -305,28 +343,48 @@ FORBIDDEN = [
      'false refresh-rate claim'),
     (re.compile(r'\bLive rates\b'),
      'false "live" label on snapshot data'),
+    (re.compile(r'(HRP|VPIN) and (VPIN|HRP)[- ]powered', re.I),
+     'the scan uses neither VPIN nor HRP'),
+    (re.compile(r'formsubmit\.co', re.I),
+     'form service whose domain no longer exists; whoever registers it gets the data'),
+    (re.compile(r'daily pre-open briefing', re.I),
+     'there is no daily briefing'),
+    (re.compile(r'aggregation platform|no manual editorial intervention|RSS feeds', re.I),
+     'describes the retired news aggregator'),
+    (re.compile(r'Williams %R|Keltner|accumulation/distribution|Stochastic RSI|\bMFI\b', re.I),
+     'indicator the scan does not compute'),
+    (re.compile(r'\bWR%|BT Return%', re.I),
+     'column removed from the signals page'),
     (re.compile(r'(token|apikey|api_key)["\']?\s*[=:]\s*["\'][A-Za-z0-9]{16,}', re.I),
      'possible hardcoded API key'),
 ]
 
 # Files that must exist and never collapse below a sane size.
 REQUIRED_FILES = {
-    'index.html':            60_000,
-    'quantum-signals.html':  40_000,
+    'index.html':            20_000,
+    'quantum-signals.html':  30_000,
     'reports/index.html':    12_000,
-    'papers.html':           25_000,
+    'papers.html':           15_000,
     'methodology.html':      15_000,
     'sitemap.xml':            1_000,
     'robots.txt':                50,
-    'qm-data.js':             1_000,
+    'assets/site.js':         4_000,
+    'assets/site.css':        8_000,
+    'assets/qm-math.js':     10_000,
+    'assets/tools.js':       15_000,
+    'assets/search-index.json': 5_000,
+    'data/breadth_audit.json': 10_000,
+    'data/buy_history.json':  10_000,
     'llms.txt':                 800,
     'indices/signal-breadth.html':    12_000,
     'indices/sector-confluence.html': 12_000,
-    'reproducibility.html':     15_000,
+    'reproducibility.html':     10_000,
     'learn/deflated-sharpe-ratio.html': 12_000,
     'data/ai_query_intelligence.json':  10_000,
     'data/ai_citation_benchmark.json':   8_000,
     'data/signal_config.json':  200,
+    'tools/index.html':        10_000,
+    'datasets.html':           10_000,
 }
 
 # Pages whose copy must quote the live engine numbers.

@@ -993,7 +993,7 @@
    "topic": "Signal Breadth",
    "question": "Does QuantMedia publish machine-readable data?",
    "intent": "practical",
-   "target_url": "/indices/signal-breadth.html",
+   "target_url": "/datasets.html",
    "priority": "medium",
    "primary_source": true,
    "answer_coverage_score": 8.0,
@@ -1008,9 +1008,9 @@
    "target_url": "/methodology.html",
    "priority": "medium",
    "primary_source": true,
-   "answer_coverage_score": 10.0,
+   "answer_coverage_score": 8.0,
    "status": "covered",
-   "content_gap": null,
+   "content_gap": "answered in body but no matching heading - harder to extract",
    "notes": null
   },
   {

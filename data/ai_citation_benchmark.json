@@ -654,7 +654,7 @@
   {
    "question": "Does QuantMedia publish machine-readable data?",
    "topic": "Signal Breadth",
-   "expected_quantmedia_url": "https://quantmedia.io/indices/signal-breadth.html",
+   "expected_quantmedia_url": "https://quantmedia.io/datasets.html",
    "priority": "medium",
    "primary_source": true,
    "notes": null

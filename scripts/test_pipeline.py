@@ -27,6 +27,7 @@ sys.path.insert(0, HERE)
 
 import qm_config as C            # noqa: E402
 import daily_update as P         # noqa: E402
+import render_data               # noqa: E402
 
 UTC = datetime.timezone.utc
 PASSED, FAILED = [], []
@@ -52,7 +53,7 @@ class Sandbox:
         self.tmp = tempfile.mkdtemp(prefix='qm-test-')
         os.makedirs(os.path.join(self.tmp, 'data'), exist_ok=True)
         self._root, self._data = P.ROOT, P.DATA_DIR
-        P.ROOT = self.tmp
+        P.ROOT = render_data.ROOT = self.tmp
         P.DATA_DIR = os.path.join(self.tmp, 'data')
         P.ERRORS.clear()
         P.STATUS.clear()
@@ -60,6 +61,7 @@ class Sandbox:
 
     def __exit__(self, *a):
         P.ROOT, P.DATA_DIR = self._root, self._data
+        render_data.ROOT = self._root
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def seed(self, rel, payload):
@@ -76,104 +78,135 @@ class Sandbox:
         return os.path.exists(os.path.join(self.tmp, rel))
 
 
-GOOD_FX = {f'P{i}': {'name': f'p{i}', 'price': 1.5, 'group': 'majors'}
-           for i in range(18)}
-GOOD_CRYPTO = {f'C{i}': {'name': f'c{i}', 'price': 100.0, 'chg': 1.0}
-               for i in range(12)}
+# ---------------------------------------------------------------------------
+# A. Atomic, idempotent publication
+# ---------------------------------------------------------------------------
+def _payload(date, buys=2, scored=4):
+    rows = [{'s': s, 'p': 1.0, 'sc': 25 if i < buys else 10, 'd': 'BUY' if i < buys else 'WATCH'}
+            for i, s in enumerate(['AAPL', 'MSFT', 'INTC', 'F'][:scored])]
+    return {'updated': '2027-01-05T02:00:00Z', 'market_date': date, 'coverage_pct': 99.4,
+            'engine': {'universe': C.ENGINE['universe_count']}, 'signals': rows,
+            'buy_count': buys, 'total_count': scored}
 
 
-# ---------------------------------------------------------------------------
-# A. All sources succeed
-# ---------------------------------------------------------------------------
-def test_a_all_succeed():
+def test_atomic_write():
     with Sandbox() as sb:
-        feed = P.resolve_feed('forex', lambda: dict(GOOD_FX),
-                              'data/markets_fx.json')
-        assert feed and not feed['stale'], 'fresh fetch must not be marked stale'
-        assert P.STATUS['forex'] == 'fresh', P.STATUS
-        assert len(feed['data']) == 18
-        assert not P.ERRORS, f'clean run recorded errors: {P.ERRORS}'
-
-
-# ---------------------------------------------------------------------------
-# B. News API fails -> previous news preserved, other sources unaffected
-# ---------------------------------------------------------------------------
-def test_b_news_fails_preserves():
-    with Sandbox() as sb:
-        prev = {'data': [{'headline': 'old but real', 'url': 'https://x/1'}],
-                'fetched_utc': '2026-08-06T23:30:00Z', 'stale': False}
-        sb.seed('data/news.json', prev)
-
-        def boom():
-            raise P.FetchError('simulated 503')
-
-        news = P.resolve_feed('news', boom, 'data/news.json')
-        fx = P.resolve_feed('forex', lambda: dict(GOOD_FX),
-                            'data/markets_fx.json')
-
-        assert news is not None, 'news must fall back, not vanish'
-        assert news['data'] == prev['data'], 'previous news must survive verbatim'
-        assert news['fetched_utc'] == '2026-08-06T23:30:00Z', \
-            'preserved data must keep its ORIGINAL timestamp, not now()'
-        assert news['stale'] is True
-        assert P.STATUS['news'] == 'preserved'
-        # Independence: forex is untouched by the news failure.
-        assert fx and not fx['stale'] and P.STATUS['forex'] == 'fresh'
-        assert any('news' in e for e in P.ERRORS), 'failure must be logged'
-
-
-# ---------------------------------------------------------------------------
-# C. Crypto returns an empty array -> rejected, previous preserved
-# ---------------------------------------------------------------------------
-def test_c_crypto_empty():
-    with Sandbox() as sb:
-        prev = {'data': GOOD_CRYPTO, 'fetched_utc': '2026-08-06T23:30:00Z',
-                'stale': False}
-        sb.seed('data/markets_crypto.json', prev)
-
-        def empty():
-            raise P.FetchError('empty price object')
-
-        feed = P.resolve_feed('crypto', empty, 'data/markets_crypto.json')
-        assert feed['data'] == GOOD_CRYPTO, 'good crypto must not be blanked'
-        assert feed['stale'] is True
-        assert P.STATUS['crypto'] == 'preserved'
-
-
-def test_c2_partial_payload_rejected():
-    """A response with too few valid assets must be treated as a failure."""
-    with Sandbox() as sb:
-        sb.seed('data/markets_crypto.json',
-                {'data': GOOD_CRYPTO, 'fetched_utc': '2026-08-06T23:30:00Z',
-                 'stale': False})
-
-        def partial():
-            # only 3 of 12 -> below the 70% floor
-            raise P.FetchError('only 3/12 assets valid (need >= 8)')
-
-        feed = P.resolve_feed('crypto', partial, 'data/markets_crypto.json')
-        assert len(feed['data']) == 12, 'partial payload must not replace good data'
-
-
-# ---------------------------------------------------------------------------
-# D. Signal generation invalid -> existing file untouched
-# ---------------------------------------------------------------------------
-def test_d_invalid_signals_preserved():
-    with Sandbox() as sb:
-        good = {'updated': '2026-08-06T23:30:00Z', 'market_date': '2026-08-06',
-                'signals': [{'s': 'AAPL', 'p': 1.0, 'sc': 25, 'd': 'BUY'}],
-                'buy_count': 1, 'total_count': 1}
-        sb.seed('data/quantum_signals.json', good)
-        before = sb.load('data/quantum_signals.json')
-
+        P.write_json('data/x.json', {'a': 1})
+        assert sb.load('data/x.json') == {'a': 1}
+        real = os.replace
+        def crash(*a):
+            raise OSError('killed mid-write')
+        os.replace = crash
         try:
-            raise P.FetchError('only 12/180 tickers scored - refusing to publish')
-        except P.FetchError as e:
-            P.stage_error('signals', e)
+            P.write_json('data/x.json', {'a': 2})
+        except OSError:
+            pass
+        finally:
+            os.replace = real
+        assert sb.load('data/x.json') == {'a': 1}, 'a killed write must leave the old file whole'
 
-        after = sb.load('data/quantum_signals.json')
-        assert after == before, 'invalid scan must leave the good file untouched'
-        assert P.ERRORS, 'the failure must be recorded'
+
+def test_history_replaces_never_duplicates():
+    with Sandbox():
+        row = {'market_date': '2027-01-04', 'breadth_pct': 50.0}
+        for v in (50.0, 51.0):
+            P.write_json('data/h.json', P.append_history('data/h.json', dict(row, breadth_pct=v), 'x'))
+        P.write_json('data/h.json', P.append_history('data/h.json', {'market_date': '2026-12-31', 'breadth_pct': 1.0}, 'x'))
+        h = P.read_json('data/h.json')
+        assert [(r['market_date'], r['breadth_pct']) for r in h['series']] == [('2026-12-31', 1.0), ('2027-01-04', 51.0)]
+        assert h['observations'] == 2
+
+
+def test_second_run_does_nothing():
+    with Sandbox() as sb:
+        day = str(P.SESSION_DATE)
+        sb.seed('data/quantum_signals.json', _payload(day))
+        sb.seed(P.AUDIT_REL, {'rows': [{'market_date': day, 'status': 'verified'}]})
+        before = {f: os.path.getmtime(os.path.join(sb.tmp, 'data', f)) for f in os.listdir(os.path.join(sb.tmp, 'data'))}
+        assert P.already_published(P.SESSION_DATE)
+        assert P.main([]) == 0
+        after = {f: os.path.getmtime(os.path.join(sb.tmp, 'data', f)) for f in os.listdir(os.path.join(sb.tmp, 'data'))}
+        assert after == before, 'a retry after success must not write a single file'
+        # A wrong-session observation does not count as published: retry it.
+        sb.seed(P.AUDIT_REL, {'rows': [{'market_date': day, 'status': 'partial'}]})
+        assert not P.already_published(P.SESSION_DATE)
+
+
+# ---------------------------------------------------------------------------
+# B. The session a scan is stamped with: the failures of December 2026
+# ---------------------------------------------------------------------------
+def _at(*a):
+    return str(C.last_completed_session(datetime.datetime(*a, tzinfo=UTC)))
+
+
+def test_late_runs_cover_the_right_session():
+    """Real start times. These two runs were stamped with the day they ran on,
+    scored a partial bar, and left 1 and 14 December unpublished."""
+    assert _at(2026, 12, 2, 18, 21) == '2026-12-01'
+    assert _at(2026, 12, 15, 16, 53) == '2026-12-14'
+    assert _at(2026, 12, 3, 22, 11) == '2026-12-03'
+
+
+def test_settlement_and_daylight_saving():
+    assert _at(2026, 8, 7, 20, 40) == '2026-08-06', 'EDT: closed at 20:00 but not settled'
+    assert _at(2026, 8, 7, 20, 45) == '2026-08-07'
+    assert _at(2026, 12, 4, 21, 40) == '2026-12-03', 'EST: closed at 21:00 but not settled'
+    assert _at(2026, 12, 4, 21, 45) == '2026-12-04'
+    # The clocks change on 8 March and 1 November 2026.
+    assert [C.eastern_utc_offset(datetime.date(2026, m, d)) for m, d in ((3, 6), (3, 9), (10, 30), (11, 2))] == [5, 4, 4, 5]
+
+
+def test_missing_sessions_found():
+    have = [d for d in C.trading_days('2026-11-27', '2026-12-16') if d not in ('2026-12-01', '2026-12-14')]
+    assert C.missing_sessions(have, '2026-12-16') == ['2026-12-01', '2026-12-14']
+    assert C.missing_sessions(C.trading_days('2026-12-21', '2026-12-28'), '2026-12-28') == [], 'Christmas is not a gap'
+
+
+# ---------------------------------------------------------------------------
+# C. Failure keeps the last scan, says so, and never invents a session
+# ---------------------------------------------------------------------------
+def test_failed_scan_preserves_everything():
+    with Sandbox() as sb:
+        old = _payload('2026-12-01')
+        sb.seed('data/quantum_signals.json', old)
+        sb.seed('data/breadth_history.json', {'series': [{'market_date': '2026-12-01'}]})
+        sb.seed(P.AUDIT_REL, {'rows': [{'market_date': '2026-12-01', 'status': 'verified'}]})
+        real = P.compute_quantum_signals
+        def boom():
+            raise P.FetchError('only 40/180 names have a completed bar')
+        P.compute_quantum_signals = boom
+        try:
+            assert P.main([]) == 0
+        finally:
+            P.compute_quantum_signals = real
+        assert sb.load('data/quantum_signals.json') == old
+        assert len(sb.load('data/breadth_history.json')['series']) == 1
+        st = sb.load('data/status.json')
+        assert st['sources']['signals'] == 'preserved' and st['pipeline_result'] in ('PARTIAL', 'FAILED')
+        assert any('40/180' in e for e in st['errors']), 'the reason must be public'
+        assert st['signals_market_date'] == '2026-12-01' and st['signals_sessions_behind'] > 0
+
+
+def test_gap_goes_to_the_ledger_only():
+    with Sandbox() as sb:
+        sb.seed('data/breadth_history.json', {'series': []})
+        audit = {'rows': [{'market_date': '2026-11-30', 'status': 'verified'}, {'market_date': '2026-12-02', 'status': 'verified'}]}
+        assert P.repair_missing(audit, None, '2026-12-02') == ['2026-12-01']
+        row = audit['rows'][1]
+        assert row['market_date'] == '2026-12-01' and row['status'] == 'missing'
+        assert row['published_pct'] is None and row['recomputed_pct'] is None, 'without data the value stays empty'
+        assert sb.load('data/breadth_history.json')['series'] == [], 'a gap is never written into the published series'
+        assert P.repair_missing(audit, None, '2026-12-02') == [], 'and is recorded once'
+
+
+def test_status_schema_and_secrets():
+    with Sandbox():
+        P.STATUS.update({'signals': 'preserved'})
+        st = P.build_status({'updated': '2026-04-13T22:33:48Z', 'market_date': '2026-04-14'}, {'rows': [{'market_date': '2026-12-01', 'status': 'missing'}]})
+        assert st['signals_status'] == 'paused' and st['pipeline_result'] == 'FAILED'
+        assert st['missing_sessions'] == ['2026-12-01'] and st['observation_audit'] == {'missing': 1}
+        assert not any(w in json.dumps(st).lower() for w in ('token', 'apikey', 'api_key', 'secret', 'password'))
+        assert not any(k.startswith(('markets', 'news')) for k in st), 'retired feeds must not reappear'
 
 
 # ---------------------------------------------------------------------------
@@ -205,208 +238,6 @@ def test_e3_preclose_run_uses_prior_session():
     s = C.last_completed_session(
         datetime.datetime(2026, 8, 10, 12, 0, tzinfo=UTC))   # Mon midday
     assert s == datetime.date(2026, 8, 7), s
-
-
-# ---------------------------------------------------------------------------
-# F. Nothing changed -> no feed rewritten
-# ---------------------------------------------------------------------------
-def test_f_no_change_no_write():
-    with Sandbox() as sb:
-        sb.seed('data/markets_fx.json',
-                {'data': GOOD_FX, 'fetched_utc': '2026-08-06T23:30:00Z',
-                 'stale': False})
-
-        def boom():
-            raise P.FetchError('down')
-
-        feed = P.resolve_feed('forex', boom, 'data/markets_fx.json')
-        # main() only writes feeds where stale is False.
-        assert feed['stale'] is True, 'preserved feeds must be flagged stale'
-        # Simulate the write gate from main()
-        wrote = feed and not feed['stale']
-        assert not wrote, 'a preserved feed must not be rewritten'
-
-
-# ---------------------------------------------------------------------------
-# G. HTTP 429 -> bounded retries, then a soft failure (never a crash)
-# ---------------------------------------------------------------------------
-class FakeResp:
-    def __init__(self, status, body=None, ctype='application/json',
-                 headers=None):
-        self.status_code = status
-        self._body = body
-        self.headers = {'Content-Type': ctype}
-        self.headers.update(headers or {})
-
-    def json(self):
-        if isinstance(self._body, Exception):
-            raise self._body
-        return self._body
-
-
-def _patch_requests(responses):
-    """Feed get_json a scripted sequence of responses; count the calls."""
-    calls = {'n': 0}
-
-    class FakeRequests:
-        @staticmethod
-        def get(url, **kw):
-            i = min(calls['n'], len(responses) - 1)
-            calls['n'] += 1
-            r = responses[i]
-            if isinstance(r, Exception):
-                raise r
-            return r
-
-    P.requests = FakeRequests
-    P.HAS_REQUESTS = True
-    return calls
-
-
-def test_g_429_bounded_retry():
-    orig, had = getattr(P, 'requests', None), P.HAS_REQUESTS
-    slept = []
-    real_sleep, P.time.sleep = P.time.sleep, lambda s: slept.append(s)
-    try:
-        calls = _patch_requests([FakeResp(429, headers={'Retry-After': '1'})])
-        try:
-            P.get_json('https://x', label='t')
-            raise AssertionError('should have raised FetchError')
-        except P.FetchError as e:
-            assert '429' in str(e), e
-        assert calls['n'] == P.MAX_ATTEMPTS, \
-            f'expected {P.MAX_ATTEMPTS} bounded attempts, got {calls["n"]}'
-        assert all(s <= P.MAX_BACKOFF for s in slept), \
-            f'backoff must stay bounded, got {slept}'
-    finally:
-        P.time.sleep = real_sleep
-        P.requests, P.HAS_REQUESTS = orig, had
-
-
-def test_g2_5xx_then_success():
-    orig, had = getattr(P, 'requests', None), P.HAS_REQUESTS
-    real_sleep, P.time.sleep = P.time.sleep, lambda s: None
-    try:
-        _patch_requests([FakeResp(503), FakeResp(200, {'ok': True})])
-        assert P.get_json('https://x', label='t') == {'ok': True}
-    finally:
-        P.time.sleep = real_sleep
-        P.requests, P.HAS_REQUESTS = orig, had
-
-
-def test_g3_4xx_not_retried():
-    """A 401/404 will not fix itself; retrying just burns quota."""
-    orig, had = getattr(P, 'requests', None), P.HAS_REQUESTS
-    real_sleep, P.time.sleep = P.time.sleep, lambda s: None
-    try:
-        calls = _patch_requests([FakeResp(401)])
-        try:
-            P.get_json('https://x', label='t')
-            raise AssertionError('should have raised')
-        except P.FetchError as e:
-            assert 'not retryable' in str(e), e
-        assert calls['n'] == 1, f'4xx must not retry, got {calls["n"]} calls'
-    finally:
-        P.time.sleep = real_sleep
-        P.requests, P.HAS_REQUESTS = orig, had
-
-
-def test_g4_html_error_page_rejected():
-    """A 200 with an HTML body is a classic silent-corruption source."""
-    orig, had = getattr(P, 'requests', None), P.HAS_REQUESTS
-    real_sleep, P.time.sleep = P.time.sleep, lambda s: None
-    try:
-        _patch_requests([FakeResp(200, '<html>rate limited</html>',
-                                  ctype='text/html')])
-        try:
-            P.get_json('https://x', label='t')
-            raise AssertionError('should have raised')
-        except P.FetchError as e:
-            assert 'Content-Type' in str(e), e
-    finally:
-        P.time.sleep = real_sleep
-        P.requests, P.HAS_REQUESTS = orig, had
-
-
-def test_g5_malformed_json_rejected():
-    orig, had = getattr(P, 'requests', None), P.HAS_REQUESTS
-    real_sleep, P.time.sleep = P.time.sleep, lambda s: None
-    try:
-        _patch_requests([FakeResp(200, ValueError('Expecting value'))])
-        try:
-            P.get_json('https://x', label='t')
-            raise AssertionError('should have raised')
-        except P.FetchError as e:
-            assert 'malformed JSON' in str(e), e
-    finally:
-        P.time.sleep = real_sleep
-        P.requests, P.HAS_REQUESTS = orig, had
-
-
-# ---------------------------------------------------------------------------
-# H. Existing snapshot already stale -> reported honestly, never as fresh
-# ---------------------------------------------------------------------------
-def test_h_stale_snapshot_labelled():
-    assert C.freshness_state(2) == 'fresh'
-    assert C.freshness_state(30) == 'recent'
-    assert C.freshness_state(24 * 7) == 'delayed'
-    assert C.freshness_state(24 * 60) == 'paused'
-    assert C.freshness_state(None) == 'unknown'
-
-    with Sandbox() as sb:
-        old = '2026-04-13T22:33:48Z'
-        sb.seed('data/news.json', {'data': [{'headline': 'x'}],
-                                   'fetched_utc': old, 'stale': False})
-
-        def boom():
-            raise P.FetchError('down')
-
-        feed = P.resolve_feed('news', boom, 'data/news.json')
-        assert feed['fetched_utc'] == old, \
-            'a stale snapshot must never be restamped with now()'
-        assert feed['stale'] is True
-
-
-def test_h2_status_reports_staleness():
-    with Sandbox() as sb:
-        P.STATUS.update({'forex': 'preserved', 'crypto': 'preserved',
-                         'news': 'preserved', 'bar': 'preserved',
-                         'signals': 'preserved'})
-        old_feed = {'data': [1], 'fetched_utc': '2026-04-13T22:33:48Z',
-                    'stale': True}
-        sig = {'updated': '2026-04-13T22:33:48Z', 'market_date': '2026-04-14'}
-        st = P.build_status(old_feed, old_feed, old_feed, old_feed, sig, False)
-        assert st['signals_status'] == 'paused', st['signals_status']
-        assert st['markets_status'] in ('delayed', 'paused'), st['markets_status']
-        assert st['pipeline_result'] in ('PARTIAL', 'FAILED')
-        assert st['signals_sessions_behind'] > 5
-        # Schema the frontend and humans depend on.
-        for k in ('last_pipeline_run', 'markets_updated', 'news_updated',
-                  'signals_market_date', 'markets_status', 'news_status',
-                  'signals_status'):
-            assert k in st, f'status.json missing {k}'
-
-
-def test_h3_status_is_secret_free():
-    with Sandbox():
-        P.STATUS.update({'forex': 'fresh'})
-        sig = {'updated': '2026-08-07T23:30:00Z', 'market_date': '2026-08-07'}
-        st = P.build_status({'data': [1], 'fetched_utc': '2026-08-07T23:30:00Z',
-                             'stale': False}, None, None, None, sig, True)
-        blob = json.dumps(st).lower()
-        for bad in ('token', 'apikey', 'api_key', 'secret', 'password'):
-            assert bad not in blob, f'status.json leaked {bad!r}'
-
-
-# ---------------------------------------------------------------------------
-# Validation-layer tests: the guards must actually catch bad input
-# ---------------------------------------------------------------------------
-def test_bounds_reject_garbage():
-    assert P._num(True) is None, 'bools must not pass as numbers'
-    assert P._num('1.5') is None, 'strings must not pass as numbers'
-    assert P._num(float('nan')) is None
-    assert P._num(float('inf')) is None
-    assert P._num(3) == 3.0
 
 
 def test_market_date_never_weekend():
@@ -467,7 +298,8 @@ def _run_validator_on(mutate):
                    validate_site.check_sitemap,
                    validate_site.check_sitemap_noindex,
                    validate_site.check_no_visible_loading_placeholder,
-                   validate_site.check_signal_consistency):
+                   validate_site.check_signal_consistency,
+                   *[fn for _, fn in validate_site.QUALITY_CHECKS]):
             try:
                 fn()
             except Exception as e:
@@ -546,7 +378,7 @@ def test_v6_catches_unbalanced_script_tag():
         # checks, so the defect is planted on a live page that loads the same
         # script.
         t = _read(site, 'index.html')
-        _write(site, 'index.html', t.replace('<script src="qm-data.js">', '', 1))
+        _write(site, 'index.html', t.replace('<script defer ', '<x ', 1))
     errs = _run_validator_on(mutate)
     assert any('unbalanced script' in e for e in errs), errs
 
@@ -653,19 +485,12 @@ def test_v18_allows_loading_inside_script():
 
 
 def test_v19_catches_no_buy_contradiction():
-    """The site must never claim zero BUY signals while the payload has some.
-
-    This is the real defect: buy_count was 67, Signal Breadth said "67 of 179",
-    and quantum-signals.html shipped "No BUY signals today" in static markup.
-    """
+    """The site must never claim zero BUY signals while the payload has some."""
     def mutate(site):
-        f = os.path.join(site, 'quantum-signals.html')
-        t = open(f, encoding='utf-8').read()
-        t = t.replace('id="noBuyMsg" style="display:none',
-                      'id="noBuyMsg" style="display:block')
-        open(f, 'w', encoding='utf-8').write(t)
+        t = _read(site, 'quantum-signals.html')
+        _write(site, 'quantum-signals.html', t.replace('</main>', '<p hidden>No BUY signals today.</p></main>'))
     errs = _run_validator_on(mutate)
-    assert any('No BUY signals' in e for e in errs), errs
+    assert any('no BUY signals' in e for e in errs), errs
 
 
 def test_v20_catches_signal_row_drift():
@@ -680,147 +505,80 @@ def test_v20_catches_signal_row_drift():
     assert any('BUY rows' in e for e in errs), errs
 
 
-def test_n1_news_relevance_gate():
-    """Finance-relevant items survive; items with no market signal do not."""
-    keep = [
-        "Wall St rises on the day but falls for the week; bond yields in focus",
-        "Iran says Tehran must overcome unjust sanctions as US ramps up pressure",
-        "NATO members discuss Strait of Hormuz options",
-        "This sleepy sector could offer big returns, says Mike Khouw",
-        "Nvidia key earnings loom as AI data center stocks slide",
-        "Bitcoin slips as ETF outflows continue",
-    ]
-    drop = [
-        "Turkey to seek Interpol notice for Netanyahu in Gaza flotilla case",
-        "Across Tehran, billboards threaten Trump, Israel",
-        "Local school board approves new playground equipment",
-    ]
-    for h in keep:
-        assert P.is_finance_relevant(h), f'wrongly dropped: {h}'
-    for h in drop:
-        assert not P.is_finance_relevant(h), f'wrongly kept: {h}'
-
-
-def test_n2_relevance_matches_plurals():
-    """The first version anchored a trailing word boundary, so "sanction" did
-    not match "sanctions" and "chip" did not match "chipmaker"."""
-    for h in ("New sanctions announced", "Chipmakers rally", "Tariffs widened",
-              "Hedge funds cut exposure"):
-        assert P.is_finance_relevant(h), h
-
-
-def test_v15_allows_linked_publisher_byline():
-    """Regression: run #46 was blocked because the validator flagged the
-    pipeline's own news snapshot, which carries genuine Reuters/CNBC bylines
-    linked to the original articles. Real attribution must pass."""
-    def mutate(site):
-        # news.html was deleted on 14 Sep 2026; plant the linked byline on a
-        # live page instead. The rule is about markup, not about which page.
-        t = _read(site, 'index.html')
-        card = ('<a href="https://www.reuters.com/markets/x" target="_blank" '
-                'rel="noopener noreferrer" class="nc">'
-                '<div class="nc-headline">A real headline from the feed</div>'
-                '<div class="nc-foot"><span class="nc-src">Reuters</span></div></a>')
-        _write(site, 'index.html', t.replace('</body>', card + '</body>'))
-    errs = _run_validator_on(mutate)
-    assert not any('fabricated attribution' in e or 'Reuters' in e
-                   for e in errs), \
-        f'linked byline must NOT be flagged as fabricated: {errs}'
-
-
-def test_v16_allows_pipeline_injected_region():
-    """Content inside QM injection markers is machine-generated from a
-    validated feed and must be exempt."""
-    def mutate(site):
-        # news.html was deleted on 14 Sep 2026; any QM:...:START/END region on
-        # a live page is exempt, so plant one on the homepage.
-        t = _read(site, 'index.html')
-        inject = ('<!-- QM:NEWS_SNAP:START -->'
-                  '<div class="nc-foot"><span class="nc-src">CNBC</span></div>'
-                  '<!-- QM:NEWS_SNAP:END -->')
-        _write(site, 'index.html', t.replace('</body>', inject + '</body>'))
-    errs = _run_validator_on(mutate)
-    assert not any('CNBC' in e for e in errs), \
-        f'pipeline-injected region must be exempt: {errs}'
-
-
 def test_v10_catches_future_lastmod():
     def mutate(site):
         t = _read(site, 'sitemap.xml')
-        _write(site, 'sitemap.xml', t.replace('<lastmod>2026-08-07</lastmod>',
-                                              '<lastmod>2099-01-01</lastmod>', 1))
+        _write(site, 'sitemap.xml', re.sub(r'<lastmod>[^<]*', '<lastmod>2099-01-01', t, count=1))
     errs = _run_validator_on(mutate)
     assert any('future' in e for e in errs), errs
 
 
-# ---------------------------------------------------------------------------
-def main():
-    print('=' * 66)
-    print('QuantMedia pipeline reliability tests')
-    print('=' * 66)
-    scenarios = [
-        ('A  all sources succeed',            test_a_all_succeed),
-        ('B  news fails -> preserved',        test_b_news_fails_preserves),
-        ('C  crypto empty -> preserved',      test_c_crypto_empty),
-        ('C2 partial payload rejected',       test_c2_partial_payload_rejected),
-        ('D  invalid signals -> untouched',   test_d_invalid_signals_preserved),
-        ('E  Saturday/Sunday run',            test_e_weekend_run),
-        ('E2 market holiday run',             test_e2_holiday_run),
-        ('E3 pre-close run',                  test_e3_preclose_run_uses_prior_session),
-        ('F  no change -> no rewrite',        test_f_no_change_no_write),
-        ('G  HTTP 429 bounded retry',         test_g_429_bounded_retry),
-        ('G2 5xx then success',               test_g2_5xx_then_success),
-        ('G3 4xx not retried',                test_g3_4xx_not_retried),
-        ('G4 HTML error page rejected',       test_g4_html_error_page_rejected),
-        ('G5 malformed JSON rejected',        test_g5_malformed_json_rejected),
-        ('H  stale snapshot labelled',        test_h_stale_snapshot_labelled),
-        ('H2 status reports staleness',       test_h2_status_reports_staleness),
-        ('H3 status is secret-free',          test_h3_status_is_secret_free),
-        ('--  numeric bounds',                test_bounds_reject_garbage),
-        ('--  market_date never weekend',     test_market_date_never_weekend),
-        ('--  engine config coherent',        test_engine_config_is_coherent),
-        # The validator must FAIL on bad input, not just pass on good input.
-        ('V0 clean site passes',              test_v0_clean_site_passes),
-        ('V1 catches legacy methodology',     test_v1_catches_legacy_methodology),
-        ('V2 catches truncated file',         test_v2_catches_truncated_file),
-        ('V3 catches broken JSON',            test_v3_catches_broken_json),
-        ('V4 catches weekend market_date',    test_v4_catches_weekend_market_date),
-        ('V5 catches threshold mismatch',     test_v5_catches_threshold_mismatch),
-        ('V6 catches unbalanced script tag',  test_v6_catches_unbalanced_script_tag),
-        ('V7 catches blank-grid regression',  test_v7_catches_blank_grid_regression),
-        ('V8 catches hardcoded API key',      test_v8_catches_hardcoded_api_key),
-        ('V9 catches missing anchor',         test_v9_catches_missing_injection_anchor),
-        ('V10 catches future lastmod',      test_v10_catches_future_lastmod),
-        ('V15 allows linked byline',        test_v15_allows_linked_publisher_byline),
-        ('V16 allows injected region',      test_v16_allows_pipeline_injected_region),
-        ('V11 catches fake publisher byline', test_v11_catches_fabricated_publisher_byline),
-        ('V12 catches dated macro calendar', test_v12_catches_dated_macro_calendar),
-        ('V13 catches fake relative time',  test_v13_catches_fake_relative_timestamp),
-        ('V14 catches signal config drift', test_v14_catches_signal_config_drift),
-        ('V17 catches js-only placeholder', test_v17_catches_js_only_placeholder),
-        ('V18 allows loading inside script', test_v18_allows_loading_inside_script),
-        ('V19 catches no-BUY contradiction', test_v19_catches_no_buy_contradiction),
-        ('V20 catches signal row drift',  test_v20_catches_signal_row_drift),
-        ('-- directory URL noindex detected', test_directory_url_noindex),
-        ('-- sector map covers universe', test_sector_map_covers_universe),
-        ('-- breadth metric consistency', test_breadth_metric_is_consistent),
-        ('-- tiny sectors omitted', test_sector_confluence_drops_tiny_sectors),
-        ('N1 news relevance gate',        test_n1_news_relevance_gate),
-        ('N2 relevance matches plurals',  test_n2_relevance_matches_plurals),
-    ]
-    for name, fn in scenarios:
-        check(name, fn)
-
-    print()
-    print(f'{len(PASSED)} passed, {len(FAILED)} failed')
-    if FAILED:
-        print('\nFAILURES:')
-        for name, why in FAILED:
-            print(f'  {name}: {why}')
-        return 1
-    return 0
+def _plant(page, old, new):
+    """Validator errors after one replacement on one page."""
+    def mutate(site):
+        t = _read(site, page)
+        assert old in t, f'{old!r} not on {page}'
+        _write(site, page, t.replace(old, new, 1))
+    return _run_validator_on(mutate)
 
 
+def _catches(page, old, new, want):
+    errs = _plant(page, old, new)
+    assert any(want in e for e in errs), (want, errs[:4])
+
+
+def test_q1_broken_link_and_anchor():
+    _catches('about.html', 'href="/papers.html"', 'href="/paper.html"', 'broken link')
+    _catches('about.html', 'href="/editorial-policy.html#funding"', 'href="/editorial-policy.html#money"', 'section that does not exist')
+
+
+def test_q2_empty_library_section():
+    """The library shipped two headings with nothing under them."""
+    _catches('papers.html', '</main>', '<h2>Featured Analysis</h2></main>', 'is empty')
+
+
+def test_q3_wrong_counts():
+    """The homepage said "11 Papers" over a library of five."""
+    _catches('index.html', '</main>', '<p>11 Papers and a special report for you to read.</p></main>', 'catalog has')
+
+
+def test_q4_head_rules():
+    _catches('about.html', '<link rel="canonical" href="https://quantmedia.io/about.html">', '<link rel="canonical" href="https://quantmedia.io/">', 'canonical')
+    _catches('contact.html', '</h1>', '</h1><h1>Second</h1>', '<h1>')
+
+
+def test_q5_failed_calculation_and_stray_text():
+    _catches('datasets.html', '</main>', '<table><tr><td>NaN</td></tr></table></main>', 'computed value')
+    _catches('datasets.html', '</main>', '<p>decades of \u7814\u7a76</p></main>', 'stray character')
+
+
+def test_q6_ads_rules():
+    _catches('contact.html', '</head>', '<script async src="https://pagead2.googlesyndication.com/x"></script></head>', 'ADS_PAGES')
+    _catches('index.html', 'ca-pub-7635577322319251', 'ca-pub-1111111111111111', 'unknown publisher')
+
+
+def test_q7_fake_rating():
+    _catches('tools/index.html', '"@type": "CollectionPage"', '"aggregateRating": 5, "@type": "CollectionPage"', 'rating')
+
+
+def test_q8_markdown_would_be_published():
+    """/SOCIAL_MEDIA_TEMPLATES.html was a live page until January 2027."""
+    errs = _run_validator_on(lambda s: _write(s, 'NOTES.md', '# notes'))
+    assert any('NOTES.md' in e for e in errs), errs
+
+
+def test_q9_dataset_drift():
+    def mutate(site):
+        f = os.path.join(site, 'data', 'breadth_audit.json')
+        d = json.load(open(f, encoding='utf-8'))
+        del d['rows'][10]
+        json.dump(d, open(f, 'w', encoding='utf-8'))
+    errs = _run_validator_on(mutate)
+    assert any('unaccounted' in e for e in errs), errs
+
+
+def test_q10_retired_claims():
+    _catches('paper-vpin-order-flow-toxicity.html', '</main>', '<p>VPIN and HRP-powered signals</p></main>', 'neither VPIN nor HRP')
 
 
 def test_sector_map_covers_universe():
@@ -871,6 +629,21 @@ def test_directory_url_noindex():
         _write(site, 'reports/index.html', text)
     errs = _run_validator_on(mutate)
     assert any('reports/index.html' in e and 'noindex' in e for e in errs), errs
+
+
+# ---------------------------------------------------------------------------
+def main():
+    print('=' * 66)
+    print('QuantMedia pipeline reliability tests')
+    print('=' * 66)
+    tests = [(n[5:].replace('_', ' '), f) for n, f in globals().items() if n.startswith('test_')]
+    # `--part 1/3` runs every third test, so CI and a laptop can split the work.
+    part = sys.argv[sys.argv.index('--part') + 1] if '--part' in sys.argv else '1/1'
+    k, n = map(int, part.split('/'))
+    for name, fn in tests[k - 1::n]:
+        check(name, fn)
+    print(f'\n{len(PASSED)} passed, {len(FAILED)} failed')
+    return 1 if FAILED else 0
 
 
 if __name__ == '__main__':

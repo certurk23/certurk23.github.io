@@ -1,0 +1,1024 @@
+market_date,sector,mean_score,median_score,buy_pct,rank
+2026-08-17,Energy,24.0,24,100.0,1
+2026-08-17,Materials,22.5,24,60.0,2
+2026-08-17,Financials,19.48,21,33.3,3
+2026-08-17,Health Care,19.32,21,45.5,4
+2026-08-17,Technology,19.28,20,17.9,5
+2026-08-17,Industrials,17.8,19,23.3,6
+2026-08-17,Consumer Staples,17.12,21,25.0,7
+2026-08-17,Utilities,17.0,19,0.0,8
+2026-08-17,Communication Services,16.83,19,33.3,9
+2026-08-17,Consumer Discretionary,15.73,17,9.1,10
+2026-08-17,Clean Energy,9.5,11,0.0,11
+2026-08-18,Energy,23.73,24,90.9,1
+2026-08-18,Materials,20.9,22,50.0,2
+2026-08-18,Health Care,20.59,23,54.5,3
+2026-08-18,Consumer Staples,20.0,23,50.0,4
+2026-08-18,Utilities,19.0,19,0.0,5
+2026-08-18,Financials,18.82,20,30.3,6
+2026-08-18,Communication Services,17.67,23,50.0,7
+2026-08-18,Technology,17.54,18,10.3,8
+2026-08-18,Industrials,17.03,18,23.3,9
+2026-08-18,Consumer Discretionary,15.09,15,0.0,10
+2026-08-18,Clean Energy,7.83,10,0.0,11
+2026-08-19,Materials,24.0,25,80.0,1
+2026-08-19,Energy,23.91,24,100.0,2
+2026-08-19,Consumer Staples,21.5,23,62.5,3
+2026-08-19,Health Care,21.09,23,63.6,4
+2026-08-19,Financials,19.82,21,48.5,5
+2026-08-19,Consumer Discretionary,19.09,19,36.4,6
+2026-08-19,Utilities,18.0,19,0.0,7
+2026-08-19,Technology,17.44,17,28.2,8
+2026-08-19,Communication Services,17.0,23,50.0,9
+2026-08-19,Industrials,15.83,17,13.3,10
+2026-08-19,Clean Energy,13.0,13,0.0,11
+2026-08-20,Materials,23.8,25,80.0,1
+2026-08-20,Energy,23.55,24,81.8,2
+2026-08-20,Health Care,19.86,23,59.1,3
+2026-08-20,Financials,17.45,18,24.2,4
+2026-08-20,Consumer Staples,17.12,19,37.5,5
+2026-08-20,Communication Services,16.5,23,50.0,6
+2026-08-20,Technology,16.28,15,20.5,7
+2026-08-20,Consumer Discretionary,15.64,16,0.0,8
+2026-08-20,Industrials,14.73,14,10.0,9
+2026-08-20,Utilities,13.67,14,0.0,10
+2026-08-20,Clean Energy,8.33,9,0.0,11
+2026-08-21,Materials,23.7,25,90.0,1
+2026-08-21,Energy,23.64,24,90.9,2
+2026-08-21,Health Care,21.09,24,63.6,3
+2026-08-21,Financials,19.3,19,36.4,4
+2026-08-21,Consumer Staples,19.0,19,37.5,5
+2026-08-21,Communication Services,17.83,23,50.0,6
+2026-08-21,Consumer Discretionary,17.18,16,27.3,7
+2026-08-21,Technology,16.56,16,23.1,8
+2026-08-21,Industrials,14.83,15,13.3,9
+2026-08-21,Utilities,10.0,11,0.0,10
+2026-08-21,Clean Energy,8.67,9,0.0,11
+2026-08-24,Materials,24.3,25,90.0,1
+2026-08-24,Health Care,22.27,24,72.7,2
+2026-08-24,Energy,22.18,23,72.7,3
+2026-08-24,Consumer Staples,22.12,23,62.5,4
+2026-08-24,Financials,20.33,20,42.4,5
+2026-08-24,Communication Services,19.83,23,50.0,6
+2026-08-24,Consumer Discretionary,17.82,18,9.1,7
+2026-08-24,Technology,15.31,14,17.9,8
+2026-08-24,Industrials,15.13,16,13.3,9
+2026-08-24,Utilities,13.33,14,0.0,10
+2026-08-24,Clean Energy,6.5,7,0.0,11
+2026-08-25,Materials,24.2,25,80.0,1
+2026-08-25,Health Care,21.45,23,72.7,2
+2026-08-25,Communication Services,21.0,24,50.0,3
+2026-08-25,Financials,20.91,21,45.5,4
+2026-08-25,Consumer Staples,20.38,23,50.0,5
+2026-08-25,Energy,19.18,19,9.1,6
+2026-08-25,Technology,16.44,16,20.5,7
+2026-08-25,Consumer Discretionary,15.0,16,9.1,8
+2026-08-25,Industrials,14.77,15,16.7,9
+2026-08-25,Utilities,13.33,13,0.0,10
+2026-08-25,Clean Energy,7.33,8,0.0,11
+2026-08-26,Materials,23.7,24,90.0,1
+2026-08-26,Health Care,20.59,21,45.5,2
+2026-08-26,Energy,20.18,20,27.3,3
+2026-08-26,Financials,20.0,20,30.3,4
+2026-08-26,Consumer Staples,19.88,21,37.5,5
+2026-08-26,Communication Services,18.83,23,50.0,6
+2026-08-26,Industrials,16.97,17,20.0,7
+2026-08-26,Technology,16.74,17,17.9,8
+2026-08-26,Consumer Discretionary,14.55,14,9.1,9
+2026-08-26,Utilities,12.33,12,0.0,10
+2026-08-26,Clean Energy,10.83,10,0.0,11
+2026-08-27,Materials,22.8,24,90.0,1
+2026-08-27,Technology,20.69,22,51.3,2
+2026-08-27,Energy,20.36,19,27.3,3
+2026-08-27,Financials,19.91,21,45.5,4
+2026-08-27,Health Care,19.05,20,36.4,5
+2026-08-27,Communication Services,18.17,20,33.3,6
+2026-08-27,Consumer Staples,17.0,18,12.5,7
+2026-08-27,Industrials,15.2,15,10.0,8
+2026-08-27,Consumer Discretionary,14.0,14,18.2,9
+2026-08-27,Clean Energy,11.67,11,0.0,10
+2026-08-27,Utilities,9.67,10,0.0,11
+2026-08-28,Materials,22.8,24,90.0,1
+2026-08-28,Technology,20.69,22,51.3,2
+2026-08-28,Energy,20.36,19,27.3,3
+2026-08-28,Financials,19.91,21,45.5,4
+2026-08-28,Health Care,19.05,20,36.4,5
+2026-08-28,Communication Services,18.17,20,33.3,6
+2026-08-28,Consumer Staples,17.0,18,12.5,7
+2026-08-28,Industrials,15.2,15,10.0,8
+2026-08-28,Consumer Discretionary,14.0,14,18.2,9
+2026-08-28,Clean Energy,11.67,11,0.0,10
+2026-08-28,Utilities,9.67,10,0.0,11
+2026-08-31,Energy,23.55,24,72.7,1
+2026-08-31,Materials,20.3,20,10.0,2
+2026-08-31,Technology,19.51,22,53.8,3
+2026-08-31,Communication Services,18.67,22,50.0,4
+2026-08-31,Health Care,18.27,18,18.2,5
+2026-08-31,Financials,17.88,18,30.3,6
+2026-08-31,Consumer Staples,17.12,18,12.5,7
+2026-08-31,Consumer Discretionary,15.27,15,18.2,8
+2026-08-31,Industrials,13.07,12,6.7,9
+2026-08-31,Utilities,10.67,11,0.0,10
+2026-08-31,Clean Energy,7.67,7,0.0,11
+2026-09-01,Energy,24.45,25,100.0,1
+2026-09-01,Health Care,19.59,22,50.0,2
+2026-09-01,Communication Services,18.5,22,50.0,3
+2026-09-01,Materials,17.7,18,10.0,4
+2026-09-01,Consumer Staples,17.62,17,25.0,5
+2026-09-01,Technology,17.28,18,33.3,6
+2026-09-01,Financials,15.48,17,9.1,7
+2026-09-01,Utilities,13.33,13,0.0,8
+2026-09-01,Consumer Discretionary,12.45,13,9.1,9
+2026-09-01,Industrials,11.0,11,6.7,10
+2026-09-01,Clean Energy,8.17,8,0.0,11
+2026-09-02,Energy,24.27,25,90.9,1
+2026-09-02,Health Care,19.91,22,50.0,2
+2026-09-02,Communication Services,18.83,22,50.0,3
+2026-09-02,Materials,18.0,19,0.0,4
+2026-09-02,Consumer Staples,17.75,18,25.0,5
+2026-09-02,Technology,17.26,18,30.8,6
+2026-09-02,Financials,15.58,17,9.1,7
+2026-09-02,Utilities,13.33,13,0.0,8
+2026-09-02,Consumer Discretionary,12.55,13,9.1,9
+2026-09-02,Industrials,10.9,10,6.7,10
+2026-09-02,Clean Energy,8.17,8,0.0,11
+2026-09-03,Energy,24.64,25,100.0,1
+2026-09-03,Health Care,20.45,21,45.5,2
+2026-09-03,Communication Services,20.0,23,66.7,3
+2026-09-03,Materials,17.8,18,10.0,4
+2026-09-03,Financials,17.76,17,15.2,5
+2026-09-03,Consumer Staples,17.75,18,12.5,6
+2026-09-03,Technology,16.92,16,33.3,7
+2026-09-03,Consumer Discretionary,14.0,15,18.2,8
+2026-09-03,Utilities,13.67,13,0.0,9
+2026-09-03,Clean Energy,12.0,13,0.0,10
+2026-09-03,Industrials,11.1,10,3.3,11
+2026-09-04,Energy,22.45,23,72.7,1
+2026-09-04,Health Care,19.36,21,36.4,2
+2026-09-04,Communication Services,19.0,20,16.7,3
+2026-09-04,Materials,18.8,19,10.0,4
+2026-09-04,Financials,18.58,19,27.3,5
+2026-09-04,Technology,18.49,19,30.8,6
+2026-09-04,Consumer Staples,16.75,17,25.0,7
+2026-09-04,Consumer Discretionary,14.82,14,18.2,8
+2026-09-04,Utilities,14.33,12,0.0,9
+2026-09-04,Industrials,13.5,13,3.3,10
+2026-09-04,Clean Energy,12.83,14,0.0,11
+2026-09-08,Energy,22.45,23,72.7,1
+2026-09-08,Health Care,19.36,21,36.4,2
+2026-09-08,Communication Services,19.0,20,16.7,3
+2026-09-08,Materials,18.8,19,10.0,4
+2026-09-08,Financials,18.58,19,27.3,5
+2026-09-08,Technology,18.49,19,30.8,6
+2026-09-08,Consumer Staples,16.75,17,25.0,7
+2026-09-08,Consumer Discretionary,14.82,14,18.2,8
+2026-09-08,Utilities,14.33,12,0.0,9
+2026-09-08,Industrials,13.5,13,3.3,10
+2026-09-08,Clean Energy,12.83,14,0.0,11
+2026-09-09,Energy,22.27,23,72.7,1
+2026-09-09,Utilities,20.0,20,0.0,2
+2026-09-09,Communication Services,19.0,21,33.3,3
+2026-09-09,Materials,18.0,18,20.0,4
+2026-09-09,Clean Energy,17.67,18,0.0,5
+2026-09-09,Technology,17.56,18,23.1,6
+2026-09-09,Health Care,17.09,18,22.7,7
+2026-09-09,Financials,16.3,16,21.2,8
+2026-09-09,Consumer Staples,16.25,18,0.0,9
+2026-09-09,Consumer Discretionary,12.55,9,9.1,10
+2026-09-09,Industrials,12.4,10,6.7,11
+2026-09-10,Energy,23.09,24,72.7,1
+2026-09-10,Materials,18.2,21,20.0,2
+2026-09-10,Technology,17.97,18,30.8,3
+2026-09-10,Communication Services,16.33,19,16.7,4
+2026-09-10,Health Care,15.82,16,4.5,5
+2026-09-10,Utilities,15.33,16,0.0,6
+2026-09-10,Financials,15.03,15,18.2,7
+2026-09-10,Clean Energy,14.0,14,0.0,8
+2026-09-10,Consumer Staples,13.38,14,0.0,9
+2026-09-10,Consumer Discretionary,11.0,9,9.1,10
+2026-09-10,Industrials,10.93,9,0.0,11
+2026-09-11,Energy,22.45,23,72.7,1
+2026-09-11,Communication Services,18.33,21,16.7,2
+2026-09-11,Technology,17.05,17,20.5,3
+2026-09-11,Health Care,15.41,16,13.6,4
+2026-09-11,Materials,15.4,16,10.0,5
+2026-09-11,Financials,14.3,13,15.2,6
+2026-09-11,Clean Energy,14.0,14,0.0,7
+2026-09-11,Consumer Staples,13.62,14,0.0,8
+2026-09-11,Utilities,12.33,12,0.0,9
+2026-09-11,Consumer Discretionary,11.82,9,18.2,10
+2026-09-11,Industrials,10.6,10,0.0,11
+2026-09-14,Energy,22.0,23,63.6,1
+2026-09-14,Communication Services,20.83,22,50.0,2
+2026-09-14,Technology,17.97,18,28.2,3
+2026-09-14,Materials,16.4,16,10.0,4
+2026-09-14,Health Care,15.36,15,13.6,5
+2026-09-14,Financials,15.3,15,9.1,6
+2026-09-14,Consumer Staples,14.88,17,0.0,7
+2026-09-14,Clean Energy,14.0,17,0.0,8
+2026-09-14,Industrials,12.7,11,6.7,9
+2026-09-14,Consumer Discretionary,11.91,9,9.1,10
+2026-09-14,Utilities,11.33,11,0.0,11
+2026-09-15,Communication Services,24.17,25,100.0,1
+2026-09-15,Energy,20.91,23,63.6,2
+2026-09-15,Consumer Staples,18.5,19,37.5,3
+2026-09-15,Technology,18.46,19,35.9,4
+2026-09-15,Health Care,18.05,18,27.3,5
+2026-09-15,Financials,15.55,16,15.2,6
+2026-09-15,Materials,15.2,15,10.0,7
+2026-09-15,Consumer Discretionary,13.18,13,9.1,8
+2026-09-15,Clean Energy,13.0,16,0.0,9
+2026-09-15,Industrials,12.3,12,3.3,10
+2026-09-15,Utilities,10.33,11,0.0,11
+2026-09-16,Communication Services,21.0,22,50.0,1
+2026-09-16,Energy,20.55,21,45.5,2
+2026-09-16,Technology,17.23,17,38.5,3
+2026-09-16,Health Care,17.0,17,22.7,4
+2026-09-16,Consumer Staples,16.62,18,25.0,5
+2026-09-16,Materials,15.6,15,10.0,6
+2026-09-16,Financials,12.61,11,6.1,7
+2026-09-16,Industrials,11.9,11,0.0,8
+2026-09-16,Clean Energy,10.83,10,0.0,9
+2026-09-16,Utilities,10.0,10,0.0,10
+2026-09-16,Consumer Discretionary,9.73,9,0.0,11
+2026-09-17,Communication Services,20.5,21,33.3,1
+2026-09-17,Energy,19.55,20,36.4,2
+2026-09-17,Technology,17.03,18,30.8,3
+2026-09-17,Health Care,16.95,17,22.7,4
+2026-09-17,Consumer Staples,16.62,18,25.0,5
+2026-09-17,Materials,15.5,15,10.0,6
+2026-09-17,Financials,12.3,11,6.1,7
+2026-09-17,Industrials,12.0,11,0.0,8
+2026-09-17,Utilities,10.0,10,0.0,9
+2026-09-17,Consumer Discretionary,9.73,9,0.0,10
+2026-09-17,Clean Energy,8.67,10,0.0,11
+2026-09-18,Technology,20.05,21,43.6,1
+2026-09-18,Energy,19.45,20,27.3,2
+2026-09-18,Communication Services,19.0,22,50.0,3
+2026-09-18,Health Care,18.23,20,27.3,4
+2026-09-18,Consumer Staples,18.12,19,37.5,5
+2026-09-18,Materials,16.4,17,10.0,6
+2026-09-18,Industrials,14.03,13,6.7,7
+2026-09-18,Financials,13.36,13,6.1,8
+2026-09-18,Consumer Discretionary,11.73,10,9.1,9
+2026-09-18,Clean Energy,11.17,10,0.0,10
+2026-09-18,Utilities,10.33,11,0.0,11
+2026-09-21,Technology,21.18,22,59.0,1
+2026-09-21,Communication Services,20.5,25,50.0,2
+2026-09-21,Health Care,18.09,19,36.4,3
+2026-09-21,Energy,17.0,16,18.2,4
+2026-09-21,Consumer Staples,16.0,17,0.0,5
+2026-09-21,Financials,14.76,14,6.1,6
+2026-09-21,Industrials,14.5,14,16.7,7
+2026-09-21,Materials,14.1,15,0.0,8
+2026-09-21,Consumer Discretionary,13.36,10,18.2,9
+2026-09-21,Clean Energy,11.83,13,0.0,10
+2026-09-21,Utilities,8.67,9,0.0,11
+2026-09-22,Technology,21.18,22,59.0,1
+2026-09-22,Communication Services,20.5,25,50.0,2
+2026-09-22,Health Care,18.09,19,36.4,3
+2026-09-22,Energy,17.0,16,18.2,4
+2026-09-22,Consumer Staples,16.0,17,0.0,5
+2026-09-22,Financials,14.76,14,6.1,6
+2026-09-22,Industrials,14.5,14,16.7,7
+2026-09-22,Materials,14.1,15,0.0,8
+2026-09-22,Consumer Discretionary,13.36,10,18.2,9
+2026-09-22,Clean Energy,11.83,13,0.0,10
+2026-09-22,Utilities,8.67,9,0.0,11
+2026-09-23,Technology,20.9,22,59.0,1
+2026-09-23,Communication Services,19.17,26,50.0,2
+2026-09-23,Health Care,18.09,19,36.4,3
+2026-09-23,Energy,17.0,16,18.2,4
+2026-09-23,Consumer Staples,16.5,17,12.5,5
+2026-09-23,Financials,14.55,14,6.1,6
+2026-09-23,Industrials,14.47,12,16.7,7
+2026-09-23,Materials,14.1,15,0.0,8
+2026-09-23,Consumer Discretionary,13.64,11,9.1,9
+2026-09-23,Clean Energy,11.17,13,0.0,10
+2026-09-23,Utilities,8.67,9,0.0,11
+2026-09-24,Technology,20.59,22,59.0,1
+2026-09-24,Communication Services,18.33,20,16.7,2
+2026-09-24,Health Care,17.82,21,36.4,3
+2026-09-24,Energy,16.45,18,9.1,4
+2026-09-24,Consumer Staples,15.75,18,25.0,5
+2026-09-24,Industrials,14.9,17,23.3,6
+2026-09-24,Materials,13.7,14,0.0,7
+2026-09-24,Financials,11.85,10,6.1,8
+2026-09-24,Consumer Discretionary,11.55,9,9.1,9
+2026-09-24,Clean Energy,6.67,6,0.0,10
+2026-09-24,Utilities,6.0,6,0.0,11
+2026-09-25,Technology,19.97,22,53.8,1
+2026-09-25,Health Care,19.14,21,45.5,2
+2026-09-25,Communication Services,17.17,19,16.7,3
+2026-09-25,Consumer Staples,16.88,19,12.5,4
+2026-09-25,Materials,15.9,16,20.0,5
+2026-09-25,Energy,15.18,15,0.0,6
+2026-09-25,Industrials,15.1,19,16.7,7
+2026-09-25,Financials,12.76,12,3.0,8
+2026-09-25,Consumer Discretionary,12.55,11,9.1,9
+2026-09-25,Clean Energy,7.67,9,0.0,10
+2026-09-25,Utilities,7.0,7,0.0,11
+2026-09-28,Consumer Staples,19.62,23,50.0,1
+2026-09-28,Technology,19.08,20,43.6,2
+2026-09-28,Health Care,19.0,20,36.4,3
+2026-09-28,Industrials,15.13,16,16.7,4
+2026-09-28,Communication Services,14.33,16,16.7,5
+2026-09-28,Energy,14.27,15,0.0,6
+2026-09-28,Materials,13.6,13,20.0,7
+2026-09-28,Consumer Discretionary,11.45,11,0.0,8
+2026-09-28,Financials,10.18,9,3.0,9
+2026-09-28,Utilities,8.67,9,0.0,10
+2026-09-28,Clean Energy,5.17,5,0.0,11
+2026-09-29,Technology,19.38,21,43.6,1
+2026-09-29,Health Care,17.73,19,31.8,2
+2026-09-29,Consumer Staples,16.75,17,25.0,3
+2026-09-29,Industrials,13.7,14,13.3,4
+2026-09-29,Materials,13.6,13,0.0,5
+2026-09-29,Energy,13.36,14,0.0,6
+2026-09-29,Communication Services,13.33,14,16.7,7
+2026-09-29,Utilities,11.33,12,0.0,8
+2026-09-29,Consumer Discretionary,11.18,9,9.1,9
+2026-09-29,Financials,10.52,9,3.0,10
+2026-09-29,Clean Energy,9.83,8,0.0,11
+2026-09-30,Technology,20.44,22,59.0,1
+2026-09-30,Health Care,16.14,17,22.7,2
+2026-09-30,Communication Services,14.83,20,0.0,3
+2026-09-30,Energy,13.64,12,9.1,4
+2026-09-30,Consumer Staples,13.38,14,0.0,5
+2026-09-30,Industrials,12.5,12,10.0,6
+2026-09-30,Clean Energy,11.5,14,0.0,7
+2026-09-30,Materials,11.2,11,0.0,8
+2026-09-30,Consumer Discretionary,10.82,8,0.0,9
+2026-09-30,Financials,10.48,10,0.0,10
+2026-09-30,Utilities,9.67,10,0.0,11
+2026-10-01,Technology,21.41,23,64.1,1
+2026-10-01,Energy,16.64,19,18.2,2
+2026-10-01,Industrials,15.63,15,20.0,3
+2026-10-01,Health Care,14.0,15,0.0,4
+2026-10-01,Consumer Staples,13.5,14,0.0,5
+2026-10-01,Communication Services,12.33,13,0.0,6
+2026-10-01,Financials,12.06,12,3.0,7
+2026-10-01,Utilities,12.0,13,0.0,8
+2026-10-01,Consumer Discretionary,11.45,8,0.0,9
+2026-10-01,Materials,11.1,11,0.0,10
+2026-10-01,Clean Energy,8.5,9,0.0,11
+2026-10-02,Technology,21.31,23,61.5,1
+2026-10-02,Energy,17.09,20,27.3,2
+2026-10-02,Utilities,15.33,14,0.0,3
+2026-10-02,Industrials,15.27,16,13.3,4
+2026-10-02,Health Care,15.05,15,4.5,5
+2026-10-02,Consumer Staples,14.12,15,0.0,6
+2026-10-02,Materials,13.6,14,0.0,7
+2026-10-02,Communication Services,13.17,17,0.0,8
+2026-10-02,Clean Energy,12.17,14,0.0,9
+2026-10-02,Consumer Discretionary,11.82,8,9.1,10
+2026-10-02,Financials,11.82,12,0.0,11
+2026-10-05,Technology,21.62,23,69.2,1
+2026-10-05,Energy,18.82,20,27.3,2
+2026-10-05,Health Care,17.73,18,18.2,3
+2026-10-05,Communication Services,15.83,22,50.0,4
+2026-10-05,Consumer Staples,15.5,17,12.5,5
+2026-10-05,Industrials,15.43,15,20.0,6
+2026-10-05,Utilities,14.33,12,0.0,7
+2026-10-05,Materials,13.9,13,10.0,8
+2026-10-05,Financials,13.48,13,6.1,9
+2026-10-05,Consumer Discretionary,12.45,8,18.2,10
+2026-10-05,Clean Energy,12.17,12,0.0,11
+2026-10-06,Technology,21.46,23,66.7,1
+2026-10-06,Utilities,20.0,20,0.0,2
+2026-10-06,Energy,19.55,21,36.4,3
+2026-10-06,Consumer Staples,18.5,19,37.5,4
+2026-10-06,Communication Services,18.17,22,50.0,5
+2026-10-06,Health Care,17.32,17,13.6,6
+2026-10-06,Industrials,16.9,18,26.7,7
+2026-10-06,Materials,15.2,15,20.0,8
+2026-10-06,Consumer Discretionary,15.0,13,27.3,9
+2026-10-06,Clean Energy,14.83,16,0.0,10
+2026-10-06,Financials,14.76,14,9.1,11
+2026-10-07,Technology,21.1,23,64.1,1
+2026-10-07,Health Care,18.91,19,31.8,2
+2026-10-07,Utilities,18.67,18,0.0,3
+2026-10-07,Communication Services,17.83,18,33.3,4
+2026-10-07,Consumer Staples,17.62,19,37.5,5
+2026-10-07,Energy,17.36,21,45.5,6
+2026-10-07,Consumer Discretionary,13.82,14,27.3,7
+2026-10-07,Industrials,13.57,14,6.7,8
+2026-10-07,Financials,13.48,12,9.1,9
+2026-10-07,Materials,12.2,10,10.0,10
+2026-10-07,Clean Energy,12.17,15,0.0,11
+2026-10-08,Consumer Staples,21.38,23,50.0,1
+2026-10-08,Energy,21.18,23,63.6,2
+2026-10-08,Technology,20.97,22,53.8,3
+2026-10-08,Communication Services,20.0,20,33.3,4
+2026-10-08,Utilities,19.67,20,0.0,5
+2026-10-08,Health Care,19.23,20,27.3,6
+2026-10-08,Consumer Discretionary,17.73,18,18.2,7
+2026-10-08,Industrials,15.9,17,3.3,8
+2026-10-08,Financials,15.88,15,21.2,9
+2026-10-08,Materials,15.8,17,10.0,10
+2026-10-08,Clean Energy,11.17,11,0.0,11
+2026-10-09,Consumer Staples,21.25,24,50.0,1
+2026-10-09,Technology,21.23,22,51.3,2
+2026-10-09,Energy,21.09,23,63.6,3
+2026-10-09,Health Care,21.05,21,45.5,4
+2026-10-09,Utilities,18.67,19,0.0,5
+2026-10-09,Financials,17.73,18,30.3,6
+2026-10-09,Consumer Discretionary,17.55,17,27.3,7
+2026-10-09,Materials,17.4,19,20.0,8
+2026-10-09,Industrials,16.5,18,6.7,9
+2026-10-09,Communication Services,16.0,16,33.3,10
+2026-10-09,Clean Energy,11.17,11,0.0,11
+2026-10-12,Health Care,21.59,23,54.5,1
+2026-10-12,Consumer Staples,20.75,22,75.0,2
+2026-10-12,Energy,20.36,23,63.6,3
+2026-10-12,Utilities,20.33,21,33.3,4
+2026-10-12,Technology,19.59,19,35.9,5
+2026-10-12,Financials,18.27,19,30.3,6
+2026-10-12,Communication Services,18.17,22,50.0,7
+2026-10-12,Materials,17.3,19,20.0,8
+2026-10-12,Industrials,17.2,18,10.0,9
+2026-10-12,Consumer Discretionary,16.82,16,27.3,10
+2026-10-12,Clean Energy,10.0,9,0.0,11
+2026-10-13,Consumer Staples,21.62,23,75.0,1
+2026-10-13,Energy,21.36,23,72.7,2
+2026-10-13,Utilities,20.67,21,33.3,3
+2026-10-13,Health Care,20.64,22,50.0,4
+2026-10-13,Communication Services,19.83,24,50.0,5
+2026-10-13,Technology,19.31,19,35.9,6
+2026-10-13,Consumer Discretionary,17.27,17,18.2,7
+2026-10-13,Industrials,16.3,16,13.3,8
+2026-10-13,Financials,15.79,15,24.2,9
+2026-10-13,Materials,14.9,16,10.0,10
+2026-10-13,Clean Energy,12.5,14,0.0,11
+2026-10-14,Consumer Staples,22.5,24,75.0,1
+2026-10-14,Health Care,22.23,23,72.7,2
+2026-10-14,Energy,21.18,23,72.7,3
+2026-10-14,Utilities,21.0,23,66.7,4
+2026-10-14,Communication Services,19.5,22,50.0,5
+2026-10-14,Technology,17.77,18,23.1,6
+2026-10-14,Consumer Discretionary,17.55,18,9.1,7
+2026-10-14,Industrials,17.23,18,16.7,8
+2026-10-14,Financials,14.58,14,27.3,9
+2026-10-14,Materials,13.6,11,20.0,10
+2026-10-14,Clean Energy,7.17,7,0.0,11
+2026-10-15,Health Care,22.86,23,81.8,1
+2026-10-15,Utilities,22.33,22,66.7,2
+2026-10-15,Consumer Staples,22.0,23,75.0,3
+2026-10-15,Energy,20.09,22,54.5,4
+2026-10-15,Communication Services,20.0,21,33.3,5
+2026-10-15,Consumer Discretionary,19.64,19,27.3,6
+2026-10-15,Industrials,18.97,20,23.3,7
+2026-10-15,Financials,18.06,19,39.4,8
+2026-10-15,Technology,17.92,17,25.6,9
+2026-10-15,Materials,17.5,20,30.0,10
+2026-10-15,Clean Energy,10.83,10,0.0,11
+2026-10-16,Health Care,22.86,23,81.8,1
+2026-10-16,Utilities,22.33,22,66.7,2
+2026-10-16,Consumer Staples,22.0,23,75.0,3
+2026-10-16,Energy,20.09,22,54.5,4
+2026-10-16,Communication Services,20.0,21,33.3,5
+2026-10-16,Consumer Discretionary,19.64,19,27.3,6
+2026-10-16,Industrials,18.97,20,23.3,7
+2026-10-16,Financials,18.06,19,39.4,8
+2026-10-16,Technology,17.92,17,25.6,9
+2026-10-16,Materials,17.5,20,30.0,10
+2026-10-16,Clean Energy,10.83,10,0.0,11
+2026-10-19,Consumer Staples,23.0,26,75.0,1
+2026-10-19,Energy,22.18,22,54.5,2
+2026-10-19,Health Care,22.09,23,68.2,3
+2026-10-19,Utilities,20.67,23,66.7,4
+2026-10-19,Consumer Discretionary,19.82,20,18.2,5
+2026-10-19,Industrials,18.23,19,20.0,6
+2026-10-19,Materials,15.9,18,30.0,7
+2026-10-19,Communication Services,15.67,16,0.0,8
+2026-10-19,Technology,15.51,15,15.4,9
+2026-10-19,Financials,15.27,14,27.3,10
+2026-10-19,Clean Energy,6.0,7,0.0,11
+2026-10-20,Health Care,24.73,25,95.5,1
+2026-10-20,Utilities,24.0,25,66.7,2
+2026-10-20,Consumer Staples,23.75,25,87.5,3
+2026-10-20,Energy,21.27,22,54.5,4
+2026-10-20,Consumer Discretionary,20.09,21,36.4,5
+2026-10-20,Industrials,19.5,21,36.7,6
+2026-10-20,Financials,18.64,20,33.3,7
+2026-10-20,Materials,16.6,18,30.0,8
+2026-10-20,Communication Services,15.83,15,0.0,9
+2026-10-20,Technology,15.69,15,20.5,10
+2026-10-20,Clean Energy,11.83,14,0.0,11
+2026-10-21,Health Care,23.41,24,81.8,1
+2026-10-21,Utilities,22.0,24,66.7,2
+2026-10-21,Consumer Staples,21.75,23,75.0,3
+2026-10-21,Energy,21.36,21,36.4,4
+2026-10-21,Industrials,20.97,22,56.7,5
+2026-10-21,Consumer Discretionary,20.0,22,54.5,6
+2026-10-21,Financials,19.85,21,42.4,7
+2026-10-21,Materials,18.1,21,30.0,8
+2026-10-21,Technology,17.67,17,35.9,9
+2026-10-21,Clean Energy,14.0,14,0.0,10
+2026-10-21,Communication Services,11.5,12,0.0,11
+2026-10-22,Consumer Staples,24.5,25,100.0,1
+2026-10-22,Utilities,24.33,24,100.0,2
+2026-10-22,Health Care,23.5,23,86.4,3
+2026-10-22,Energy,20.18,20,36.4,4
+2026-10-22,Consumer Discretionary,20.0,23,54.5,5
+2026-10-22,Financials,19.94,21,48.5,6
+2026-10-22,Industrials,19.33,21,46.7,7
+2026-10-22,Technology,15.1,15,23.1,8
+2026-10-22,Materials,14.1,12,30.0,9
+2026-10-22,Communication Services,13.67,12,16.7,10
+2026-10-22,Clean Energy,11.5,12,0.0,11
+2026-10-23,Utilities,23.0,22,100.0,1
+2026-10-23,Health Care,22.5,23,77.3,2
+2026-10-23,Energy,22.45,24,63.6,3
+2026-10-23,Consumer Staples,21.38,23,62.5,4
+2026-10-23,Industrials,18.8,20,40.0,5
+2026-10-23,Consumer Discretionary,17.82,21,27.3,6
+2026-10-23,Financials,17.79,20,36.4,7
+2026-10-23,Technology,16.67,18,30.8,8
+2026-10-23,Materials,11.6,9,30.0,9
+2026-10-23,Clean Energy,10.67,14,0.0,10
+2026-10-23,Communication Services,10.33,9,0.0,11
+2026-10-26,Utilities,23.33,23,100.0,1
+2026-10-26,Energy,22.64,23,72.7,2
+2026-10-26,Health Care,22.36,22,68.2,3
+2026-10-26,Consumer Staples,20.62,22,50.0,4
+2026-10-26,Industrials,20.3,22,53.3,5
+2026-10-26,Technology,18.62,20,43.6,6
+2026-10-26,Consumer Discretionary,18.09,21,45.5,7
+2026-10-26,Financials,18.0,20,30.3,8
+2026-10-26,Materials,14.6,13,30.0,9
+2026-10-26,Clean Energy,9.0,9,0.0,10
+2026-10-26,Communication Services,8.83,9,0.0,11
+2026-10-27,Utilities,23.67,23,100.0,1
+2026-10-27,Health Care,21.18,21,40.9,2
+2026-10-27,Industrials,20.97,23,60.0,3
+2026-10-27,Energy,20.82,22,54.5,4
+2026-10-27,Technology,20.13,21,43.6,5
+2026-10-27,Consumer Staples,19.25,21,25.0,6
+2026-10-27,Financials,18.88,21,30.3,7
+2026-10-27,Materials,18.7,18,20.0,8
+2026-10-27,Consumer Discretionary,18.64,20,27.3,9
+2026-10-27,Clean Energy,13.83,14,0.0,10
+2026-10-27,Communication Services,10.33,12,0.0,11
+2026-10-28,Utilities,22.0,22,100.0,1
+2026-10-28,Industrials,21.53,23,66.7,2
+2026-10-28,Health Care,20.82,22,50.0,3
+2026-10-28,Technology,20.77,21,46.2,4
+2026-10-28,Energy,20.55,21,45.5,5
+2026-10-28,Financials,19.55,20,36.4,6
+2026-10-28,Consumer Discretionary,19.0,20,45.5,7
+2026-10-28,Consumer Staples,18.88,20,12.5,8
+2026-10-28,Materials,18.4,18,20.0,9
+2026-10-28,Communication Services,11.5,13,0.0,10
+2026-10-28,Clean Energy,11.17,13,0.0,11
+2026-10-29,Utilities,24.33,24,100.0,1
+2026-10-29,Industrials,22.5,24,80.0,2
+2026-10-29,Health Care,22.0,24,63.6,3
+2026-10-29,Energy,21.45,23,63.6,4
+2026-10-29,Consumer Staples,20.62,21,37.5,5
+2026-10-29,Financials,20.58,22,57.6,6
+2026-10-29,Consumer Discretionary,20.36,23,63.6,7
+2026-10-29,Technology,19.49,19,38.5,8
+2026-10-29,Materials,15.1,14,20.0,9
+2026-10-29,Clean Energy,13.17,15,0.0,10
+2026-10-29,Communication Services,9.17,9,0.0,11
+2026-10-30,Utilities,25.67,26,100.0,1
+2026-10-30,Consumer Staples,24.88,26,87.5,2
+2026-10-30,Energy,23.09,24,72.7,3
+2026-10-30,Health Care,22.05,23,63.6,4
+2026-10-30,Industrials,21.33,23,73.3,5
+2026-10-30,Consumer Discretionary,20.64,23,72.7,6
+2026-10-30,Financials,19.91,21,48.5,7
+2026-10-30,Technology,15.64,15,17.9,8
+2026-10-30,Materials,13.2,11,30.0,9
+2026-10-30,Clean Energy,12.0,12,0.0,10
+2026-10-30,Communication Services,10.83,10,0.0,11
+2026-11-02,Utilities,25.33,25,100.0,1
+2026-11-02,Consumer Staples,24.38,25,100.0,2
+2026-11-02,Industrials,22.23,25,73.3,3
+2026-11-02,Consumer Discretionary,22.0,22,72.7,4
+2026-11-02,Health Care,21.82,24,63.6,5
+2026-11-02,Financials,20.36,22,57.6,6
+2026-11-02,Energy,17.36,18,18.2,7
+2026-11-02,Materials,16.3,14,40.0,8
+2026-11-02,Clean Energy,15.67,17,0.0,9
+2026-11-02,Technology,13.56,12,12.8,10
+2026-11-02,Communication Services,10.67,10,0.0,11
+2026-11-03,Utilities,24.67,25,100.0,1
+2026-11-03,Consumer Staples,24.25,25,87.5,2
+2026-11-03,Industrials,22.9,25,80.0,3
+2026-11-03,Health Care,21.68,23,63.6,4
+2026-11-03,Consumer Discretionary,21.09,23,54.5,5
+2026-11-03,Financials,20.03,22,57.6,6
+2026-11-03,Clean Energy,18.83,19,0.0,7
+2026-11-03,Energy,16.73,17,0.0,8
+2026-11-03,Materials,14.1,11,30.0,9
+2026-11-03,Technology,13.97,13,12.8,10
+2026-11-03,Communication Services,12.83,13,16.7,11
+2026-11-04,Consumer Staples,25.62,26,100.0,1
+2026-11-04,Utilities,25.0,26,100.0,2
+2026-11-04,Health Care,24.05,25,90.9,3
+2026-11-04,Consumer Discretionary,23.73,24,90.9,4
+2026-11-04,Financials,23.09,24,87.9,5
+2026-11-04,Industrials,22.03,25,70.0,6
+2026-11-04,Materials,20.7,23,60.0,7
+2026-11-04,Clean Energy,18.33,21,0.0,8
+2026-11-04,Communication Services,16.5,18,16.7,9
+2026-11-04,Technology,14.15,12,15.4,10
+2026-11-04,Energy,13.55,14,0.0,11
+2026-11-05,Consumer Staples,25.0,25,100.0,1
+2026-11-05,Utilities,25.0,25,100.0,2
+2026-11-05,Consumer Discretionary,22.55,24,81.8,3
+2026-11-05,Health Care,21.23,23,63.6,4
+2026-11-05,Materials,19.8,22,50.0,5
+2026-11-05,Financials,19.42,22,51.5,6
+2026-11-05,Industrials,18.77,21,46.7,7
+2026-11-05,Clean Energy,17.5,21,33.3,8
+2026-11-05,Communication Services,13.17,16,0.0,9
+2026-11-05,Energy,10.82,10,0.0,10
+2026-11-05,Technology,10.74,8,7.7,11
+2026-11-06,Consumer Staples,23.5,24,87.5,1
+2026-11-06,Utilities,23.33,24,66.7,2
+2026-11-06,Health Care,21.05,21,36.4,3
+2026-11-06,Consumer Discretionary,20.64,21,45.5,4
+2026-11-06,Materials,19.7,22,50.0,5
+2026-11-06,Financials,18.39,21,42.4,6
+2026-11-06,Industrials,18.37,21,40.0,7
+2026-11-06,Clean Energy,17.83,22,50.0,8
+2026-11-06,Communication Services,13.67,13,0.0,9
+2026-11-06,Technology,11.51,10,2.6,10
+2026-11-06,Energy,10.91,10,0.0,11
+2026-11-09,Consumer Staples,23.75,24,87.5,1
+2026-11-09,Utilities,23.33,23,100.0,2
+2026-11-09,Consumer Discretionary,22.91,24,63.6,3
+2026-11-09,Health Care,22.09,23,77.3,4
+2026-11-09,Financials,21.27,22,57.6,5
+2026-11-09,Materials,21.0,21,40.0,6
+2026-11-09,Industrials,20.53,23,53.3,7
+2026-11-09,Clean Energy,18.33,21,33.3,8
+2026-11-09,Communication Services,16.5,17,16.7,9
+2026-11-09,Technology,15.1,15,10.3,10
+2026-11-09,Energy,12.64,12,0.0,11
+2026-11-10,Consumer Staples,24.38,25,87.5,1
+2026-11-10,Utilities,24.0,23,100.0,2
+2026-11-10,Health Care,23.18,24,81.8,3
+2026-11-10,Consumer Discretionary,22.0,23,54.5,4
+2026-11-10,Financials,21.15,23,75.8,5
+2026-11-10,Industrials,20.67,23,66.7,6
+2026-11-10,Materials,19.6,22,50.0,7
+2026-11-10,Communication Services,15.83,18,16.7,8
+2026-11-10,Clean Energy,15.5,18,0.0,9
+2026-11-10,Technology,14.26,13,10.3,10
+2026-11-10,Energy,11.91,12,0.0,11
+2026-11-11,Utilities,22.67,23,66.7,1
+2026-11-11,Consumer Staples,22.62,23,50.0,2
+2026-11-11,Health Care,21.59,21,40.9,3
+2026-11-11,Industrials,20.77,22,56.7,4
+2026-11-11,Financials,20.33,22,60.6,5
+2026-11-11,Consumer Discretionary,20.27,22,54.5,6
+2026-11-11,Materials,18.7,21,40.0,7
+2026-11-11,Communication Services,17.67,17,16.7,8
+2026-11-11,Technology,16.33,18,7.7,9
+2026-11-11,Energy,15.27,16,0.0,10
+2026-11-11,Clean Energy,15.0,16,0.0,11
+2026-11-12,Consumer Staples,22.5,23,87.5,1
+2026-11-12,Health Care,21.0,21,40.9,2
+2026-11-12,Utilities,20.67,20,33.3,3
+2026-11-12,Industrials,19.87,21,46.7,4
+2026-11-12,Consumer Discretionary,19.09,21,27.3,5
+2026-11-12,Financials,18.82,21,42.4,6
+2026-11-12,Communication Services,17.67,18,16.7,7
+2026-11-12,Energy,16.82,16,0.0,8
+2026-11-12,Technology,15.97,16,15.4,9
+2026-11-12,Materials,15.9,18,20.0,10
+2026-11-12,Clean Energy,12.33,16,0.0,11
+2026-11-13,Consumer Staples,23.62,24,100.0,1
+2026-11-13,Utilities,23.33,25,66.7,2
+2026-11-13,Health Care,21.23,23,54.5,3
+2026-11-13,Financials,20.18,22,54.5,4
+2026-11-13,Industrials,19.77,21,40.0,5
+2026-11-13,Consumer Discretionary,18.36,20,27.3,6
+2026-11-13,Energy,17.64,17,0.0,7
+2026-11-13,Communication Services,17.17,20,33.3,8
+2026-11-13,Materials,15.4,17,20.0,9
+2026-11-13,Technology,15.0,15,5.1,10
+2026-11-13,Clean Energy,10.5,11,0.0,11
+2026-11-16,Consumer Staples,24.25,25,87.5,1
+2026-11-16,Utilities,23.67,26,66.7,2
+2026-11-16,Health Care,20.32,22,50.0,3
+2026-11-16,Financials,17.42,19,24.2,4
+2026-11-16,Consumer Discretionary,17.0,18,9.1,5
+2026-11-16,Industrials,16.63,18,10.0,6
+2026-11-16,Communication Services,14.0,14,33.3,7
+2026-11-16,Energy,13.82,14,0.0,8
+2026-11-16,Materials,12.8,13,10.0,9
+2026-11-16,Technology,11.44,11,5.1,10
+2026-11-16,Clean Energy,10.0,9,0.0,11
+2026-11-17,Consumer Staples,22.62,23,75.0,1
+2026-11-17,Utilities,22.33,24,66.7,2
+2026-11-17,Health Care,18.05,18,22.7,3
+2026-11-17,Industrials,15.8,16,10.0,4
+2026-11-17,Consumer Discretionary,15.64,19,0.0,5
+2026-11-17,Financials,14.76,15,6.1,6
+2026-11-17,Energy,13.18,13,0.0,7
+2026-11-17,Materials,12.7,14,0.0,8
+2026-11-17,Communication Services,12.0,12,0.0,9
+2026-11-17,Technology,10.18,9,0.0,10
+2026-11-17,Clean Energy,7.0,5,0.0,11
+2026-11-18,Utilities,22.33,25,66.7,1
+2026-11-18,Consumer Staples,21.75,22,50.0,2
+2026-11-18,Consumer Discretionary,17.64,19,27.3,3
+2026-11-18,Health Care,15.86,16,4.5,4
+2026-11-18,Industrials,15.3,16,6.7,5
+2026-11-18,Financials,12.91,13,0.0,6
+2026-11-18,Communication Services,12.33,13,0.0,7
+2026-11-18,Technology,11.62,10,2.6,8
+2026-11-18,Materials,11.6,10,0.0,9
+2026-11-18,Energy,10.09,10,0.0,10
+2026-11-18,Clean Energy,7.33,8,0.0,11
+2026-11-19,Consumer Staples,20.25,20,12.5,1
+2026-11-19,Utilities,20.0,22,66.7,2
+2026-11-19,Consumer Discretionary,15.09,17,9.1,3
+2026-11-19,Industrials,14.37,15,3.3,4
+2026-11-19,Health Care,14.27,16,4.5,5
+2026-11-19,Financials,12.61,12,0.0,6
+2026-11-19,Communication Services,11.0,13,0.0,7
+2026-11-19,Technology,10.95,10,0.0,8
+2026-11-19,Materials,10.6,9,0.0,9
+2026-11-19,Energy,9.36,10,0.0,10
+2026-11-19,Clean Energy,7.5,7,0.0,11
+2026-11-20,Consumer Staples,21.62,22,50.0,1
+2026-11-20,Utilities,20.0,20,33.3,2
+2026-11-20,Health Care,14.23,15,0.0,3
+2026-11-20,Consumer Discretionary,14.09,14,9.1,4
+2026-11-20,Industrials,12.23,14,0.0,5
+2026-11-20,Communication Services,11.5,6,33.3,6
+2026-11-20,Financials,11.18,9,0.0,7
+2026-11-20,Energy,9.91,10,0.0,8
+2026-11-20,Materials,9.7,7,0.0,9
+2026-11-20,Technology,8.64,7,0.0,10
+2026-11-20,Clean Energy,5.5,5,0.0,11
+2026-11-23,Consumer Staples,20.62,20,25.0,1
+2026-11-23,Consumer Discretionary,18.27,21,45.5,2
+2026-11-23,Utilities,18.0,19,0.0,3
+2026-11-23,Industrials,16.53,17,10.0,4
+2026-11-23,Communication Services,15.5,14,16.7,5
+2026-11-23,Health Care,15.5,17,9.1,6
+2026-11-23,Financials,14.52,15,0.0,7
+2026-11-23,Materials,14.2,12,30.0,8
+2026-11-23,Technology,13.77,13,2.6,9
+2026-11-23,Energy,8.82,8,0.0,10
+2026-11-23,Clean Energy,6.67,7,0.0,11
+2026-11-24,Utilities,22.33,23,66.7,1
+2026-11-24,Consumer Staples,22.12,23,62.5,2
+2026-11-24,Consumer Discretionary,19.45,20,36.4,3
+2026-11-24,Health Care,19.14,20,36.4,4
+2026-11-24,Industrials,16.8,17,20.0,5
+2026-11-24,Communication Services,16.17,14,16.7,6
+2026-11-24,Financials,15.67,16,12.1,7
+2026-11-24,Materials,13.4,11,10.0,8
+2026-11-24,Technology,12.15,11,5.1,9
+2026-11-24,Energy,10.82,10,0.0,10
+2026-11-24,Clean Energy,7.0,7,0.0,11
+2026-11-25,Consumer Staples,22.75,23,75.0,1
+2026-11-25,Utilities,22.67,23,100.0,2
+2026-11-25,Consumer Discretionary,20.73,23,54.5,3
+2026-11-25,Health Care,18.5,19,27.3,4
+2026-11-25,Industrials,18.07,20,26.7,5
+2026-11-25,Financials,17.48,18,36.4,6
+2026-11-25,Communication Services,16.33,16,33.3,7
+2026-11-25,Materials,16.3,16,30.0,8
+2026-11-25,Energy,13.27,13,0.0,9
+2026-11-25,Technology,12.59,11,7.7,10
+2026-11-25,Clean Energy,9.17,10,0.0,11
+2026-11-27,Utilities,23.33,23,100.0,1
+2026-11-27,Consumer Staples,22.75,23,87.5,2
+2026-11-27,Consumer Discretionary,21.27,23,63.6,3
+2026-11-27,Industrials,20.13,21,46.7,4
+2026-11-27,Health Care,19.18,20,31.8,5
+2026-11-27,Communication Services,19.0,21,33.3,6
+2026-11-27,Materials,18.8,19,40.0,7
+2026-11-27,Financials,18.73,20,42.4,8
+2026-11-27,Energy,15.09,15,0.0,9
+2026-11-27,Technology,15.08,14,15.4,10
+2026-11-27,Clean Energy,11.33,10,0.0,11
+2026-11-30,Communication Services,22.83,23,83.3,1
+2026-11-30,Industrials,22.8,23,70.0,2
+2026-11-30,Utilities,22.33,22,66.7,3
+2026-11-30,Consumer Discretionary,22.18,22,63.6,4
+2026-11-30,Consumer Staples,20.62,22,50.0,5
+2026-11-30,Financials,19.91,20,42.4,6
+2026-11-30,Materials,19.6,20,30.0,7
+2026-11-30,Health Care,19.0,20,31.8,8
+2026-11-30,Technology,17.54,17,20.5,9
+2026-11-30,Energy,17.09,17,0.0,10
+2026-11-30,Clean Energy,10.67,12,0.0,11
+2026-12-02,Utilities,23.0,23,100.0,1
+2026-12-02,Industrials,22.73,24,76.7,2
+2026-12-02,Consumer Discretionary,20.82,22,54.5,3
+2026-12-02,Communication Services,20.5,21,33.3,4
+2026-12-02,Financials,20.27,21,42.4,5
+2026-12-02,Energy,20.18,21,0.0,6
+2026-12-02,Consumer Staples,20.12,21,37.5,7
+2026-12-02,Materials,20.0,21,40.0,8
+2026-12-02,Health Care,17.36,18,18.2,9
+2026-12-02,Technology,16.95,18,12.8,10
+2026-12-02,Clean Energy,13.67,14,0.0,11
+2026-12-03,Utilities,23.33,24,100.0,1
+2026-12-03,Industrials,23.13,24,70.0,2
+2026-12-03,Materials,21.9,23,60.0,3
+2026-12-03,Consumer Staples,19.5,21,37.5,4
+2026-12-03,Communication Services,19.17,19,16.7,5
+2026-12-03,Energy,18.82,19,0.0,6
+2026-12-03,Consumer Discretionary,18.64,21,45.5,7
+2026-12-03,Financials,18.21,18,33.3,8
+2026-12-03,Health Care,17.59,18,22.7,9
+2026-12-03,Technology,17.28,18,23.1,10
+2026-12-03,Clean Energy,13.5,15,0.0,11
+2026-12-04,Utilities,23.67,23,100.0,1
+2026-12-04,Industrials,23.2,24,76.7,2
+2026-12-04,Materials,22.1,23,70.0,3
+2026-12-04,Consumer Staples,21.0,23,50.0,4
+2026-12-04,Consumer Discretionary,20.64,22,63.6,5
+2026-12-04,Health Care,20.55,21,45.5,6
+2026-12-04,Energy,18.91,18,9.1,7
+2026-12-04,Communication Services,18.0,17,33.3,8
+2026-12-04,Financials,17.48,18,30.3,9
+2026-12-04,Technology,15.74,16,23.1,10
+2026-12-04,Clean Energy,11.5,13,0.0,11
+2026-12-07,Utilities,22.67,23,100.0,1
+2026-12-07,Consumer Staples,20.88,22,50.0,2
+2026-12-07,Industrials,20.7,22,53.3,3
+2026-12-07,Materials,20.3,21,30.0,4
+2026-12-07,Health Care,19.91,23,50.0,5
+2026-12-07,Communication Services,19.67,22,50.0,6
+2026-12-07,Consumer Discretionary,17.82,20,27.3,7
+2026-12-07,Energy,16.36,17,0.0,8
+2026-12-07,Financials,16.06,15,18.2,9
+2026-12-07,Technology,14.33,12,20.5,10
+2026-12-07,Clean Energy,10.5,11,0.0,11
+2026-12-08,Consumer Staples,20.75,22,50.0,1
+2026-12-08,Industrials,20.13,21,43.3,2
+2026-12-08,Utilities,20.0,20,0.0,3
+2026-12-08,Health Care,19.77,22,50.0,4
+2026-12-08,Materials,19.3,20,20.0,5
+2026-12-08,Communication Services,18.67,23,50.0,6
+2026-12-08,Consumer Discretionary,17.73,18,18.2,7
+2026-12-08,Energy,16.73,16,0.0,8
+2026-12-08,Financials,16.15,14,21.2,9
+2026-12-08,Technology,15.23,14,30.8,10
+2026-12-08,Clean Energy,9.67,9,0.0,11
+2026-12-09,Materials,21.7,23,50.0,1
+2026-12-09,Industrials,21.57,22,56.7,2
+2026-12-09,Consumer Staples,19.62,20,37.5,3
+2026-12-09,Health Care,18.23,18,27.3,4
+2026-12-09,Energy,17.36,18,0.0,5
+2026-12-09,Communication Services,17.33,19,33.3,6
+2026-12-09,Utilities,17.33,18,0.0,7
+2026-12-09,Consumer Discretionary,16.55,17,0.0,8
+2026-12-09,Financials,16.0,15,12.1,9
+2026-12-09,Technology,15.77,16,25.6,10
+2026-12-09,Clean Energy,11.67,9,0.0,11
+2026-12-10,Communication Services,18.0,19,33.3,1
+2026-12-10,Industrials,17.2,17,23.3,2
+2026-12-10,Utilities,17.0,17,0.0,3
+2026-12-10,Consumer Staples,16.25,18,0.0,4
+2026-12-10,Materials,15.9,16,0.0,5
+2026-12-10,Health Care,15.36,16,22.7,6
+2026-12-10,Consumer Discretionary,13.82,15,0.0,7
+2026-12-10,Energy,13.18,14,0.0,8
+2026-12-10,Technology,12.77,11,5.1,9
+2026-12-10,Financials,11.73,10,3.0,10
+2026-12-10,Clean Energy,8.5,8,0.0,11
+2026-12-11,Communication Services,18.0,21,16.7,1
+2026-12-11,Industrials,17.1,17,23.3,2
+2026-12-11,Materials,15.8,16,0.0,3
+2026-12-11,Consumer Staples,15.12,15,0.0,4
+2026-12-11,Consumer Discretionary,15.09,16,18.2,5
+2026-12-11,Utilities,14.33,15,0.0,6
+2026-12-11,Health Care,13.95,14,4.5,7
+2026-12-11,Technology,13.21,13,10.3,8
+2026-12-11,Financials,12.09,11,3.0,9
+2026-12-11,Energy,10.0,10,0.0,10
+2026-12-11,Clean Energy,8.5,9,0.0,11
+2026-12-15,Consumer Discretionary,16.73,16,9.1,1
+2026-12-15,Communication Services,16.67,21,33.3,2
+2026-12-15,Consumer Staples,16.12,16,12.5,3
+2026-12-15,Industrials,16.07,15,26.7,4
+2026-12-15,Health Care,14.0,15,0.0,5
+2026-12-15,Utilities,13.67,13,0.0,6
+2026-12-15,Materials,13.3,14,0.0,7
+2026-12-15,Technology,13.0,12,12.8,8
+2026-12-15,Financials,10.42,8,0.0,9
+2026-12-15,Clean Energy,8.5,9,0.0,10
+2026-12-15,Energy,8.36,9,0.0,11
+2026-12-16,Communication Services,16.5,19,16.7,1
+2026-12-16,Technology,15.62,16,15.4,2
+2026-12-16,Industrials,14.53,15,3.3,3
+2026-12-16,Consumer Staples,14.38,16,0.0,4
+2026-12-16,Health Care,14.18,15,13.6,5
+2026-12-16,Consumer Discretionary,14.09,14,9.1,6
+2026-12-16,Utilities,11.67,12,0.0,7
+2026-12-16,Financials,11.45,10,3.0,8
+2026-12-16,Materials,11.2,11,0.0,9
+2026-12-16,Clean Energy,10.83,10,0.0,10
+2026-12-16,Energy,10.0,10,0.0,11
+2026-12-17,Communication Services,19.67,23,66.7,1
+2026-12-17,Technology,17.62,19,23.1,2
+2026-12-17,Consumer Discretionary,17.0,17,18.2,3
+2026-12-17,Utilities,16.67,16,0.0,4
+2026-12-17,Industrials,16.43,17,6.7,5
+2026-12-17,Health Care,16.18,16,18.2,6
+2026-12-17,Consumer Staples,15.12,16,0.0,7
+2026-12-17,Materials,14.3,14,10.0,8
+2026-12-17,Financials,14.12,15,3.0,9
+2026-12-17,Energy,13.64,13,9.1,10
+2026-12-17,Clean Energy,12.17,14,0.0,11
+2026-12-18,Communication Services,21.17,23,66.7,1
+2026-12-18,Technology,18.41,20,25.6,2
+2026-12-18,Consumer Discretionary,17.0,17,18.2,3
+2026-12-18,Utilities,16.67,16,0.0,4
+2026-12-18,Industrials,16.47,17,6.7,5
+2026-12-18,Clean Energy,16.33,17,0.0,6
+2026-12-18,Health Care,16.32,16,18.2,7
+2026-12-18,Financials,15.94,16,3.0,8
+2026-12-18,Consumer Staples,15.12,16,0.0,9
+2026-12-18,Energy,14.27,13,9.1,10
+2026-12-18,Materials,14.0,14,10.0,11
+2026-12-21,Communication Services,23.17,24,83.3,1
+2026-12-21,Industrials,21.23,22,50.0,2
+2026-12-21,Technology,19.62,21,43.6,3
+2026-12-21,Financials,19.18,19,21.2,4
+2026-12-21,Energy,18.91,18,9.1,5
+2026-12-21,Consumer Discretionary,18.0,19,36.4,6
+2026-12-21,Health Care,17.95,19,22.7,7
+2026-12-21,Clean Energy,17.83,20,0.0,8
+2026-12-21,Utilities,17.0,16,0.0,9
+2026-12-21,Materials,15.8,16,0.0,10
+2026-12-21,Consumer Staples,15.5,16,0.0,11
+2026-12-22,Communication Services,23.17,24,83.3,1
+2026-12-22,Industrials,21.23,22,50.0,2
+2026-12-22,Technology,19.62,21,43.6,3
+2026-12-22,Financials,19.18,19,21.2,4
+2026-12-22,Energy,18.91,18,9.1,5
+2026-12-22,Consumer Discretionary,18.0,19,36.4,6
+2026-12-22,Health Care,17.95,19,22.7,7
+2026-12-22,Clean Energy,17.83,20,0.0,8
+2026-12-22,Utilities,17.0,16,0.0,9
+2026-12-22,Materials,15.8,16,0.0,10
+2026-12-22,Consumer Staples,15.5,16,0.0,11
+2026-12-23,Communication Services,22.67,23,66.7,1
+2026-12-23,Industrials,21.97,22,53.3,2
+2026-12-23,Utilities,21.33,21,33.3,3
+2026-12-23,Consumer Discretionary,20.91,22,54.5,4
+2026-12-23,Energy,20.82,21,45.5,5
+2026-12-23,Consumer Staples,20.5,21,37.5,6
+2026-12-23,Financials,19.94,20,30.3,7
+2026-12-23,Health Care,19.86,20,45.5,8
+2026-12-23,Technology,19.1,20,35.9,9
+2026-12-23,Materials,17.5,18,20.0,10
+2026-12-23,Clean Energy,17.17,18,16.7,11
+2026-12-24,Industrials,22.7,23,73.3,1
+2026-12-24,Communication Services,22.5,23,66.7,2
+2026-12-24,Consumer Discretionary,21.73,25,54.5,3
+2026-12-24,Utilities,21.67,21,33.3,4
+2026-12-24,Energy,21.36,21,45.5,5
+2026-12-24,Health Care,21.32,21,45.5,6
+2026-12-24,Financials,21.06,21,48.5,7
+2026-12-24,Consumer Staples,20.88,23,50.0,8
+2026-12-24,Materials,19.5,19,20.0,9
+2026-12-24,Technology,19.41,20,41.0,10
+2026-12-24,Clean Energy,17.0,16,16.7,11
+2026-12-28,Utilities,22.67,23,66.7,1
+2026-12-28,Industrials,21.87,23,70.0,2
+2026-12-28,Health Care,21.05,21,36.4,3
+2026-12-28,Communication Services,21.0,22,66.7,4
+2026-12-28,Energy,21.0,21,9.1,5
+2026-12-28,Consumer Discretionary,20.64,22,54.5,6
+2026-12-28,Consumer Staples,20.62,21,25.0,7
+2026-12-28,Financials,20.21,21,36.4,8
+2026-12-28,Technology,18.74,19,33.3,9
+2026-12-28,Materials,18.6,19,20.0,10
+2026-12-28,Clean Energy,17.0,16,16.7,11
+2026-12-29,Utilities,23.67,24,100.0,1
+2026-12-29,Energy,21.73,21,27.3,2
+2026-12-29,Industrials,21.43,23,60.0,3
+2026-12-29,Health Care,21.05,21,45.5,4
+2026-12-29,Consumer Staples,21.0,21,37.5,5
+2026-12-29,Consumer Discretionary,20.36,22,54.5,6
+2026-12-29,Communication Services,20.0,22,50.0,7
+2026-12-29,Financials,19.0,19,30.3,8
+2026-12-29,Technology,17.74,18,33.3,9
+2026-12-29,Clean Energy,16.17,17,0.0,10
+2026-12-29,Materials,14.9,15,10.0,11
+2026-12-30,Energy,21.27,21,36.4,1
+2026-12-30,Industrials,20.47,22,56.7,2
+2026-12-30,Utilities,20.0,21,0.0,3
+2026-12-30,Health Care,19.64,20,36.4,4
+2026-12-30,Consumer Discretionary,18.18,21,36.4,5
+2026-12-30,Communication Services,18.17,20,33.3,6
+2026-12-30,Consumer Staples,17.75,18,25.0,7
+2026-12-30,Technology,16.95,17,38.5,8
+2026-12-30,Financials,16.55,16,18.2,9
+2026-12-30,Clean Energy,14.17,13,16.7,10
+2026-12-30,Materials,12.7,14,0.0,11

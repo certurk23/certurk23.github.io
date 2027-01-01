@@ -150,14 +150,13 @@
   if (toc) {
     if (window.matchMedia('(min-width:1100px)').matches) toc.open = true;
     var links = $$('a', toc), heads = links.map(function (a) { return d.getElementById(decodeURIComponent(a.hash.slice(1))); });
-    if (window.IntersectionObserver) {
-      var spy = new IntersectionObserver(function () {
-        var k = -1;
-        heads.forEach(function (h, i) { if (h && h.getBoundingClientRect().top < window.innerHeight * 0.3) k = i; });
-        links.forEach(function (a, i) { if (i === k) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
-      }, { rootMargin: '-10% 0px -70% 0px' });
-      heads.forEach(function (h) { if (h) spy.observe(h); });
-    }
+    var due = false, follow = function () {
+      due = false;
+      var k = -1;
+      heads.forEach(function (h, i) { if (h && h.getBoundingClientRect().top < window.innerHeight * 0.3) k = i; });
+      links.forEach(function (a, i) { if (i === k) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    };
+    window.addEventListener('scroll', function () { if (!due) { due = true; requestAnimationFrame(follow); } }, { passive: true });
     links.forEach(function (a) { a.addEventListener('click', function () { if (window.innerWidth < 1100) toc.open = false; }); });
   }
 

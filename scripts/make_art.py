@@ -6,7 +6,8 @@
 One plate per research piece, engraved: many thin parallel lines, one emerald
 accent. They are illustrations of an idea and contain no market data, no results
 and no axes. Every chart on the site comes from charts.py or tools.js instead.
-Run by hand when a plate changes; the .webp files are committed.
+Run by hand when a plate changes; the image files are committed: AVIF in three
+widths, and one WebP for browsers without it.
 """
 import math
 import os
@@ -62,7 +63,9 @@ class Plate:
             im = self.im.resize((w, w * 9 // 16), Image.LANCZOS)
             if w == 320:                                   # lines melt into a tone at this size: lift it
                 im = im.point([min(255, int(255 * (v / 255) ** .8)) for v in range(256)] * 3)
-            im.save(f'{OUT}/{name}-{w}.webp', quality={1280: 66, 640: 72, 320: 76}[w], method=6)
+            im.save(f'{OUT}/{name}-{w}.avif', quality={1280: 52, 640: 56, 320: 60}[w], speed=3)
+            if w == 640:
+                im.save(f'{OUT}/{name}-{w}.webp', quality=66, method=6)
 
 
 def smooth(t):
@@ -327,4 +330,4 @@ if __name__ == '__main__':
         plate = Plate()
         ART[name](plate)
         plate.save(name)
-        print(name, *(f'{os.path.getsize(f"{OUT}/{name}-{w}.webp") / 1024:.0f} KB' for w in (1280, 640, 320)))
+        print(name, *(f'{os.path.getsize(f"{OUT}/{name}-{w}.avif") / 1024:.0f} KB' for w in (1280, 640, 320)))

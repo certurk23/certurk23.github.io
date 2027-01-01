@@ -65,8 +65,9 @@ def picture(i, lead=False, sizes='(max-width:700px) 345px, (max-width:960px) 92v
     if i['url'] not in ART:
         return ''
     name, alt = ART[i['url']]
-    img = (f'<img src="/assets/art/{name}-640.webp" srcset="/assets/art/{name}-320.webp 320w, /assets/art/{name}-640.webp 640w, /assets/art/{name}-1280.webp 1280w" sizes="{sizes}" '
-           f'width="1280" height="720" alt="{esc("Illustration: " + alt[0].lower() + alt[1:]) if lead else ""}" ' + ('fetchpriority="high"' if lead else 'loading="lazy"') + ' decoding="async">')
+    img = (f'<picture><source type="image/avif" srcset="/assets/art/{name}-320.avif 320w, /assets/art/{name}-640.avif 640w, /assets/art/{name}-1280.avif 1280w" sizes="{sizes}">'
+           f'<img src="/assets/art/{name}-640.webp" width="1280" height="720" alt="{esc("Illustration: " + alt[0].lower() + alt[1:]) if lead else ""}" '
+           + ('fetchpriority="high"' if lead else 'loading="lazy"') + ' decoding="async"></picture>')
     if lead:
         return f'<div><div class="pic">{img}</div><p class="q-artnote">Illustration, drawn from equations. It shows no data.</p></div>'
     return f'<span class="pic">{img}</span>'

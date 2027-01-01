@@ -91,7 +91,7 @@ a.q-kind:hover{color:var(--tx);text-decoration:underline;text-underline-offset:3
 .q-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));border-top:1px solid var(--ln2);border-bottom:1px solid var(--ln2);margin:0 0 20px;overflow:hidden}
 .q-tile{padding:14px 20px 15px;margin-left:-1px;border-left:1px solid var(--ln);min-width:0}
 @media(min-width:961px){.q-tiles:not(.res)>.q-tile:first-child{padding-left:0}}
-@media(max-width:960px){.q-tiles:not(.res){grid-template-columns:repeat(2,minmax(0,1fr))}.q-tiles:not(.res)>.q-tile{border-top:1px solid var(--ln);margin-top:-1px}.q-tiles:not(.res)>.q-tile:nth-child(odd){padding-left:0;border-left:0}.q-tiles:not(.res)>.q-tile:last-child:nth-child(odd){grid-column:1/-1}}
+@media(max-width:960px){.q-tiles:not(.res){grid-template-columns:repeat(2,minmax(0,1fr))}.q-tiles:not(.res)>.q-tile{border-top:1px solid var(--ln);margin-top:-1px}.q-tiles:not(.res)>.q-tile:nth-child(odd){padding-left:0;border-left:0}.q-tiles:not(.res):not(.five)>.q-tile:last-child:nth-child(odd){grid-column:1/-1}}
 /* five readings: three and two on a tablet; on a phone the date has a row of its own */
 @media(min-width:600px) and (max-width:960px){
   .q-tiles:not(.res).five{grid-template-columns:repeat(6,minmax(0,1fr))}

@@ -161,6 +161,13 @@ const settled = p => p.waitForFunction(() => [...document.fonts].some(f => /Plex
     }
     assert.equal(await p.locator('#signalBody tr:visible').count(), all); await m.close(); }
   });
+  await check('the five readings fill their rows: one and four on a phone, three and two on a tablet, five on a desktop', async () => {
+    for (const [width, want] of [[360, '1,2,2'], [430, '1,2,2'], [768, '3,2'], [1280, '5']]) for (const u of ['/', '/quantum-signals.html']) {
+      const m = await context({ viewport: { width, height: 800 } }), p = await m.newPage(); await p.goto(base + u);
+      const rows = await p.evaluate(() => { const y = {}; document.querySelectorAll('.q-tiles.five>.q-tile').forEach(e => { const t = Math.round(e.getBoundingClientRect().top / 4); y[t] = (y[t] || 0) + 1; }); return Object.values(y).join(','); });
+      assert.equal(rows, want, u + ' at ' + width + ' px'); await m.close();
+    }
+  });
   await check('library shows one topic and returns to all', async () => {
     const p = await open('/papers.html'), vis = () => p.locator('li[data-topics]:visible').count(), total = await vis();
     await p.locator('[data-topic=portfolio]').click(); const n = await vis(); assert.ok(n > 0 && n < total);

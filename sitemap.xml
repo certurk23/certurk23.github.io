@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Built by scripts/build_pages.py. The daily pipeline updates lastmod on data pages only. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://quantmedia.io/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://quantmedia.io/</loc><lastmod>2026-12-31</lastmod></url>
   <url><loc>https://quantmedia.io/papers.html</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://quantmedia.io/tools/</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://quantmedia.io/reports/</loc><lastmod>2027-01-01</lastmod></url>
@@ -36,9 +36,9 @@
   <url><loc>https://quantmedia.io/tools/position-size-calculator.html</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://quantmedia.io/tools/drawdown-recovery-calculator.html</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://quantmedia.io/tools/transaction-cost-calculator.html</loc><lastmod>2027-01-01</lastmod></url>
-  <url><loc>https://quantmedia.io/quantum-signals.html</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://quantmedia.io/indices/signal-breadth.html</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://quantmedia.io/indices/sector-confluence.html</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://quantmedia.io/quantum-signals.html</loc><lastmod>2026-12-31</lastmod></url>
+  <url><loc>https://quantmedia.io/indices/signal-breadth.html</loc><lastmod>2026-12-31</lastmod></url>
+  <url><loc>https://quantmedia.io/indices/sector-confluence.html</loc><lastmod>2026-12-31</lastmod></url>
   <url><loc>https://quantmedia.io/datasets.html</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://quantmedia.io/reproducibility.html</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://quantmedia.io/methodology.html</loc><lastmod>2027-01-01</lastmod></url>

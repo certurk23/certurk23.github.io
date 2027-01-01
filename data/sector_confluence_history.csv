@@ -1022,3 +1022,14 @@ market_date,sector,mean_score,median_score,buy_pct,rank
 2026-12-30,Financials,16.55,16,18.2,9
 2026-12-30,Clean Energy,14.17,13,16.7,10
 2026-12-30,Materials,12.7,14,0.0,11
+2026-12-31,Energy,21.73,23,54.5,1
+2026-12-31,Communication Services,18.17,20,33.3,2
+2026-12-31,Health Care,17.91,19,13.6,3
+2026-12-31,Industrials,17.33,19,20.0,4
+2026-12-31,Consumer Discretionary,16.64,19,9.1,5
+2026-12-31,Consumer Staples,16.0,16,25.0,6
+2026-12-31,Technology,15.69,16,25.6,7
+2026-12-31,Utilities,15.0,15,0.0,8
+2026-12-31,Financials,14.55,14,9.1,9
+2026-12-31,Materials,13.6,14,10.0,10
+2026-12-31,Clean Energy,12.0,11,0.0,11

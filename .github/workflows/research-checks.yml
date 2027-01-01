@@ -5,8 +5,10 @@ on:
     paths:
       - 'quantmedia-research/**'
       - 'scripts/**'
+      - 'assets/**'
       - '**.html'
       - 'sitemap.xml'
+      - '_config.yml'
       - '.github/workflows/research-checks.yml'
   pull_request:
   workflow_dispatch:
@@ -15,7 +17,7 @@ permissions:
   contents: read
 
 jobs:
-  verify:
+  site:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -23,29 +25,58 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: pip
-          cache-dependency-path: quantmedia-research/requirements-verified.txt
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Validate generated pages and calculator
+      - name: The committed pages are what the sources build
         run: |
           python scripts/build_pages.py
-          git diff --exit-code -- '*.html'
-          python scripts/validate_site.py
-          node scripts/test_psr.js
-      - name: Verify pipeline safeguards
+          git diff --exit-code -- '*.html' sitemap.xml feed.xml llms.txt assets data
+      - name: Validate pages, data and counts
+        run: python scripts/validate_site.py
+      - name: Tracked questions still have answers
+        run: python scripts/audit_questions.py
+      - name: Pipeline safeguards
         run: python scripts/test_pipeline.py
-      - name: Install the research reproduction environment
-        run: python -m pip install -r quantmedia-research/requirements-verified.txt
-      - name: Test research implementations and reproduce all CSV output
+      - name: Calculators against reference values
         run: |
-          python quantmedia-research/tests/test_vpin.py
-          python quantmedia-research/tests/test_hrp.py
-          python quantmedia-research/tests/test_psr_uncertainty.py
-          python quantmedia-research/tests/test_vpin_sensitivity.py
-          python quantmedia-research/tests/test_hrp_drift.py
-          python quantmedia-research/tests/test_dsr_trials.py
-          python quantmedia-research/tests/test_degenerate_inputs.py
-          python quantmedia-research/tests/test_breadth_note.py
-          python quantmedia-research/verify_examples.py
+          node scripts/test_tools.js
+          node scripts/test_psr.js
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Open every page in Chrome, desktop and phone width
+        run: |
+          npm install --no-save --no-package-lock playwright-core@1
+          CHROME_PATH="$(command -v google-chrome)" node scripts/browser_checks.js
+
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: quantmedia-research/requirements-verified.txt
+      - run: python -m pip install -r quantmedia-research/requirements-verified.txt
+      - name: Implementations, experiments and the breadth study
+        run: |
+          set -e
+          for t in quantmedia-research/tests/test_*.py; do echo "== $t"; python "$t"; done
+      - name: Reproduce every shipped output file
+        run: python quantmedia-research/verify_examples.py
+      - name: Scan stage on synthetic prices
+        run: python scripts/test_scan.py
+      - name: Run every code example printed on the site
+        run: python scripts/check_page_code.py

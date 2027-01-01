@@ -13,30 +13,25 @@ built around the part that keeps its value as generation becomes free:
 Everything here is free to read, run and cite. There is no paywall and no
 registration.
 
-## What is verified
+## What is here
 
-| Method | Package | Tests | Report |
-|---|---|---|---|
-| VPIN — order-flow toxicity (Easley, López de Prado, O'Hara) | `quantmedia-research/vpin-order-flow-toxicity/` | 15 | [Verification report](https://quantmedia.io/reports/vpin-example.html) |
-| Hierarchical Risk Parity (López de Prado) | `quantmedia-research/hierarchical-risk-parity/` | 13 | [Verification report](https://quantmedia.io/reports/hrp-example.html) |
-| Probabilistic Sharpe Ratio (Bailey, López de Prado) | client-side calculator + `scripts/test_psr.js` | — | [Verification report](https://quantmedia.io/reports/psr-worked-example.html) |
-| PSR under moment uncertainty at n = 24 (experiment note) | `quantmedia-research/psr-moment-uncertainty/` | 6 | [Experiment note](https://quantmedia.io/learn/psr-uncertainty-at-n-24.html) |
-| VPIN classifier noise floors and setting sensitivity (experiment note) | `quantmedia-research/vpin-classifier-sensitivity/` | 6 | [Experiment note](https://quantmedia.io/learn/vpin-classifier-noise-floor.html) |
-| HRP vs minimum variance: drift anatomy (experiment note) | `quantmedia-research/hrp-drift-anatomy/` | 6 | [Experiment note](https://quantmedia.io/learn/hrp-drift-anatomy.html) |
-| Deflated Sharpe Ratio: false positives, power, correlated trials (experiment note) | `quantmedia-research/dsr-trials/` | 5 | [Experiment note](https://quantmedia.io/learn/dsr-trials-experiment.html) |
-| How to verify a quant implementation (method note) | the three reports' shared method | — | [Method note](https://quantmedia.io/learn/how-to-verify-a-quant-implementation.html) |
-| Degenerate inputs across VPIN, HRP and PSR (experiment note) | `quantmedia-research/degenerate-inputs/` | 5 | [Experiment note](https://quantmedia.io/learn/degenerate-inputs.html) |
-| Signal Breadth after twenty observations (note + pre-registered test) | `quantmedia-research/breadth-history-note/` | 4 | [Note](https://quantmedia.io/learn/signal-breadth-twenty-days.html) |
+| Area | Where | Tests |
+|---|---|---|
+| VPIN, order-flow toxicity | `quantmedia-research/vpin-order-flow-toxicity/` | 15 |
+| Hierarchical Risk Parity | `quantmedia-research/hierarchical-risk-parity/` | 13 |
+| Quoted, effective and realized spreads, Roll's estimator | `quantmedia-research/spread-decomposition/` | 5 |
+| Probabilistic Sharpe Ratio under moment uncertainty | `quantmedia-research/psr-moment-uncertainty/` | 6 |
+| VPIN classifier noise floors | `quantmedia-research/vpin-classifier-sensitivity/` | 6 |
+| HRP drift anatomy | `quantmedia-research/hrp-drift-anatomy/` | 6 |
+| Deflated Sharpe Ratio, false positives and power | `quantmedia-research/dsr-trials/` | 5 |
+| Degenerate inputs | `quantmedia-research/degenerate-inputs/` | 5 |
+| Pre-registered test of Signal Breadth | `quantmedia-research/breadth-predictive-test/` | 6 |
+| The pre-registration itself | `quantmedia-research/breadth-history-note/` | 4 |
+| The 30 checks, one by one | `quantmedia-research/signal-anatomy/` | checks itself on every stock-day |
+| Seven calculators | `assets/qm-math.js`, `assets/tools.js` | 17 + 12, and in a browser |
 
-Four defects were found by running this code against known ground truth, and
-all four are documented on the report pages rather than quietly patched:
-
-- **VPIN** returned zero toxicity for a perfectly one-sided tape — the opposite
-  of the correct answer — because the degenerate branch split volume 50/50.
-- **HRP** raised under pandas 3 (read-only view) and produced a distance matrix
-  `squareform` rejected as asymmetric.
-- **PSR** — the worked example published on the site itself was arithmetically
-  wrong; the kurtosis term does not vanish at γ₂ = 3.
+Everything that went wrong is listed in the
+[corrections](https://quantmedia.io/editorial-policy.html#corrections).
 
 ## Reproduce every published number in one command
 
@@ -60,31 +55,43 @@ the module docstring and the console output. Synthetic data proves the
 mechanism behaves as specified; it proves nothing about live markets, and no
 trading result is implied anywhere.
 
-## Live pipeline
+## Daily scan
 
-A GitHub Actions job runs after each US close (`.github/workflows/daily-update.yml`)
-and publishes two metrics computed from a 30-signal scan of 180 liquid US
-equities, with their freshness state and no backfilling:
-
-- [Signal Breadth Index](https://quantmedia.io/indices/signal-breadth.html) — `data/signal_breadth.json`
-- [Sector Confluence Index](https://quantmedia.io/indices/sector-confluence.json) — `data/sector_confluence.json`
-
-The pipeline is fail-safe by design: each source degrades independently to its
-last known good value, `data/status.json` states what is fresh and what is
-not, and `scripts/validate_site.py` refuses to commit a build that contradicts
-its own data. The scan is a demonstration of that discipline. It has no
-forward-tested track record and is not a signal service.
+A GitHub Actions job (`.github/workflows/daily-update.yml`) scores 180 liquid US
+stocks on 30 technical checks after each close, with two retries. It takes the
+session from the exchange calendar, scores a stock only if its latest bar belongs
+to that session, and publishes nothing when coverage is below 95%.
+`data/breadth_audit.json` records which readings were ever wrong, and why.
 
 ## Repository layout
 
 ```
-quantmedia-research/     verified implementations, tests, verify_examples.py
-scripts/daily_update.py  the post-close pipeline
-scripts/validate_site.py the corruption gate that runs before every commit
-scripts/test_pipeline.py 43 reliability tests, stdlib only
-scripts/build_pages.py   generator for /reports, /learn, /indices, /tools
-reports/                 dated verification reports
-data/                    machine-readable outputs (JSON)
+scripts/catalog.py         everything the site publishes, listed once
+scripts/build_pages.py     builds every page, the sitemap, feed and search index
+scripts/page_content_*.py  page text       scripts/tool_pages.py   calculators
+scripts/site_chrome.py     navigation, footer, consent defaults, ad rules
+scripts/daily_update.py    the daily scan  scripts/render_data.py  puts it in the pages
+scripts/qm_config.py       engine parameters and the exchange calendar
+scripts/validate_site.py   the gate that runs before every commit
+assets/                    shared CSS and JavaScript
+data/                      published datasets
+quantmedia-research/       implementations, studies, tests
+```
+
+Edit the sources, then run `python scripts/build_pages.py`. CI fails if the
+committed pages are not what the sources build.
+
+## Checks
+
+```bash
+python scripts/validate_site.py        # pages, links, counts, data
+python scripts/test_pipeline.py        # pipeline rules, standard library only
+python scripts/test_scan.py            # scan stage on synthetic prices
+node scripts/test_tools.js             # calculators against reference values
+node scripts/test_psr.js
+python scripts/check_page_code.py      # runs every code example on the site
+node scripts/browser_checks.js         # needs Chrome and playwright-core
+for t in quantmedia-research/tests/test_*.py; do python "$t"; done
 ```
 
 ## Verification for your own code

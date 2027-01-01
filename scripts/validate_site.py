@@ -16,6 +16,7 @@ Usage
 """
 
 import datetime
+import html as html_lib
 import json
 import os
 import re
@@ -23,7 +24,9 @@ import sys
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import qm_config as C   # noqa: E402
+import catalog as K       # noqa: E402
+import qm_config as C     # noqa: E402
+import site_chrome as chrome   # noqa: E402
 
 # Overridable so the test-suite can point the validator at a corrupted copy of
 # the site and prove that it actually fails. A validator that has only ever
@@ -270,27 +273,7 @@ def check_html_structure():
 # ---------------------------------------------------------------------------
 # 5. Catastrophic blank-table / placeholder regression
 # ---------------------------------------------------------------------------
-DASH_ROW = re.compile(r'<div class="dmono"[^>]*>\s*(?:&mdash;|—|--)\s*</div>')
-
-
 def check_blank_data_regression():
-    for name in ('markets.html', 'news.html'):
-        path = os.path.join(ROOT, name)
-        if not os.path.exists(path) or is_retired(name):
-            continue
-        text = read(name)
-        dashes = len(DASH_ROW.findall(text))
-        if dashes >= 5:
-            err(f'{name}: {dashes} placeholder "—" data rows - '
-                'this is the blank-grid regression, do not ship it')
-
-        # Injection anchors must survive, or the pipeline silently no-ops.
-        for marker in (('FOREX', 'CRYPTO') if name == 'markets.html'
-                       else ('NEWS_SNAP',)):
-            if text.count(f'<!-- QM:{marker}:START -->') != 1 or \
-               text.count(f'<!-- QM:{marker}:END -->') != 1:
-                err(f'{name}: QM:{marker} injection anchors missing/duplicated')
-
     # The index pages are the most original content on the site, and until this
     # existed nothing checked them. Re-running build_pages.py overwrote a real
     # reading with the empty template and the validator still said PASSED,
@@ -306,8 +289,8 @@ def check_blank_data_regression():
             err(rel + ': QM:' + marker + ' injection anchor missing - the '
                 'pipeline cannot publish a reading into this page')
             continue
-        # A real reading is a rendered table; the placeholder is one sentence.
-        if '<table' not in m.group(1):
+        # A real reading is rendered markup; a blanked one is a sentence or nothing.
+        if '<table' not in m.group(1) and 'q-tile' not in m.group(1):
             err(rel + ': QM:' + marker + ' contains no rendered reading ('
                 + str(len(m.group(1).strip())) + ' bytes) - a rebuild has '
                 'blanked a page that had live data. Do not ship it.')
@@ -419,30 +402,6 @@ def check_signals():
         err(f'{rel}: buy_count={declared} but {actual} rows are BUY')
 
 
-def check_feed(rel, expect_key):
-    """Validate an optional last-known-good feed envelope."""
-    path = os.path.join(ROOT, rel)
-    if not os.path.exists(path):
-        return                                  # not yet published: fine
-    try:
-        d = json.loads(read(rel))
-    except Exception as e:
-        err(f'{rel}: does not parse ({e})')
-        return
-    if not _iso(d.get('fetched_utc', '')):
-        err(f'{rel}: fetched_utc not ISO-8601 Z ({d.get("fetched_utc")!r})')
-    data = d.get('data')
-    if data is None or (hasattr(data, '__len__') and len(data) == 0):
-        err(f'{rel}: published with an empty payload - '
-            'last-known-good protection failed')
-        return
-    exp = C.EXPECTED.get(expect_key)
-    if exp and hasattr(data, '__len__'):
-        floor = exp.get('min_items') or int(exp['total'] * exp['min_ratio'])
-        if len(data) < floor:
-            err(f'{rel}: only {len(data)} items (floor {floor})')
-
-
 def check_status():
     rel = 'data/status.json'
     path = os.path.join(ROOT, rel)
@@ -456,7 +415,7 @@ def check_status():
         return
     if not _iso(d.get('last_pipeline_run', '')):
         err(f'{rel}: last_pipeline_run not ISO-8601 Z')
-    for k in ('markets_status', 'news_status', 'signals_status'):
+    for k in ('signals_status',):
         if d.get(k) not in ('fresh', 'recent', 'delayed', 'paused',
                             'unknown', 'unavailable'):
             err(f'{rel}: {k}={d.get(k)!r} is not a known freshness state')
@@ -612,24 +571,12 @@ def check_signal_consistency():
     if os.path.exists(os.path.join(ROOT, qs)):
         text = read(qs)
 
-        # 1. The false-negative that started this. Crawlers read hidden text,
-        #    so display:none is no defence - the notice must be absent.
-        m = re.search(r'id="noBuyMsg" style="display:(\w+)', text)
-        if n_buy and m and m.group(1) != 'none':
-            err(qs + ': the "No BUY signals today" notice is displayed while '
-                + str(n_buy) + ' BUY signals exist')
-        # display:none is not enough. Crawlers and language models read hidden
-        # text, which is how the original contradiction reached production in
-        # the first place, so the words must be absent from the markup.
+        # 1. The false negative that started this: the page said there were no
+        #    BUY signals while 67 existed. Hidden text counts, crawlers read it.
         visible = re.sub(r'(?is)<script.*?</script>|<style.*?</style>', ' ', text)
-        if n_buy and re.search(r'(?i)no BUY signals', visible):
-            err(qs + ': the phrase "no BUY signals" is in the crawlable markup '
-                'while ' + str(n_buy) + ' BUY signals exist - hiding it with '
-                'display:none does not stop a crawler reading it')
-        m = re.search(r'id="signalTableWrap" style="display:(\w+)', text)
-        if n_buy and m and m.group(1) != 'block':
-            err(qs + ': the BUY table is hidden while ' + str(n_buy)
-                + ' BUY signals exist')
+        if n_buy and re.search(r'(?i)no BUY signals|No stock passed', visible):
+            err(qs + ': the markup says there are no BUY signals while '
+                + str(n_buy) + ' exist')
 
         # 2. The rendered table must carry the rows, not a spinner.
         m = re.search(r'<!-- QM:SIGNALS_ROWS:START -->(.*?)'
@@ -638,7 +585,7 @@ def check_signal_consistency():
             err(qs + ': QM:SIGNALS_ROWS anchor missing - the BUY table cannot '
                 'be server-rendered and crawlers will see an empty table')
         else:
-            rendered = m.group(1).count('<tr>')
+            rendered = len(re.findall(r'<tr(?=[ >])(?! data-empty)', m.group(1)))
             if rendered != n_buy:
                 err(qs + ': renders ' + str(rendered) + ' BUY rows but the '
                     'payload has ' + str(n_buy))
@@ -695,6 +642,248 @@ def check_sitemap_noindex():
 
 
 # ---------------------------------------------------------------------------
+# 7. Site quality: what a reader, a search engine or a reviewer would trip over
+# ---------------------------------------------------------------------------
+def _pages():
+    """(name, html) for every page that carries the site header."""
+    for name in html_files():
+        if not name.startswith('google'):
+            yield name, read(name)
+
+
+def _url(name):
+    return '/' + ('' if name == 'index.html' else name[:-10] if name.endswith('/index.html') else name)
+
+
+def _text(fragment):
+    return ' '.join(html_lib.unescape(re.sub(r'<[^>]+>', ' ', re.sub(
+        r'(?is)<(script|style|noscript)\b.*?</\1>', ' ', fragment))).split())
+
+
+def check_links():
+    """Every internal link, asset and #fragment must resolve."""
+    ids = {}
+    def anchors(rel):
+        if rel not in ids:
+            ids[rel] = set(re.findall(r'\bid="([^"]+)"', read(rel)))
+        return ids[rel]
+    for name, text in _pages():
+        live = re.sub(r'(?is)<script\b(?![^>]*\bsrc=).*?</script>', '', text)
+        for u in re.findall(r'(?:href|src|action)="([^"]*)"', live):
+            if re.match(r'(https?:|mailto:|data:|//)', u):
+                continue
+            path, _, frag = html_lib.unescape(u).partition('#')
+            path = path.split('?')[0]
+            base = '' if path.startswith('/') else os.path.dirname(name)
+            rel = os.path.normpath(os.path.join(base, path.lstrip('/'))).replace('\\', '/') if path else name
+            if rel in ('.', ''):
+                rel = 'index.html'
+            if path.endswith('/') and rel != 'index.html':
+                rel += '/index.html'
+            if not os.path.isfile(os.path.join(ROOT, rel)):
+                err(f'{name}: broken link {u}')
+            elif frag and rel.endswith('.html') and frag not in anchors(rel):
+                err(f'{name}: link {u} points to a section that does not exist')
+
+
+def check_head():
+    """One title, description, canonical and h1 per page, none shared."""
+    seen = {}
+    for name, text in _pages():
+        h1 = len(re.findall(r'<h1[\s>]', text))
+        if h1 != 1:
+            err(f'{name}: {h1} <h1> elements, expected 1')
+        if 'name="viewport"' not in text or '<html lang=' not in text:
+            err(f'{name}: missing viewport or lang')
+        if name in ('404.html', 'search.html'):
+            if 'noindex' not in text:
+                err(f'{name}: must be noindex')
+            continue
+        title = re.search(r'<title>(.*?)</title>', text, re.S)
+        desc = re.search(r'<meta name="description" content="([^"]*)"', text)
+        for label, m, lo, hi in (('title', title, 15, 75), ('description', desc, 70, 170)):
+            v = html_lib.unescape(m.group(1)).strip() if m else ''
+            if not lo <= len(v) <= hi:
+                err(f'{name}: {label} is {len(v)} characters, expected {lo} to {hi}')
+            if (label, v) in seen:
+                err(f'{name}: same {label} as {seen[label, v]}')
+            seen[label, v] = name
+        can = re.findall(r'<link rel="canonical" href="([^"]*)"', text)
+        if can != ['https://quantmedia.io' + _url(name)]:
+            err(f'{name}: canonical is {can}')
+        for prop in ('og:title', 'og:description', 'og:url', 'og:image'):
+            if f'property="{prop}"' not in text:
+                err(f'{name}: missing {prop}')
+
+
+def check_sections():
+    """A heading must be followed by something. The library once shipped
+    "Frontier / International Research" and "Featured Analysis" with nothing
+    under them."""
+    for name, text in _pages():
+        m = re.search(r'(?s)<main.*?</main>', text)
+        if not m:
+            if name != '404.html':
+                err(f'{name}: no <main>')
+            continue
+        parts = re.split(r'(?i)<h([2-4])\b[^>]*>(.*?)</h\1>', re.sub(r'(?is)<(script|style)\b.*?</\1>', '', m.group(0)))
+        for i in range(1, len(parts), 3):
+            level, title, after = int(parts[i]), _text(parts[i + 1]), parts[i + 2]
+            deeper = i + 3 < len(parts) and int(parts[i + 3]) > level
+            if not deeper and len(_text(after)) < 15 and not re.search(r'<(svg|table|form|input|textarea|ul)', after):
+                err(f'{name}: section "{title}" is empty')
+        words = len(_text(m.group(0)).split())
+        if words < 120 and name not in ('404.html', 'search.html'):
+            err(f'{name}: only {words} words of content')
+
+
+PLACEHOLDER = re.compile(r'(?i)lorem ipsum|\bTODO\b|\bTBD\b|coming soon|under construction|\[insert|placeholder text')
+
+
+def check_placeholder_copy():
+    for name, text in _pages():
+        body = re.sub(r'(?is)<head>.*?</head>', '', text)
+        flat = _text(body)
+        m = PLACEHOLDER.search(flat)
+        if m:
+            err(f'{name}: placeholder copy "{m.group(0)}"')
+        # Alone in an element, or glued to a unit: a failed calculation. In a
+        # sentence the same words can be legitimate.
+        m = re.search(r'>\s*[$+-]?(NaN|undefined|Infinity|None|null)\s*%?\s*<|\b(NaN|undefined|Infinity|None)%', re.sub(r'(?is)<script.*?</script>', '', body))
+        if m and name != 'learn/degenerate-inputs.html':      # documents NaN on purpose
+            err(f'{name}: computed value rendered as {m.group(0).strip("<> ")}')
+        m = re.search(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]', flat)
+        if m:
+            err(f'{name}: stray character {m.group(0)!r} in English copy')
+
+
+def check_catalog():
+    """The registry, the disk, the sitemap and the library list must agree."""
+    listed = {i['url'] for i in K.ITEMS} | set(K.HUBS)
+    disk = {_url(n): n for n in html_files() if n not in K.UNLISTED}
+    for u in sorted(listed - set(disk)):
+        err(f'catalog.py lists {u} but there is no such page')
+    for u in sorted(set(disk) - listed):
+        err(f'{disk[u]} exists but is not in catalog.py')
+    smap = [u.replace('https://quantmedia.io', '') for u in re.findall(r'<loc>([^<]+)</loc>', read('sitemap.xml'))]
+    if sorted(smap) != sorted(listed):
+        err(f'sitemap.xml differs from the catalog: {sorted(set(smap) ^ listed)[:6]}')
+    lib = read('papers.html')
+    for k in K.RESEARCH:
+        m = re.search(rf'<h2 id="{k}">.*?<span class="q-tag">(\d+)</span></h2>.*?<ul class="q-list">(.*?)</ul>', lib, re.S)
+        if not m or int(m.group(1)) != K.count(k) or m.group(2).count('<li>') != K.count(k):
+            err(f'papers.html: the count or list of "{k}" does not match the catalog')
+    for name, text in _pages():
+        flat = _text(text)
+        for n, noun in re.findall(r'(?i)\b(\d{1,2}|' + '|'.join(K.WORDS[2:]) + r')\s+(papers|research notes|calculators|explainers)\b', flat):
+            kind = {'papers': 'paper', 'research notes': 'paper', 'calculators': 'tool', 'explainers': 'explainer'}[noun.lower()]
+            v = int(n) if n.isdigit() else K.WORDS.index(n.lower())
+            ok = {K.count(kind)} | ({6} if name == 'about.html' else set())      # six papers retired, six tools added
+            if v not in ok:
+                err(f'{name}: says "{n} {noun}" but the catalog has {K.count(kind)}')
+
+
+def check_schema():
+    for name, text in _pages():
+        for raw in re.findall(r'(?s)<script type="application/ld\+json">(.*?)</script>', text):
+            if re.search(r'"(aggregateRating|review|ratingValue|award)"', raw):
+                err(f'{name}: structured data claims a rating, review or award')
+            try:
+                nodes = json.loads(raw)
+            except ValueError:
+                continue                                    # reported by html structure
+            for n in nodes.get('@graph', [nodes]) if isinstance(nodes, dict) else nodes:
+                if n.get('@type') == 'BreadcrumbList':
+                    for e in n['itemListElement']:
+                        rel = e.get('item', '').replace('https://quantmedia.io/', '')
+                        rel = (rel + 'index.html') if rel == '' or rel.endswith('/') else rel
+                        if not os.path.isfile(os.path.join(ROOT, rel)):
+                            err(f'{name}: breadcrumb points to missing {e.get("item")}')
+
+
+def check_ads():
+    """One publisher ID everywhere, and no ad code where ads do not belong."""
+    pub = 'pub-7635577322319251'
+    if pub not in read('ads.txt'):
+        err('ads.txt: publisher ID missing')
+    for name, text in _pages():
+        for other in set(re.findall(r'ca-(pub-\d+)', text)) - {pub}:
+            err(f'{name}: unknown publisher ID {other}')
+        loads = 'pagead2.googlesyndication.com' in text
+        if loads and name not in chrome.ADS_PAGES:
+            err(f'{name}: loads the AdSense script but is not in ADS_PAGES')
+        if 'consent' not in text or "analytics_storage:'denied'" not in text:
+            err(f'{name}: consent defaults missing')
+        if text.index("gtag('consent'") > text.index("gtag('config'"):
+            err(f'{name}: consent default comes after the tag is configured')
+
+
+def check_public_files():
+    """Markdown in the repository must be excluded, or Jekyll publishes it."""
+    cfg = read('_config.yml')
+    excluded = re.findall(r'^\s*-\s*(\S+)', cfg, re.M)
+    for base, dirs, files in os.walk(ROOT):
+        dirs[:] = [d for d in dirs if not d.startswith('.') and d not in ('node_modules', '__pycache__')]
+        for f in files:
+            rel = os.path.relpath(os.path.join(base, f), ROOT).replace('\\', '/')
+            if f.endswith('.md') and not any(rel == e or rel.startswith(e + '/') for e in excluded):
+                err(f'{rel}: would be published as a web page - add it to _config.yml')
+
+
+def check_datasets():
+    """History, audit, BUY lists and downloads describe the same sessions."""
+    def strict(rel):
+        def bad(v):
+            raise ValueError(v)
+        return json.loads(read(rel), parse_constant=bad)
+    for rel in sorted(os.listdir(os.path.join(ROOT, 'data'))):
+        if rel.endswith('.json'):
+            try:
+                strict('data/' + rel)
+            except ValueError as e:
+                err(f'data/{rel}: not strict JSON ({e})')
+                return
+    hist = {r['market_date']: r for r in strict('data/breadth_history.json')['series']}
+    rows = strict('data/breadth_audit.json')['rows']
+    buys = strict('data/buy_history.json')['sessions']
+    sig = strict('data/quantum_signals.json')
+    days = [r['market_date'] for r in rows]
+    if days != sorted(set(days)):
+        err('data/breadth_audit.json: dates repeat or are out of order')
+    want = C.trading_days(days[0], days[-1])
+    if days != want:
+        err(f'data/breadth_audit.json: sessions unaccounted for: {sorted(set(want) ^ set(days))[:5]}')
+    if days[-1] != sig['market_date']:
+        err(f'data/breadth_audit.json ends {days[-1]} but the latest scan is {sig["market_date"]}')
+    for r in rows:
+        d, h = r['market_date'], hist.get(r['market_date'])
+        if (r['status'] == 'missing') != (h is None):
+            err(f'{d}: audit says {r["status"]} but the published history {"has" if h else "lacks"} it')
+        elif h and (r['published_buys'] != h['buy_signals'] or len(buys.get(d, [])) not in (0, h['buy_signals'])):
+            err(f'{d}: BUY counts differ between history, audit and BUY list')
+        if r['status'] != 'verified' and r['recomputed_pct'] is None and r['status'] != 'missing':
+            err(f'{d}: marked {r["status"]} with no recomputed value')
+    lines = read('data/breadth_history.csv').strip().splitlines()
+    if len(lines) != len(rows) + 1:
+        err('data/breadth_history.csv: row count differs from the audit')
+    if len(read('data/latest_scan.csv').strip().splitlines()) != sig['total_count'] + 1:
+        err('data/latest_scan.csv: row count differs from the scan')
+
+
+QUALITY_CHECKS = [
+    ('links and anchors',       check_links),
+    ('head metadata',           check_head),
+    ('empty sections',          check_sections),
+    ('placeholder copy',        check_placeholder_copy),
+    ('catalog and counts',      check_catalog),
+    ('structured data',         check_schema),
+    ('ads and consent',         check_ads),
+    ('unintended public files', check_public_files),
+    ('dataset consistency',     check_datasets),
+]
+
+
+# ---------------------------------------------------------------------------
 def main():
     warn_only = '--warn-only' in sys.argv
     print('=' * 66)
@@ -717,7 +906,7 @@ def main():
         ('profilepage schema',      check_profilepage_schema),
         ('signal consistency',      check_signal_consistency),
         ('sitemap vs noindex',      check_sitemap_noindex),
-    ]
+    ] + QUALITY_CHECKS
     for label, fn in checks:
         before = len(ERRORS)
         try:
@@ -726,12 +915,6 @@ def main():
             warn(f'{label}: validator raised {e!r}')   # block a good deploy
         status = 'FAIL' if len(ERRORS) > before else 'ok'
         print(f'  [{status:>4}] {label}')
-
-    for rel, key in (('data/markets_fx.json', 'forex'),
-                     ('data/markets_crypto.json', 'crypto'),
-                     ('data/news.json', 'news'),
-                     ('data/markets_bar.json', 'bar')):
-        check_feed(rel, key)
 
     print()
     if WARNINGS:

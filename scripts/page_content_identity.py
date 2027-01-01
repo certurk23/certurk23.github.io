@@ -20,9 +20,8 @@ EMAIL = 'contact@quantmedia.io'
 
 AUTHOR_BODY = f'''
 <p class="qm-lede">{AUTHOR_NAME} is the researcher and engineer behind QuantMedia.
-He writes the research, builds the data pipeline that produces the site's
-proprietary metrics, and maintains the open implementations that accompany the
-papers.</p>
+Cemil writes the research, builds the pipeline behind the daily scan and
+maintains the open code that goes with the papers.</p>
 
 <div class="qm-note">
 <strong>Stated plainly, because it matters more than a biography.</strong>
@@ -74,11 +73,10 @@ rather than being a statement of intent:</p>
       bars and neither can be computed honestly without tick data.</li>
   <li><strong>Never present stale data as live.</strong> The pipeline publishes
       its own freshness at <a href="/data/status.json">/data/status.json</a> and
-      the site reports a paused feed rather than quietly showing an old number.</li>
-  <li><strong>No backfilling.</strong> Index history accumulates one record per
-      completed session, going forward only. Reconstructing history that was
-      never observed would make the series look older and more validated than
-      it is.</li>
+      an old scan is shown under its own date.</li>
+  <li><strong>Keep the record as it was.</strong> The index history holds what was
+      published on the day. When a value proves wrong it is marked and recomputed
+      beside the original, never quietly replaced.</li>
 </ul>
 
 <h2>Built and maintained</h2>
@@ -154,9 +152,9 @@ research before publication.</p>
 <p>If that changes, it will be disclosed on this page and on the affected page
 before publication, not afterwards.</p>
 
-<h2>How this site is funded</h2>
+<h2 id="funding">How this site is funded</h2>
 <p><strong>QuantMedia currently generates no revenue.</strong> There are no sponsorships, no paid placements, no affiliate links and no paid subscriptions, and nothing on this site has ever been written for payment.</p>
-<p>An application to Google AdSense has been submitted and is pending. If it is approved, advertising may appear on this site in future, and this page will be updated to say so plainly. No other form of monetisation is planned at present.</p>
+<p>The site has applied to show ads through Google AdSense. The application has not been approved so far, and no ads are shown. If it is approved, advertising may appear on this site, and this page will say so. No other form of monetisation is planned at present.</p>
 <p>Whatever funding arrives later, the rule is fixed in advance: advertisers get no input into research topics, conclusions or publication timing, they are never shown content ahead of readers, and no revenue arrangement will depend on reaching any particular conclusion. Any change to this will be disclosed here before it takes effect, not after.</p>
 
 <h2>No investment advice, and no positions disclosed as recommendations</h2>
@@ -168,36 +166,17 @@ by the daily scan are the mechanical output of a documented rule set, not a
 view on what any reader should do.</p>
 
 <h2>Data sources</h2>
-<div class="qm-tablewrap">
-<table>
-<thead><tr><th>Data</th><th>Upstream source</th><th>Nature</th></tr></thead>
-<tbody>
-<tr><td>US equity OHLCV, signals, indices</td><td>Yahoo Finance, via the <code>yfinance</code> library</td><td>End-of-day bars</td></tr>
-<tr><td>Market news</td><td>Finnhub</td><td>Third-party headlines, attributed to their publisher</td></tr>
-<tr><td>Foreign exchange</td><td>open.er-api.com</td><td>Reference rates</td></tr>
-<tr><td>Crypto</td><td>CoinGecko</td><td>Reference prices</td></tr>
-</tbody>
-</table>
-</div>
-<p>QuantMedia does not own or license a professional market-data feed. All
-upstream data is free-tier and carries the accuracy limitations of that tier,
-including occasional gaps, late revisions and unadjusted corporate actions.
-Anything computed by QuantMedia from that data &mdash; the confluence scan, the
-Signal Breadth and Sector Confluence indices &mdash; is original to this site,
-and is labelled as such.</p>
-<p>News headlines are third-party content and are always attributed to the
-publisher that produced them. QuantMedia does not rewrite, re-report or claim
-authorship of them.</p>
+<p>The site uses one outside data source: end-of-day prices and volumes for US stocks, and the S&amp;P 500 for research, from Yahoo Finance through the
+open-source <a href="https://github.com/ranaroussi/yfinance">yfinance</a> library. It is free data with the limits that implies: gaps, late revisions and occasional errors. QuantMedia does not
+license a professional feed.</p>
+<p>The scores, Signal Breadth and Sector Confluence are calculated here and are labelled as ours. The <a href="/datasets.html">published files</a> contain those
+calculated values, not the price history behind them.</p>
 
-<h2>Live versus snapshot</h2>
-<p>Nothing on this site is labelled live unless the pipeline actually refreshed
-it. The machine-readable state is published at
-<a href="/data/status.json">/data/status.json</a> and each source reports
-independently, so one failing feed cannot silently stale the others. When a
-source has not refreshed, the site says the feed is delayed or paused and shows
-the timestamp of the data it is displaying. A failed update never removes data
-that was already published &mdash; the last known good value is preserved and
-disclosed as such.</p>
+<h2>Dates and freshness</h2>
+<p>Every daily figure carries the date of the session it belongs to. If a scan fails, the previous one stays under its own date, and the page says how old it is.
+The state of the pipeline is published at <a href="/data/status.json">/data/status.json</a>.</p>
+<p>If a published figure turns out to be wrong, the original is kept, marked, and shown next to the recomputed value. The <a href="/indices/signal-breadth.html#audit">Signal Breadth
+audit</a> is an example.</p>
 
 <h2>Methodology versioning</h2>
 <p>The production signal methodology carries an explicit version and effective
@@ -211,7 +190,7 @@ changes &mdash; a new limitation, a corrected calculation, a changed conclusion.
 Typography and layout fixes do not bump it, because a version number that moves
 for trivial reasons tells the reader nothing.</p>
 
-<h2>Corrections policy</h2>
+<h2 id="corrections">Corrections policy</h2>
 <p>Mistakes are corrected in place. The correction is recorded rather than
 silently absorbed, so that the history of a claim stays legible.</p>
 <ul>
@@ -224,11 +203,20 @@ silently absorbed, so that the history of a claim stays legible.</p>
       supported, it is marked as withdrawn with the reason, rather than
       deleted. Removing the evidence of a mistake is worse than the mistake.</li>
 </ul>
-<p>Two corrections have been published so far, both found by running the code
-rather than reading it: an arithmetically wrong worked example in the
-Probabilistic Sharpe Ratio paper, and a VPIN degenerate case that returned zero
-toxicity for a perfectly one-sided tape. Both are disclosed on the affected
-pages.</p>
+<h3>Corrections so far</h3>
+<ul>
+  <li><strong>January 2027.</strong> 22 daily readings had been scored on the wrong prices, and two sessions were never published
+      (<a href="/learn/does-signal-breadth-predict-returns.html">cause and fix</a>).</li>
+  <li><strong>January 2027.</strong> The code in the PSR note mixed an annual Sharpe ratio with a count of daily returns
+      (<a href="/paper-probabilistic-sharpe-ratio.html#correction">correction</a>). The calculator&rsquo;s note on frequency had the same error.</li>
+  <li><strong>January 2027.</strong> The daily signals page listed indicators the scan does not use, and two of our research notes described the scan as based on
+      VPIN and HRP. It is not. Both statements were removed.</li>
+  <li><strong>January 2027.</strong> Two printed code examples did not run. Every example is now executed by an automated test.</li>
+  <li><strong>September 2026.</strong> VPIN returned 1 for a price that never moved, and HRP failed on a constant asset
+      (<a href="/learn/degenerate-inputs.html">note</a>).</li>
+  <li><strong>August 2026.</strong> The PSR worked example was arithmetically wrong, and VPIN returned zero for a perfectly one-sided tape
+      (<a href="/reports/">verification reports</a>).</li>
+</ul>
 <p>To report an error, email <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
 
 <h2>Reproducibility standards</h2>
@@ -244,12 +232,9 @@ and is deterministic; it does not validate a strategy, and no result computed
 on it should be read as evidence about live markets.</p>
 
 <h2>What has not been validated</h2>
-<p>The published signals have <strong>no forward-tested track record</strong>.
-The methodology is documented and the outputs are published daily, but no
-out-of-sample performance record has accumulated yet, and none is claimed.
-Backfilling one would be fabrication. Any performance figure appearing on this
-site is explicitly labelled as in-sample, illustrative, or computed on
-synthetic data.</p>
+<p>The BUY list has <strong>no verified trading record</strong>, and none is claimed. We have tested one narrower question, whether the breadth index built from
+it relates to later S&amp;P 500 returns, and <a href="/learn/does-signal-breadth-predict-returns.html">did not establish that it does</a>. Any performance figure on this site is labelled as in-sample, illustrative or
+computed on synthetic data.</p>
 
 <h2>Use of AI tools</h2>
 <p>AI coding and writing assistants are used materially in building this site:
@@ -264,11 +249,11 @@ their primary sources, numeric examples are computed with
 covered by tests that run in continuous integration. Where an AI-assisted draft
 produced something wrong &mdash; as with the PSR worked example &mdash; it was
 caught by executing the calculation, and the correction was published.</p>
-<p>No page on this site is auto-generated and published without review, and no
-AI system is presented as an author.</p>
+<p>Research, explainers and calculators are reviewed by the author before they are published. Only the daily readings are produced without review, by a fixed set of
+rules. No AI system is presented as an author.</p>
 
 <h2>Privacy and analytics</h2>
-<p>QuantMedia uses Google Analytics 4 for aggregate traffic measurement. Google AdSense code is present because an application is pending; should it be approved, advertising cookies would apply as described in the <a href="/privacy.html">privacy policy</a>. No accounts, logins or personal profiles are collected by this site.</p>
+<p>QuantMedia uses Google Analytics 4 for aggregate traffic measurement. The Google AdSense script loads on some pages so that Google can review the site. If ads are approved, advertising cookies would apply as described in the <a href="/privacy.html">privacy policy</a>. No accounts, logins or personal profiles are collected by this site.</p>
 
 <div class="qm-related">
   <a href="/author/cemil-erturk.html">About the author</a>

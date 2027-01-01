@@ -38,16 +38,7 @@ answer &mdash; and looked fine until it was tested. As generating code becomes
 free, proving it correct is the part that keeps its value.</p></div>
 
 <h2>Reports</h2>
-<div class="qm-tablewrap"><table class="qm-kv">
-<thead><tr><th>Method</th><th>Record</th><th>Verdict</th><th>Defects found</th></tr></thead>
-<tbody>
-<tr><td><a href="/reports/vpin-example.html">VPIN &mdash; order-flow toxicity</a></td>
-    <td class="qm-num">v1.0 &middot; 2026-08</td><td>Passes after one fix</td><td class="qm-num">1 &mdash; degenerate tape</td></tr>
-<tr><td><a href="/reports/hrp-example.html">Hierarchical Risk Parity</a></td>
-    <td class="qm-num">v1.0 &middot; 2026-08</td><td>Passes after two fixes</td><td class="qm-num">2 &mdash; pandas 3 view; symmetry</td></tr>
-<tr><td><a href="/reports/psr-worked-example.html">Probabilistic Sharpe Ratio</a></td>
-    <td class="qm-num">v1.0 &middot; 2026-08</td><td>Published example was wrong; corrected</td><td class="qm-num">1 &mdash; kurtosis term</td></tr>
-</tbody></table></div>
+<!-- REPORT_TABLE -->
 
 <h2>What a report contains</h2>
 <ul>
@@ -165,7 +156,7 @@ HRP_VERDICT = '''
 <p>The allocator produces weights that sum to one, contain no shorts, and drift
 far less out of sample than an unconstrained minimum-variance optimiser on the
 same panel (+1.3% against +13.6%). Two defects were found and fixed before it
-did, and one over-specified test was corrected rather than the code.</p></div>
+did, a third was found a month later, and one over-specified test was corrected rather than the code.</p></div>
 ''' + _record('quantmedia-research/hierarchical-risk-parity/hrp.py')
 
 HRP_VERIFICATION = '''
@@ -179,7 +170,11 @@ raised. <strong>Fix:</strong> copy first. This is the kind of defect a
 <p>Floating-point noise left the correlation-distance matrix very slightly
 asymmetric, and <code>scipy.spatial.distance.squareform</code> rejects that.
 <strong>Fix:</strong> symmetrise explicitly with <code>0.5&middot;(D + D&#x1D40;)</code>.</p></div>
-<p>A third item was a test, not the code: an assertion that linkage methods
+<div class="qm-answer"><span class="qm-answer-label">3. An asset that never moves (15 September 2026)</span>
+<p>A constant price has zero variance and no defined correlation. The allocator failed on it with a
+library message about &ldquo;finite values&rdquo; that did not name the cause. Found by the
+<a href="/learn/degenerate-inputs.html">degenerate-input suite</a>, then fixed and tested. The figures above did not change.</p></div>
+<p>One more item was a test, not the code: an assertion that linkage methods
 must differ was over-specified for one unlucky seed, on which single and Ward
 linkage happened to agree. The methods were confirmed to differ on other seeds,
 and the test was fixed rather than the implementation. Adjusting a bad test is
@@ -212,7 +207,8 @@ shown so it can be checked by hand.</p></div>
 ''' + _record('tools/probabilistic-sharpe-ratio-calculator.html and the worked example on the paper')
 
 PSR_VERIFICATION = '''
-<h2>Defect found during verification</h2>
+<h2>Defects found during verification</h2>
+<h3>1. The worked example</h3>
 <div class="qm-tablewrap"><table class="qm-kv">
 <thead><tr><th>Quantity (SR 1.50, SR* 0, n 24)</th><th>As originally published</th><th>Correct</th></tr></thead>
 <tbody>
@@ -240,6 +236,12 @@ instead of trusting the prose. <strong>Fix:</strong> paper, explainer and
 calculator now agree and show every intermediate. <strong>Guard:</strong> the
 calculator computes rather than quotes, and <code>scripts/test_psr.js</code>
 exercises it.</p></div>
+
+<h3>2. The code in the research note (1 January 2027)</h3>
+<p>The function printed in <a href="/paper-probabilistic-sharpe-ratio.html#correction">our PSR note</a> multiplied the Sharpe ratio by &radic;252 and then used it with a count
+of <em>daily</em> returns. The formula needs both at the same frequency. On the note&rsquo;s own example the old code gave 0.058 against a benchmark of 1 and 1.000 against
+zero. The correct values are 0.455 and 0.903. This report had checked the arithmetic of one example and the calculator, and had not run the function. A new test now runs
+every code example printed on the site.</p>
 
 <h2>Why it matters</h2>
 <p>PSR is a test people use to decide whether a backtest is trustworthy. An

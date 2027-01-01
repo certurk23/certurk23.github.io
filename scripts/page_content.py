@@ -415,10 +415,10 @@ PSR_BODY = """
     <p>The Probabilistic Sharpe Ratio (PSR) is the probability that a strategy's
     <em>true</em> Sharpe ratio exceeds a chosen benchmark, given the Sharpe you
     observed, the length of the track record, and the skewness and kurtosis of
-    the returns. It converts a point estimate into a confidence statement. A
-    Sharpe of 1.5 over 24 months with negatively skewed, fat-tailed returns can
-    easily carry a PSR below 0.90, meaning the evidence does not support the
-    claim at conventional confidence.</p>
+    the returns. It converts a point estimate into a confidence statement. An
+    annualised Sharpe of 1.5 over 24 months, with negatively skewed and fat-tailed
+    monthly returns, has a PSR of 0.94 against zero: impressive as a headline,
+    and still short of 95% confidence.</p>
   </div>
 
   <h2>The problem it solves</h2>
@@ -451,8 +451,7 @@ PSR(SR*) = Z [ ---------------------------------------------------- ]
   <code>sqrt(n-1)</code> and push PSR up.</p>
 
   <h2>Worked example</h2>
-  <p>Two years of monthly returns, n = 24, both strategies reporting the same
-  headline Sharpe of 1.50:</p>
+  <p>Two years of monthly returns, n = 24. Both strategies have a Sharpe of 1.50 <em>per month</em>. That is unrealistically high and keeps the arithmetic readable:</p>
   <table class="qm-kv">
     <thead><tr><th>Input</th><th>Strategy A</th><th>Strategy B</th></tr></thead>
     <tbody>
@@ -477,10 +476,10 @@ PSR(SR*) = Z [ ---------------------------------------------------- ]
   asks &mdash; and they separate sharply: A lands exactly on the 0.95 bar,
   while B falls to 0.83 and fails it. Identical headline Sharpe, materially
   different evidence. That is the entire point of the measure.</p>
-  <p>Note the annualisation trap in this example: if SR_hat is annualised, n
-  must still be the number of <em>observations</em> (24 months), and SR_hat and
-  SR* must be expressed at the same frequency. Mixing an annualised Sharpe with
-  a monthly observation count is the single most common implementation error.</p>
+  <p>Mind the frequency. SR_hat, SR* and n must all refer to the same observations. If the 1.50 were an
+  annual figure, the monthly value would be 1.50 / &radic;12 = 0.433, and strategy B would score 0.939 against
+  zero instead of 0.998. Using an annual Sharpe with a count of months is the most common mistake with this formula. We made it
+  ourselves: the code in <a href="/paper-probabilistic-sharpe-ratio.html#correction">our PSR note</a> had it until January 2027.</p>
 
   <h2>How to use it</h2>
   <ul>
@@ -692,7 +691,7 @@ SLIPPAGE_BODY = """
   k        impact coefficient, empirically ~0.5-1.0 for US large caps
   23400    seconds in a 6.5-hour session</div>
   <p>The square-root impact law is the part worth internalising. It has held up
-  across markets and decades of研究 and is the reason capacity is a real
+  across markets and decades of research and is the reason capacity is a real
   constraint: doubling order size does not double impact, it multiplies it by
   about 1.41 &mdash; but that still means impact per share rises with size.</p>
 
@@ -709,19 +708,19 @@ total   = 16.7 bp per side
 round trip = 33.4 bp</div>
   <p>Now scale the order to 500,000 shares (10% of ADV) and impact becomes
   <code>0.7 * 0.02 * sqrt(0.10) * 10000 = 44.3 bp</code>. Ten times the size
-  produced a bit over three times the impact per share &mdash; but total cost
-  in dollars rose more than thirtyfold. A backtest using a flat 5 bp would have
+  produced a bit over three times the impact per share, and total cost
+  in dollars rose about 28-fold. A backtest using a flat 5 bp would have
   charged the same rate for both.</p>
 
   <h2>What this does to a strategy</h2>
   <p>Cost compounds with turnover, which is where plausible-looking edges die:</p>
   <table class="qm-kv">
-    <thead><tr><th>Annual turnover</th><th>Round trips</th><th>At 33 bp/round trip</th></tr></thead>
+    <thead><tr><th>Annual turnover</th><th>Round trips</th><th>At 33.4 bp per round trip</th></tr></thead>
     <tbody>
       <tr><td class="qm-num">1x</td><td class="qm-num">1</td><td class="qm-num">-0.33%</td></tr>
       <tr><td class="qm-num">12x</td><td class="qm-num">12</td><td class="qm-num">-4.0%</td></tr>
       <tr><td class="qm-num">52x</td><td class="qm-num">52</td><td class="qm-num">-17.4%</td></tr>
-      <tr><td class="qm-num">252x</td><td class="qm-num">252</td><td class="qm-num">-83.2%</td></tr>
+      <tr><td class="qm-num">252x</td><td class="qm-num">252</td><td class="qm-num">-84.2%</td></tr>
     </tbody>
   </table>
   <p>A daily-rebalanced strategy needs to gross more than 80% annually just to
@@ -797,7 +796,9 @@ CONFLUENCE_BODY = f"""
   checks pass together almost by construction. So a score of {THR} out of {NSIG}
   does <strong>not</strong> represent {THR} independent confirmations. It
   represents broad agreement among overlapping measurements &mdash; useful, but
-  a weaker claim than the raw count suggests.</p>
+  a weaker claim than the raw count suggests. We
+  <a href="/learn/signal-anatomy-30-checks.html">measured it on 17,184 stock-days</a>: the 30 checks behave like about nine
+  independent ones, and two of them are the same test.</p>
 
   <h2>How the score is built</h2>
   <table class="qm-kv">
@@ -896,8 +897,7 @@ BREADTH_LEARN_BODY = f"""
 
   <h2>Reading it honestly</h2>
   <ul>
-    <li><strong>It is descriptive.</strong> QuantMedia publishes no evidence that
-    its breadth reading predicts returns, and does not claim it does.</li>
+    <li><strong>It is descriptive.</strong> We <a href="/learn/does-signal-breadth-predict-returns.html">tested whether our reading predicts returns</a> and do not claim that it does.</li>
     <li><strong>Universe matters more than people expect.</strong> Breadth on
     {UNI} liquid large- and mid-caps behaves differently from breadth on 3,000
     listed names. Readings from different universes are not comparable.</li>
@@ -908,28 +908,21 @@ BREADTH_LEARN_BODY = f"""
     confirms moves rather than anticipating them.</li>
   </ul>
 
-  <h2>What the first twenty observations showed</h2>
-  <p>Signal Breadth started publishing on 17 August 2026 and is not backfilled.
-  Over its first twenty sessions (to 14 September 2026) it ranged from 42.5%
-  to 15.6%, with a median of 29.1%; behind those readings were 28 to 76 BUY
-  names out of 179 scored. Two properties matter for reading it. The series is
-  persistent: its one-day autocorrelation is 0.70, about three standard errors
-  from white noise, because the underlying signals include slow-moving trend
-  conditions. And it is almost the same information as the median score
-  (correlation 0.84 across days), since both summarise one scan. A run of
-  eleven down days against five up days over four weeks is therefore what one
-  drawn-out decline looks like, not evidence of a regime. The full analysis,
-  including how many observations a predictive test would need, is in
-  <a href="/learn/signal-breadth-twenty-days.html">Signal Breadth: what twenty
-  observations can and cannot say</a>.</p>
+  <h2>What our own series has shown</h2>
+  <p>Signal Breadth has been published since 17 August 2026. Its values are strongly persistent, because most of the
+  underlying checks use averages over days or weeks: one day&rsquo;s reading is close to the last. In a
+  <a href="/learn/does-signal-breadth-predict-returns.html">pre-registered test on 85 observations</a> it showed no
+  detectable link with the next session&rsquo;s S&amp;P 500 return, and a negative one with the next five sessions that did not hold
+  up after correction. The same study found that 22 published readings had been scored on the wrong prices; the
+  <a href="/indices/signal-breadth.html#audit">audit</a> lists them.</p>
 
   <h2>Compute it yourself</h2>
   <p>The published JSON carries everything needed to recompute the figure, so
   it can be checked rather than trusted:</p>
-  <div class="qm-formula">import json, urllib.request<br>
-d = json.load(urllib.request.urlopen('https://quantmedia.io/data/signal_breadth.json'))<br>
-print(d['market_date'], d['buy_signals'], '/', d['scored_stocks'], '=',<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;round(100 * d['buy_signals'] / d['scored_stocks'], 1), '%  (published:', d['breadth_pct'], ')')</div>
+  <pre class="q-code qm-formula" tabindex="0">import json, urllib.request
+d = json.load(urllib.request.urlopen("https://quantmedia.io/data/signal_breadth.json"))
+share = round(100 * d["buy_signals"] / d["scored_stocks"], 1)
+print(d["market_date"], share, "published:", d["breadth_pct"])</pre>
   <p>The two numbers must agree to one decimal; the pipeline's validator
   refuses to publish a day where they do not. Comparing the result with the
   quoted <code>threshold</code> and <code>signal_count</code> fields also shows
@@ -969,9 +962,8 @@ PSR_TOOL_BODY = """
   </div>
 
   <h2>Calculator</h2>
-  <p class="qm-note">Use Sharpe and benchmark values at the observation frequency,
-  not annualized values with a count of daily or monthly observations.
-  <a href="/reports/psr-worked-example.html">Follow the worked calculation</a>.</p>
+  <p class="qm-note">Annual Sharpe ratios are converted to the frequency of your returns when you
+  say what that frequency is. <a href="/reports/psr-worked-example.html">Follow the worked calculation</a>.</p>
   <div class="calc-grid">
     <div class="calc-field">
       <label for="psr-sr">Observed Sharpe (SR&#770;)</label>
@@ -993,6 +985,15 @@ PSR_TOOL_BODY = """
       <label for="psr-kurt">Kurtosis (&gamma;&#8322;, normal = 3)</label>
       <input type="number" id="psr-kurt" value="7" step="0.1">
     </div>
+    <div class="calc-field">
+      <label for="psr-ppy">Both Sharpe values are</label>
+      <select id="psr-ppy">
+        <option value="1">Per observation</option>
+        <option value="252">Annualised, daily returns</option>
+        <option value="52">Annualised, weekly returns</option>
+        <option value="12">Annualised, monthly returns</option>
+      </select>
+    </div>
   </div>
   <div class="calc-out">
     <div style="font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim);margin-bottom:6px">Probabilistic Sharpe Ratio</div>
@@ -1000,10 +1001,10 @@ PSR_TOOL_BODY = """
     <div id="psr-verdict" style="font-size:13.5px;line-height:1.7;color:var(--text);margin-top:8px"></div>
     <div id="psr-detail" style="font-size:12px;line-height:1.7;color:var(--dim);margin-top:8px;font-family:'JetBrains Mono',monospace"></div>
   </div>
-  <p class="qm-note"><strong>Frequency consistency matters.</strong> SR&#770;,
-  SR* and n must describe the same sampling frequency. If you enter an
-  annualised Sharpe, n is still the number of observations (24 monthly returns
-  = 24, not 2). Mixing them is the most common error with this formula.</p>
+  <p class="qm-note"><strong>Check the frequency first.</strong> The formula needs the Sharpe ratio per
+  observation. An annualised Sharpe of 1.5 on monthly returns is 1.5 / &radic;12 = 0.433 per month, and with the
+  example&rsquo;s other inputs its PSR is 93.91%, not 99.81%. Entering the annual figure as if it were monthly is the most
+  common error with this formula. An earlier version of this note got it wrong; it was corrected on 1 January 2027.</p>
 
   <h2>Formula</h2>
   <div class="qm-formula">                  ( SR_hat - SR* ) * sqrt( n - 1 )
@@ -1019,8 +1020,8 @@ PSR(SR*) = Z [ ---------------------------------------------------- ]
   best on headline numbers.</p>
 
   <h2>Example calculation</h2>
-  <p>The values the calculator loads by default, so you can verify it against
-  an independent implementation before trusting it on your own numbers:</p>
+  <p>The values the calculator loads by default, so you can check it against
+  another implementation. Here 1.50 is the Sharpe <em>per monthly observation</em>, which is very high (5.2 a year); it keeps the arithmetic easy to follow:</p>
   <table class="qm-kv">
     <thead><tr><th>Input</th><th>Value</th></tr></thead>
     <tbody>
@@ -1079,8 +1080,10 @@ PSR = Z(2.8949) = 0.9981  ->  99.81%</div>
   var ncdf=function(z){return 0.5*(1+erf(z/Math.SQRT2));};
 
   function calc(){
-    var sr=parseFloat(document.getElementById('psr-sr').value);
-    var bm=parseFloat(document.getElementById('psr-bm').value);
+    var py=document.getElementById('psr-ppy'),ppy=py?parseFloat(py.value):1,f=Math.sqrt(ppy);
+    var srIn=parseFloat(document.getElementById('psr-sr').value);
+    var bmIn=parseFloat(document.getElementById('psr-bm').value);
+    var sr=srIn/f,bm=bmIn/f;
     var n=parseFloat(document.getElementById('psr-n').value);
     var g1=parseFloat(document.getElementById('psr-skew').value);
     var g2=parseFloat(document.getElementById('psr-kurt').value);
@@ -1104,19 +1107,21 @@ PSR = Z(2.8949) = 0.9981  ->  99.81%</div>
     var z=((sr-bm)*Math.sqrt(n-1))/Math.sqrt(denomSq);
     var psr=ncdf(z);
     out.textContent=(psr*100).toFixed(2)+'%';
-    detail.textContent='denominator = '+Math.sqrt(denomSq).toFixed(4)+'   z = '+z.toFixed(3);
+    detail.textContent=(ppy>1?'Sharpe per observation = '+srIn+' / sqrt('+ppy+') = '+sr.toFixed(5)+'   ':'')+'denominator = '+Math.sqrt(denomSq).toFixed(4)+'   z = '+z.toFixed(3);
     if(psr>=0.95){
-      verdict.innerHTML='<strong style="color:var(--accent)">Clears the 95% bar.</strong> The record supports a true Sharpe above '+bm+' at conventional confidence.';
+      verdict.innerHTML='<strong style="color:var(--accent)">Clears the 95% bar.</strong> The record supports a true Sharpe above '+bmIn+' at conventional confidence.';
     }else if(psr>=0.90){
       verdict.innerHTML='<strong style="color:var(--gold)">Short of 95%.</strong> Suggestive but not conclusive at the usual threshold — the result remains below the chosen confidence threshold.';
     }else{
-      verdict.innerHTML='<strong style="color:var(--red)">Does not support the claim.</strong> Given this track length and return shape, the evidence for a true Sharpe above '+bm+' is weak.';
+      verdict.innerHTML='<strong style="color:var(--red)">Does not support the claim.</strong> Given this track length and return shape, the evidence for a true Sharpe above '+bmIn+' is weak.';
     }
   }
   ids.forEach(function(id){
     var el=document.getElementById(id);
     if(el){el.addEventListener('input',calc);}
   });
+  var freq=document.getElementById('psr-ppy');
+  if(freq){freq.addEventListener('change',calc);}
   calc();
 })();
 </script>
@@ -1144,7 +1149,7 @@ REPRO_BODY = """
   </div>
 
   <div class="qm-answer"><span class="qm-answer-label">Start here</span>
-    <p><a href="/tools/probabilistic-sharpe-ratio-calculator.html">Use the free PSR calculator</a>,
+    <p><a href="/tools/">Use the free calculators</a>,
     <a href="/reports/">read the worked examples</a>, or
     <a href="https://github.com/certurk23/certurk23.github.io/tree/main/quantmedia-research">get the Python code on GitHub</a>.
     All tools and examples are freely accessible.</p></div>
@@ -1186,13 +1191,29 @@ REPRO_BODY = """
     <tr><th>Status</th><td><strong>Interactive tool</strong></td></tr>
   </tbody></table>
 
+  <h3>Bid-ask spreads</h3>
+  <table class="qm-kv"><tbody>
+    <tr><th>Research question</th><td>Do effective spread, realized spread and Roll's estimator recover trading costs that are known in advance?</td></tr>
+    <tr><th>Paper</th><td><a href="/paper-bid-ask-spread-dynamics.html">Bid-Ask Spread Dynamics</a></td></tr>
+    <tr><th>Code</th><td><a href="https://github.com/certurk23/certurk23.github.io/tree/main/quantmedia-research/spread-decomposition">GitHub: spread-decomposition</a> &mdash; <code>spreads.py</code></td></tr>
+    <tr><th>Example data</th><td>400,000 synthetic trades per case, fixed seed <code>20270101</code></td></tr>
+    <tr><th>Expected output</th><td>Realized spreads match the closed form; Roll's estimate reads 0.0155 where the true spread is 0.0200</td></tr>
+    <tr><th>Tests</th><td>5</td></tr>
+    <tr><th>Status</th><td><strong>Reproducible</strong></td></tr>
+  </tbody></table>
+
+  <h3>Studies of our own data</h3>
+  <table class="qm-kv"><tbody>
+    <tr><th>Breadth and returns</th><td><a href="/learn/does-signal-breadth-predict-returns.html">Study</a> &middot; <a href="https://github.com/certurk23/certurk23.github.io/tree/main/quantmedia-research/breadth-predictive-test">breadth-predictive-test</a> &middot; 6 tests &middot; runs offline from committed inputs</td></tr>
+    <tr><th>The 30 checks</th><td><a href="/learn/signal-anatomy-30-checks.html">Note</a> &middot; <a href="https://github.com/certurk23/certurk23.github.io/tree/main/quantmedia-research/signal-anatomy">signal-anatomy</a> &middot; needs the network for prices</td></tr>
+  </tbody></table>
+
   <h2>Research only</h2>
-  <p>These papers have no released implementation. They are listed so the
+  <p>This paper has no released implementation. It is listed so the
   absence is explicit rather than inferred:</p>
   <ul class="qm-related">
-    <li><a href="/paper-slippage-latency-modeling.html">Slippage &amp; Latency Modeling</a><span>Formulas and a worked example appear in <a href="/learn/how-to-model-slippage-in-backtests.html">the explainer</a>; no package yet</span></li>
-    <li><a href="/paper-bid-ask-spread-dynamics.html">Bid-Ask Spread Dynamics</a><span>Research only</span></li>
-    <li><a href="/papers.html">Full research library</a><span>All 11 open-access papers</span></li>
+    <li><a href="/paper-slippage-latency-modeling.html">Slippage &amp; Latency Modeling</a><span>A worked example is in <a href="/learn/how-to-model-slippage-in-backtests.html">the explainer</a>, and the cost formula is implemented and tested in the <a href="/tools/transaction-cost-calculator.html">calculator</a></span></li>
+    <li><a href="/papers.html">Full research library</a><span>Everything published, with dates and code</span></li>
   </ul>
 
   <h2>Running the code</h2>

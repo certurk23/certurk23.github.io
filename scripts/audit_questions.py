@@ -188,7 +188,7 @@ def main():
         'questions': records,
     }
     with open(os.path.join(ROOT, 'data', 'ai_query_intelligence.json'), 'w',
-              encoding='utf-8') as f:
+              encoding='utf-8', newline='\n') as f:
         json.dump(intel, f, indent=1, ensure_ascii=False)
 
     bench = {
@@ -208,7 +208,7 @@ def main():
         } for r in records],
     }
     with open(os.path.join(ROOT, 'data', 'ai_citation_benchmark.json'), 'w',
-              encoding='utf-8') as f:
+              encoding='utf-8', newline='\n') as f:
         json.dump(bench, f, indent=1, ensure_ascii=False)
 
     print(f"\nwrote data/ai_query_intelligence.json  ({len(records)} questions)")

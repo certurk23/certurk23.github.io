@@ -1,18 +1,14 @@
 #!/usr/bin/env python3
-"""
-Static page generator for /indices/, /learn/ and /tools/.
-=========================================================
-One-shot tool, not part of the CI run. It assembles new pages from the shared
-site shell (lifted from methodology.html) plus per-page content, so the nav,
-styling and footer stay identical across the site instead of drifting.
+"""Build every generated page, plus sitemap, feed, search index and llms.txt.
 
     python scripts/build_pages.py
 
-Re-run it after editing PAGES or the shell. The output is committed as plain
-static HTML: the whole point of these pages is that a crawler or an assistant
-sees the content in the markup without executing JavaScript.
+Standard library only, no network, and the same input always gives the same
+output: CI runs it and fails if the committed files differ. Content lives in the
+page_content_*.py modules and tool_pages.py; what exists is listed in catalog.py;
+daily readings are filled in by render_data.py, which this runs at the end.
 """
-
+import html as html_mod
 import json
 import os
 import re
@@ -21,236 +17,162 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-import qm_config as C   # noqa: E402
+import catalog as K                       # noqa: E402
+import page_content as PC                 # noqa: E402
+import page_content_examples as PCE       # noqa: E402
+import page_content_experiments as PCX    # noqa: E402
+import page_content_identity as PCI       # noqa: E402
+import page_content_reports as PCR        # noqa: E402
+import page_content_site as PS            # noqa: E402
+import page_content_studies as ST         # noqa: E402
+import qm_config as C                     # noqa: E402
+import render_data                        # noqa: E402
+import site_chrome as chrome              # noqa: E402
+import tool_pages as T                    # noqa: E402
 
 E = C.ENGINE
 SITE = 'https://quantmedia.io'
-
-# One canonical font request for the whole site. Barlow 300 is requested
-# nowhere in the CSS and Barlow Condensed 500 is used 21 times site-wide across
-# all families combined, so both are dropped: 12 font files becomes 10.
-# Loaded via preload+onload rather than a plain stylesheet link, because a
-# stylesheet link to fonts.googleapis.com blocks first paint on a third-party
-# round trip. The <noscript> copy keeps the fonts for scripting-disabled agents.
+# preload+onload: a plain stylesheet link would block first paint on a
+# third-party round trip. <noscript> keeps the fonts without scripting.
 FONT_HREF = ('https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400'
              '&family=Barlow+Condensed:wght@400;600;700'
              '&family=JetBrains+Mono:wght@400;500&display=swap')
 
+# knowsAbout lists only subjects with published work behind them on this site.
+# No affiliation, credential, job title or award appears here, because none can
+# be verified - and an unverifiable claim in structured data is still a claim.
+#
+# This is the ProfilePage's mainEntity, not a separate node. Emitting it twice
+# would describe two Persons rather than one.
+PERSON = {
+    '@type': 'Person',
+    'name': 'Cemil Ertürk',
+    'identifier': 'cemil-erturk',
+    'url': 'https://quantmedia.io/author/cemil-erturk.html',
+    'email': 'mailto:contact@quantmedia.io',
+    'description': ('Independent quantitative researcher and engineer. Writes the '
+                    'research and builds the data pipeline behind QuantMedia.'),
+    'knowsAbout': ['Market microstructure', 'Order flow toxicity', 'VPIN',
+                   'Hierarchical Risk Parity', 'Portfolio construction',
+                   'Probabilistic Sharpe Ratio', 'Backtest overfitting',
+                   'Transaction cost analysis', 'Slippage modelling',
+                   'Systematic trading signals'],
+    'sameAs': ['https://github.com/certurk23', 'https://x.com/certurk23'],
+    'worksFor': {'@type': 'Organization', 'name': 'QuantMedia',
+                 'url': 'https://quantmedia.io/'},
+}
 
-# ---------------------------------------------------------------------------
-# Shared shell, lifted from methodology.html so styling cannot drift
-# ---------------------------------------------------------------------------
-def shell_parts():
-    src = open(os.path.join(ROOT, 'methodology.html'), encoding='utf-8').read()
-    style = re.search(r'<style>.*?</style>', src, re.DOTALL).group(0)
-    header = re.search(r'<header class="site-header">.*?</header>',
-                       src, re.DOTALL).group(0)
-    footer = re.search(r'<footer>.*?</footer>', src, re.DOTALL).group(0)
-    mobile = re.search(r'<div class="mobile-nav".*?</div>', src, re.DOTALL).group(0)
-    # Pages live one directory down, so relative links need a root prefix.
-    def rootify(html):
-        html = re.sub(r'href="(?!https?://|/|#|mailto:)', 'href="/', html)
-        html = re.sub(r'src="(?!https?://|/|data:)', 'src="/', html)
-        return html.replace('href="/./"', 'href="/"')
-    return style, rootify(header), rootify(footer), rootify(mobile)
-
-
-EXTRA_CSS = """
-<style>
-.qm-lede{font-size:15px;line-height:1.85;color:var(--text);margin:0 0 20px}
-.qm-answer{background:rgba(0,166,81,.07);border:1px solid rgba(0,166,81,.28);
-  border-left:3px solid var(--accent);border-radius:0 4px 4px 0;padding:16px 20px;margin:0 0 24px}
-.qm-answer p{margin:0;font-size:14.5px;line-height:1.8;color:var(--text)}
-.qm-answer .qm-answer-label{font-family:'Barlow Condensed',sans-serif;font-size:10px;
-  font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent);
-  display:block;margin-bottom:8px}
-.qm-def{border:1px solid var(--border);background:var(--bg2);border-radius:4px;
-  padding:16px 20px;margin:20px 0}
-.qm-def dt{font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:700;
-  letter-spacing:1.1px;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
-.qm-def dd{margin:0 0 14px;font-size:14px;line-height:1.8;color:var(--text)}
-.qm-def dd:last-child{margin-bottom:0}
-.qm-formula{font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.9;
-  background:var(--bg3);border:1px solid var(--border2);border-radius:4px;
-  padding:14px 16px;margin:16px 0;overflow-x:auto;white-space:pre;color:var(--text)}
-.qm-kv{width:100%;border-collapse:collapse;border:1px solid var(--border);margin:14px 0;font-size:13.5px}
-.qm-kv th,.qm-kv td{padding:8px 12px;border-bottom:1px solid var(--border);text-align:left}
-.qm-kv thead th{background:var(--bg3);font-family:'Barlow Condensed',sans-serif;
-  font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--accent)}
-.qm-kv th{color:var(--dim);font-weight:600;width:38%}
-.qm-kv td{color:var(--text)}
-.qm-num{font-family:'JetBrains Mono',monospace}
-.qm-rank{font-family:'JetBrains Mono',monospace;color:var(--accent);font-weight:600;width:36px}
-.qm-sector{font-weight:600}
-.qm-tablewrap{overflow-x:auto}
-.qm-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:14px 0}
-.qm-reading{font-size:15px;line-height:1.8;margin:0 0 14px;color:var(--text)}
-.qm-note{font-size:12.5px;line-height:1.75;color:var(--dim);margin:10px 0 0}
-.qm-refs{font-size:13px;line-height:1.85;color:var(--dim);margin:0;padding-left:18px}
-.qm-refs li{margin-bottom:8px}
-.qm-crumb{font-size:11px;color:var(--dim);margin-bottom:14px;
-  font-family:'Barlow Condensed',sans-serif;letter-spacing:.6px;text-transform:uppercase}
-.qm-crumb a{color:var(--accent)}
-.qm-related{list-style:none;padding:0;margin:0}
-.qm-related li{padding:9px 0;border-bottom:1px solid var(--border);font-size:14px}
-.qm-related a{color:var(--accent);font-weight:600}
-.qm-related span{color:var(--dim);display:block;font-size:12.5px;margin-top:3px}
-.mobile-nav{max-height:calc(100dvh - var(--nav-h));overflow-y:auto}
-.calc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:16px 0}
-.calc-field label{display:block;font-size:11px;font-family:'Barlow Condensed',sans-serif;
-  letter-spacing:.7px;text-transform:uppercase;color:var(--dim);margin-bottom:5px}
-.calc-field input{width:100%;padding:9px 11px;background:var(--bg);color:var(--text);
-  border:1px solid var(--border2);border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:13px}
-.calc-out{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;
-  padding:16px 18px;margin-top:14px}
-.calc-out .big{font-family:'JetBrains Mono',monospace;font-size:30px;color:var(--accent);font-weight:600}
-</style>
-"""
+AUTHOR_REF = {'@type': 'Person', 'name': 'Cemil Ertürk',
+              'url': 'https://quantmedia.io/author/cemil-erturk.html'}
+PUBLISHER = {'@type': 'Organization', 'name': 'QuantMedia',
+             'url': 'https://quantmedia.io/', 'logo': {'@type': 'ImageObject', 'url': 'https://quantmedia.io/logo.png'}}
 
 
-def page(slug, title, description, h1, crumb, body,
-         schema_type='Article', published='2026-08-08', modified='2026-08-08',
-         extra_schema=''):
-    style, header, footer, mobile = shell_parts()
-    url = f'{SITE}/{slug}'
-    if slug.endswith('/index.html'):
-        url = url[:-len('index.html')]
-    headline = title.split(' | ')[0]
+def _ld(obj):
+    return '<script type="application/ld+json">' + json.dumps(obj, ensure_ascii=False, indent=1) + '</script>'
 
-    # Google's ProfilePage spec is NOT the Article spec. It recognises
-    # mainEntity (required), dateCreated and dateModified - and ignores
-    # author, publisher, headline and mainEntityOfPage. Emitting the
-    # Article shape here is what produced the three Search Console warnings
-    # on /author/cemil-erturk.html:
-    #   "dateModified" invalid datetime  -> a bare date; the profile spec
-    #                                       wants a full ISO 8601 datetime
-    #   "mainEntityOfPage" unrecognised  -> not in the profile spec
-    #   "author" unrecognised            -> the person belongs in mainEntity,
-    #                                       which was missing entirely
-    if schema_type == 'ProfilePage':
-        main = {
-            '@context': 'https://schema.org',
-            '@type': 'ProfilePage',
-            'dateCreated': f'{published}T00:00:00+00:00',
-            'dateModified': f'{modified}T00:00:00+00:00',
-            'mainEntity': PERSON,
-        }
-    elif schema_type == 'WebApplication':
-        # A WebApplication is named, not headlined.
-        main = {
-            '@context': 'https://schema.org',
-            '@type': 'WebApplication',
-            'name': headline,
-            'description': description,
-            'url': url,
-            'applicationCategory': 'FinanceApplication',
-            'operatingSystem': 'Any modern browser',
-            'browserRequirements': 'Requires JavaScript',
-            'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'},
-            'author': AUTHOR_REF,
-            'publisher': PUBLISHER,
-            'datePublished': published,
-            'dateModified': modified,
-            'isAccessibleForFree': True,
-        }
+
+def main_schema(kind, name, description, url, published, modified, extra):
+    """The page's own node. Each type gets the fields its spec recognises:
+    ProfilePage in particular takes none of the Article ones."""
+    base = {'@context': 'https://schema.org', '@type': kind}
+    if kind == 'ProfilePage':
+        base.update(dateCreated=f'{published}T00:00:00+00:00', dateModified=f'{modified}T00:00:00+00:00', mainEntity=PERSON)
+    elif kind == 'WebApplication':
+        base.update(name=name, description=description, url=url, applicationCategory='FinanceApplication',
+                    operatingSystem='Any modern browser', browserRequirements='Requires JavaScript',
+                    offers={'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}, author=AUTHOR_REF,
+                    publisher=PUBLISHER, datePublished=published, dateModified=modified, isAccessibleForFree=True)
+    elif kind == 'Article':
+        base.update(headline=name, description=description, image=f'{SITE}/og-card.png', author=AUTHOR_REF,
+                    publisher=PUBLISHER, datePublished=published, dateModified=modified, mainEntityOfPage=url, isAccessibleForFree=True)
+    elif kind == 'WebSite':
+        base.update(name='QuantMedia', url=url, description=description, publisher=PUBLISHER, inLanguage='en')
+    elif kind == 'Dataset':
+        base.update(name=name, description=description, url=url, creator=AUTHOR_REF, publisher=PUBLISHER,
+                    datePublished=published, isAccessibleForFree=True)
     else:
-        main = {
-            '@context': 'https://schema.org',
-            '@type': schema_type,
-            'headline': headline,
-            'description': description,
-            'author': AUTHOR_REF,
-            'publisher': PUBLISHER,
-            'datePublished': published,
-            'dateModified': modified,
-            'mainEntityOfPage': url,
-            'isAccessibleForFree': True,
-        }
+        base.update(name=name, description=description, url=url, publisher=PUBLISHER)
+    base.update(extra or {})
+    return base
 
-    crumbs = {
-        '@context': 'https://schema.org',
-        '@type': 'BreadcrumbList',
-        'itemListElement': [
-            {'@type': 'ListItem', 'position': 1, 'name': 'Home',
-             'item': f'{SITE}/'},
-            {'@type': 'ListItem', 'position': 2, 'name': crumb[0],
-             'item': f'{SITE}/{crumb[1]}'},
-            {'@type': 'ListItem', 'position': 3, 'name': h1, 'item': url},
-        ],
-    }
 
-    # json.dumps, not a quote-swapped f-string. The previous version built the
-    # JSON by hand and then ran .replace("'", '"') over it, which would have
-    # produced invalid JSON the first time any title or description contained
-    # an apostrophe.
-    def _ld(obj):
-        return ('<script type="application/ld+json">'
-                + json.dumps(obj, ensure_ascii=False, indent=2)
-                + '</script>')
+def byline(item):
+    """Author, dates and evidence under the title of a research page."""
+    bits = ['<span>By <b><a href="/author/cemil-erturk.html">Cemil Ertürk</a></b></span>',
+            f'<span>Published <b>{PS.nice(item["published"])}</b></span>']
+    if item['revised'] != item['published']:
+        bits.append(f'<span>Revised <b>{PS.nice(item["revised"])}</b></span>')
+    if item['code']:
+        bits.append(f'<span>Code <b><a href="{K.GITHUB}/{item["code"]}">{item["code"]}</a></b>' + (f', {item["tests"]} tests' if item['tests'] else '') + '</span>')
+    bits.append('<span>Not peer reviewed</span>')
+    return f'<div class="q-record">{"".join(bits)}</div>'
 
-    ld = _ld(main) + '\n' + _ld(crumbs)
 
+def page(slug, title, description, h1, crumb, body, schema_type='Article', extra_schema=None,
+         wide=False, noindex=False, eyebrow='', show_related=False, scripts=''):
+    item = K.BY_URL.get(chrome.url_of(slug))
+    published = item['published'] if item else '2026-08-07'
+    modified = item['revised'] if item else published
+    url = SITE + chrome.url_of(slug)
+    esc = lambda s: html_mod.escape(s, quote=True)
+    name = title.split(' | ')[0]
+
+    trail = [('Home', '/')] + ([crumb] if crumb else [])
+    nodes = [main_schema(schema_type, name, description, url, published, modified, extra_schema)]
+    if slug != 'index.html':
+        nodes.append({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+            {'@type': 'ListItem', 'position': i + 1, 'name': n, 'item': SITE + u}
+            for i, (n, u) in enumerate(trail + [(h1, chrome.url_of(slug))])]})
+    crumbs = ('' if slug == 'index.html' else '<nav class="qm-crumb" aria-label="Breadcrumb">' + ' &rsaquo; '.join(
+        f'<a href="{u}">{n}</a>' for n, u in trail) + f' &rsaquo; <span aria-current="page">{h1}</span></nav>')
+    record = byline(item) if item and item['kind'] in K.RESEARCH else ''
+    rel = PS.related(item['url']) if show_related and item else ''
+    og = 'article' if schema_type == 'Article' else 'website'
+    robots = 'noindex, follow' if noindex else 'index, follow, max-snippet:-1, max-image-preview:large'
     return f'''<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
-<script>try{{var _t=localStorage.getItem('qm-theme');if(_t)document.documentElement.setAttribute('data-theme',_t);}}catch(e){{}}</script>
 <meta charset="UTF-8">
-<meta name="google-adsense-account" content="ca-pub-7635577322319251">
-<meta name="theme-color" content="#00a651">
-<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{title}</title>
-<meta name="description" content="{description}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{{var _t=localStorage.getItem('qm-theme');if(_t)document.documentElement.setAttribute('data-theme',_t);}}catch(e){{}}</script>
+<title>{esc(title)}</title>
+<meta name="description" content="{esc(description)}">
 <link rel="canonical" href="{url}">
+<meta name="robots" content="{robots}">
 <meta name="author" content="Cemil Ertürk">
-<meta property="og:type" content="article">
-<meta property="og:title" content="{title.split(' | ')[0]}">
-<meta property="og:description" content="{description}">
+<meta name="google-adsense-account" content="{chrome.CLIENT}">
+<meta name="google-site-verification" content="HKyAQdTztuG3RsSI5kEpSMn0exLBXqjfR7t">
+<meta name="theme-color" content="#00a651">
+<meta property="og:type" content="{og}">
+<meta property="og:title" content="{esc(name)}">
+<meta property="og:description" content="{esc(description)}">
 <meta property="og:url" content="{url}">
 <meta property="og:site_name" content="QuantMedia">
 <meta property="og:image" content="{SITE}/og-card.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{title.split(' | ')[0]}">
-<meta name="twitter:description" content="{description}">
-<meta name="twitter:image" content="{SITE}/og-card.png">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-QX7WEBS0LK"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());gtag('config','G-QX7WEBS0LK');</script>
-{ld}{extra_schema}
+{chr(10).join(_ld(n) for n in nodes)}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="{FONT_HREF}" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="{FONT_HREF}"></noscript>
-{style}
-{EXTRA_CSS}
+{chrome.css('assets/base.css')}
+{chrome.analytics(slug)}
 </head>
 <body>
-{header}
-{mobile}
-<main>
-<div class="page-wrap">
-  <div class="qm-crumb"><a href="/">Home</a> &rsaquo; <a href="/{crumb[1]}">{crumb[0]}</a> &rsaquo; {h1}</div>
-  <h1 style="font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:800;letter-spacing:.3px;color:var(--text);margin:0 0 16px;line-height:1.2">{h1}</h1>
-{body}
+{chrome.header(slug)}
+<main id="content">
+<div class="page-wrap{' q-wide' if wide else ''}">
+{crumbs}{f'<p class="q-eyebrow">{eyebrow}</p>' if eyebrow else ''}
+<h1 style="font-family:'Barlow Condensed',sans-serif;font-size:clamp(30px,5vw,{'52px' if slug == 'index.html' else '40px'});font-weight:700;line-height:1.12;color:var(--q-text);margin:0 0 16px">{h1}</h1>
+{record}{body}
+{rel}
 </div>
 </main>
-{footer}
-<script>
-function toggleMenu(){{
-  var h=document.getElementById('hamburger'), m=document.getElementById('mobileNav');
-  var open=m.classList.toggle('open');
-  h.classList.toggle('open',open);h.setAttribute('aria-expanded',String(open));
-}}
-document.getElementById('hamburger').setAttribute('aria-controls','mobileNav');
-document.getElementById('hamburger').setAttribute('aria-expanded','false');
-document.addEventListener('keydown',function(e){{
-  if(e.key==='Escape' && document.getElementById('mobileNav').classList.contains('open')){{
-    toggleMenu();document.getElementById('hamburger').focus();
-  }}
-}});
-function toggleTheme(){{var c=document.documentElement.getAttribute('data-theme');var n=c==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);try{{localStorage.setItem('qm-theme',n);}}catch(e){{}}}}
-</script>
+{chrome.footer()}
+{scripts}
 </body>
 </html>
 '''
@@ -293,290 +215,215 @@ def write(slug, html):
                     f'<!-- QM:{name}:END -->')
         html, n = QM_ANCHOR.subn(restore, html)
 
-    with open(path, 'w', encoding='utf-8') as f:
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write(html)
-    note = f'  (preserved {", ".join(sorted(kept))})' if kept else ''
-    print(f'  wrote {slug}  ({len(html):,} bytes){note}')
 
 
-import page_content_examples as PCE
-import page_content_reports as PCR
-import page_content_experiments as PCX   # verification layer, composed below
-import page_content as PC
-import page_content_identity as PCI   # noqa: E402
-
-# knowsAbout lists only subjects with published work behind them on this site.
-# No affiliation, credential, job title or award appears here, because none can
-# be verified - and an unverifiable claim in structured data is still a claim.
-#
-# This is the ProfilePage's mainEntity, not a separate node. Emitting it twice
-# would describe two Persons rather than one.
-PERSON = {
-    '@type': 'Person',
-    'name': 'Cemil Ertürk',
-    'identifier': 'cemil-erturk',
-    'url': 'https://quantmedia.io/author/cemil-erturk.html',
-    'email': 'mailto:contact@quantmedia.io',
-    'description': ('Independent quantitative researcher and engineer. Writes the '
-                    'research and builds the data pipeline behind QuantMedia.'),
-    'knowsAbout': ['Market microstructure', 'Order flow toxicity', 'VPIN',
-                   'Hierarchical Risk Parity', 'Portfolio construction',
-                   'Probabilistic Sharpe Ratio', 'Backtest overfitting',
-                   'Transaction cost analysis', 'Slippage modelling',
-                   'Systematic trading signals'],
-    'sameAs': ['https://github.com/certurk23', 'https://x.com/certurk23'],
-    'worksFor': {'@type': 'Organization', 'name': 'QuantMedia',
-                 'url': 'https://quantmedia.io'},
-}
-
-# Article/WebApplication nodes reference the person by URL rather than
-# restating the whole profile on every page.
-AUTHOR_REF = {'@type': 'Person', 'name': 'Cemil Ertürk',
-              'url': 'https://quantmedia.io/author/cemil-erturk.html'}
-PUBLISHER = {'@type': 'Organization', 'name': 'QuantMedia',
-             'url': 'https://quantmedia.io'}
-
-PAGES = [
-    dict(slug='indices/signal-breadth.html',
-         title='QuantMedia Signal Breadth Index | QuantMedia',
-         description=('QuantMedia Signal Breadth: share of scored US equities meeting the '
-                      + str(E['confluence_min']) + '-of-' + str(E['n_signals'])
-                      + ' technical threshold, updated after every US close. '
-                        'Formula, history, limits.'),
-         h1='QuantMedia Signal Breadth Index',
-         crumb=('Indices', 'indices/signal-breadth.html'),
-         body=PC.BREADTH_BODY, schema_type='Article'),
-
-    dict(slug='indices/sector-confluence.html',
-         title='QuantMedia Sector Confluence Index | QuantMedia',
-         description=('QuantMedia Sector Confluence: mean confluence score and BUY breadth '
-                      'per US sector, ranked after every US close. Method, current '
-                      'reading, limitations.'),
-         h1='QuantMedia Sector Confluence Index',
-         crumb=('Indices', 'indices/sector-confluence.html'),
-         body=PC.SECTOR_BODY, schema_type='Article'),
-
-    dict(slug='learn/what-is-vpin.html',
-         title='What Is VPIN? Order Flow Toxicity Explained | QuantMedia',
-         description=('VPIN measures order-flow toxicity with equal-volume buckets. '
-                      'Definition, formula, worked numeric example, what a high '
-                      'reading means, and the criticism.'),
-         h1='What is VPIN?',
-         crumb=('Learn', 'learn/what-is-vpin.html'),
-         body=PC.VPIN_BODY),
-
-    dict(slug='learn/what-is-probabilistic-sharpe-ratio.html',
-         title='What Is the Probabilistic Sharpe Ratio? | QuantMedia',
-         description=('The Probabilistic Sharpe Ratio: probability a true Sharpe beats a '
-                      'benchmark, adjusted for track length, skew and kurtosis. '
-                      'Formula, example, limits.'),
-         h1='What is the Probabilistic Sharpe Ratio?',
-         crumb=('Learn', 'learn/what-is-probabilistic-sharpe-ratio.html'),
-         body=PC.PSR_BODY),
-
-    dict(slug='learn/hrp-vs-mean-variance.html',
-         title='HRP vs Mean-Variance Optimisation Compared | QuantMedia',
-         description=('Hierarchical Risk Parity never inverts the covariance matrix; '
-                      'mean-variance does. Stability, concentration, turnover and '
-                      'out-of-sample behaviour compared.'),
-         h1='HRP vs mean-variance optimisation',
-         crumb=('Learn', 'learn/hrp-vs-mean-variance.html'),
-         body=PC.HRP_BODY),
-
-    dict(slug='learn/how-to-model-slippage-in-backtests.html',
-         title='How to Model Slippage in Backtests | QuantMedia',
-         description=('Model slippage as spread, square-root impact and delay cost, not one '
-                      'flat number. Formula, worked example, and what turnover does '
-                      'to returns net of costs.'),
-         h1='How to model slippage in backtests',
-         crumb=('Learn', 'learn/how-to-model-slippage-in-backtests.html'),
-         body=PC.SLIPPAGE_BODY),
-
-    dict(slug='learn/deflated-sharpe-ratio.html',
-         title='Deflated Sharpe Ratio and Backtest Overfitting | QuantMedia',
-         description=('The Deflated Sharpe Ratio raises the benchmark to the Sharpe expected '
-                      'from luck alone after N trials. Formula, worked example, how '
-                      'it differs from PSR.'),
-         h1='What is the Deflated Sharpe Ratio?',
-         crumb=('Learn', 'learn/deflated-sharpe-ratio.html'),
-         body=PC.DSR_BODY),
-
-    dict(slug='learn/what-is-signal-confluence.html',
-         title='What Is Signal Confluence in Stock Screening? | QuantMedia',
-         description=('Signal confluence means several technical conditions must agree '
-                      'before acting. How QuantMedia scores ' + str(E['n_signals'])
-                      + ' checks per stock and why the threshold is '
-                      + str(E['confluence_min']) + '.'),
-         h1='What is signal confluence?',
-         crumb=('Learn', 'learn/what-is-signal-confluence.html'),
-         body=PC.CONFLUENCE_BODY),
-
-    dict(slug='learn/what-is-market-breadth.html',
-         title='What Is Market Breadth? Measures Compared | QuantMedia',
-         description=('Market breadth measures how many stocks join a move. Advance/decline, '
-                      'percent above the 200-day, new highs minus lows and Signal '
-                      'Breadth compared.'),
-         h1='What is market breadth?',
-         crumb=('Learn', 'learn/what-is-market-breadth.html'),
-         body=PC.BREADTH_LEARN_BODY),
-
-    dict(slug='reproducibility.html',
-         title='Research Reproducibility: Code, Data and Tools | QuantMedia',
-         description=('Runnable code behind QuantMedia research: VPIN and Hierarchical Risk '
-                      'Parity with example data, expected output and tests. Which '
-                      'papers are research-only.'),
-         h1='Research reproducibility',
-         crumb=('Research', 'papers.html'),
-         body=PC.REPRO_BODY),
-
-    dict(slug='tools/probabilistic-sharpe-ratio-calculator.html',
-         title='Probabilistic Sharpe Ratio Calculator | QuantMedia',
-         description=('Free PSR calculator: enter observed Sharpe, benchmark, observations, '
-                      'skewness and kurtosis to get the probability the true Sharpe '
-                      'beats the benchmark.'),
-         h1='Probabilistic Sharpe Ratio calculator',
-         crumb=('Tools', 'tools/probabilistic-sharpe-ratio-calculator.html'),
-         body=PC.PSR_TOOL_BODY, schema_type='WebApplication'),
-
-    # The author page carries Person + ProfilePage rather than Article: it is
-    # an identity page, and mislabelling it as an article would be the same
-    # class of error as the ScholarlyArticle claim that was removed earlier.
-    dict(slug='author/cemil-erturk.html',
-         title='Cemil Ertürk - Quantitative Researcher | QuantMedia',
-         description=('Cemil Ertürk is the researcher behind QuantMedia: market '
-                      'microstructure, portfolio construction, execution costs and '
-                      'systematic signals, with code.'),
-         h1='Cemil Ertürk',
-         crumb=('About', 'about.html'),
-         body=PCI.AUTHOR_BODY, schema_type='ProfilePage',
-         published='2026-08-16', modified='2026-08-16'),
-
-    dict(slug='editorial-policy.html',
-         title='Editorial Policy, Corrections and Disclosures | QuantMedia',
-         description=('How QuantMedia research is produced, funded, versioned and corrected: '
-                      'data sources, independence, AI-tool disclosure, corrections, '
-                      'what is not validated.'),
-         h1='Editorial policy',
-         crumb=('About', 'about.html'),
-         body=PCI.EDITORIAL_BODY,
-         published='2026-08-16', modified='2026-08-16'),
-]
+# ---- pages -------------------------------------------------------------------
+LIB = ('Research', '/papers.html')
+DATA = ('Data', '/datasets.html')
+ABOUT = ('About', '/about.html')
+P = []
 
 
-for existing in PAGES:
-    if existing['slug'] in ('reproducibility.html', 'tools/probabilistic-sharpe-ratio-calculator.html'):
-        existing['modified'] = '2026-09-04'
+def add(slug, title, description, h1, crumb, body, **kw):
+    P.append(dict(slug=slug, title=title, description=description, h1=h1, crumb=crumb, body=body, **kw))
 
-# Compose: verdict + dated record on top, worked example in the middle,
-# defects / limitations / reproduce at the end. Same URLs as before.
-PAGES.append(dict(
-    slug='learn/psr-uncertainty-at-n-24.html',
-    title='PSR Uncertainty at n = 24: A Monte Carlo Check | QuantMedia',
-    description=('At n = 24 sample kurtosis reads 4 when the truth is 7, and a marginal '
-                 "edge's plug-in PSR spans 0.70 to 1.00. Monte Carlo and bootstrap, code "
-                 'included.'),
-    h1='How uncertain is a Probabilistic Sharpe Ratio at n = 24?',
-    crumb=('Learn', 'learn/what-is-probabilistic-sharpe-ratio.html'),
-    body=PCX.PSR_UNCERTAINTY_BODY, published='2026-09-15', modified='2026-09-15'))
 
-PAGES.append(dict(
-    slug='learn/vpin-classifier-noise-floor.html',
-    title='VPIN: Why BVC and the Tick Rule Disagree | QuantMedia',
-    description=("Same tape, VPIN 0.44 with BVC and 0.18 with the tick rule. The gap is "
-                 "each classifier's noise floor, predicted in closed form; bucket, window "
-                 "and dof grids."),
-    h1='VPIN: why BVC and the tick rule disagree on the same tape',
-    crumb=('Learn', 'learn/what-is-vpin.html'),
-    body=PCX.VPIN_NOISE_FLOOR_BODY, published='2026-09-15', modified='2026-09-15'))
+def dataset_schema(files, measured):
+    return {'license': f'{SITE}/datasets.html', 'temporalCoverage': '2026-08-17/..', 'variableMeasured': measured,
+            'distribution': [{'@type': 'DataDownload', 'encodingFormat': 'text/csv' if f.endswith('csv') else 'application/json',
+                              'contentUrl': f'{SITE}/data/{f}'} for f in files]}
 
-PAGES.append(dict(
-    slug='learn/hrp-drift-anatomy.html',
-    title='HRP vs Minimum Variance: Where Drift Comes From | QuantMedia',
-    description=("Minimum variance's +13.6% drift is +13.5% in-sample optimism and +0.1% "
-                 "luck, measured against the panel's true covariance. Training length, "
-                 "shrinkage, 50 seeds."),
-    h1='HRP vs minimum variance: where the out-of-sample drift comes from',
-    crumb=('Learn', 'learn/hrp-vs-mean-variance.html'),
-    body=PCX.HRP_DRIFT_BODY, published='2026-09-15', modified='2026-09-15'))
 
-PAGES.append(dict(
-    slug='learn/dsr-trials-experiment.html',
-    title='Deflated Sharpe Ratio: False Positives and Power | QuantMedia',
-    description=("Best-of-N winners pass a naive PSR 99% of the time at N = 100; DSR lets "
-                 "0.1% through and finds a real edge 19% of the time at N = 10. Closed "
-                 "form checked."),
-    h1='The Deflated Sharpe Ratio in practice: false positives, power and correlated trials',
-    crumb=('Learn', 'learn/deflated-sharpe-ratio.html'),
-    body=PCX.DSR_TRIALS_BODY, published='2026-09-15', modified='2026-09-15'))
+def build_specs():
+    U, NS, TH = E['universe_count'], E['n_signals'], E['confluence_min']
+    add('index.html', 'QuantMedia: Quantitative Finance Research, Tools and Daily Data',
+        f'Original quant finance studies, {K.count("tool")} free calculators and a daily scan of {U} US stocks. Methods are tested against known answers, and errors are published.',
+        'Understand the method. Run the numbers.', None,
+        '<p class="qm-lede" style="max-width:720px">Quantitative finance you can check. We run published methods against inputs with a known answer, study our own daily market data, and share the code, the files and the mistakes.</p>' + PS.home(),
+        schema_type='WebSite', wide=True, eyebrow='Independent quantitative finance research')
+    add('papers.html', 'Quantitative Finance Research Library | QuantMedia',
+        'Studies, simulations, research notes, verification reports and explainers on Sharpe ratios, VPIN, risk parity, market breadth and trading costs. With code.',
+        'Research library', None, PS.library(), schema_type='CollectionPage',
+        extra_schema={'mainEntity': {'@type': 'ItemList', 'numberOfItems': sum(K.count(k) for k in K.RESEARCH), 'itemListElement': [
+            {'@type': 'ListItem', 'position': n + 1, 'name': i['title'], 'url': SITE + i['url']} for n, i in enumerate(PS.newest(K.of(*K.RESEARCH)))]}})
+    add('tools/index.html', 'Free Quant Finance Calculators | QuantMedia',
+        'Calculators for Sharpe ratio significance, backtest overfitting, portfolio risk, position size, drawdowns and trading costs. Every step shown, nothing uploaded.',
+        'Calculators', None, PS.tools_hub(), schema_type='CollectionPage', wide=True)
+    add('datasets.html', 'Datasets: Signal Breadth and Sector Scores | QuantMedia',
+        f'Download daily breadth, sector and stock scores for {U} US equities as CSV or JSON, with column definitions and an audit of every wrong reading.',
+        'Datasets', None, PS.datasets(), schema_type='Dataset',
+        extra_schema=dataset_schema(['breadth_history.csv', 'latest_scan.csv', 'sector_confluence_history.csv', 'breadth_audit.json'], ['Signal Breadth', 'Checks passed per stock', 'Mean score per sector']))
+    add('search.html', 'Search | QuantMedia', 'Search QuantMedia research, calculators and datasets.', 'Search', None, PS.SEARCH, schema_type='WebPage', noindex=True)
+    add('methodology.html', 'Methodology & Data Sources | QuantMedia',
+        f'How the daily scan of {U} US stocks works, where prices come from, how research is checked, and what the site does not do.',
+        'Methodology', ABOUT, PS.methodology())
+    add('quantum-signals.html', 'Daily US Stock Signals: Post-Close Signal Dashboard | QuantMedia',
+        f'{U} liquid US stocks scored on {NS} technical checks after every close. Filter and download the stocks passing {TH} or more. Free, rules-based, research use only.',
+        'Daily US Stock Signals: Post-Close Signal Dashboard', None, PS.signals(), wide=True, show_related=True)
+    add('indices/signal-breadth.html', 'Signal Breadth Index: Daily US Market Breadth | QuantMedia',
+        f'The share of {U} US stocks passing {TH} of {NS} technical checks after every close. Chart, full history, formula, downloads and an audit of past errors.',
+        'Signal Breadth Index', DATA, PS.breadth(), schema_type='Dataset', show_related=True,
+        extra_schema=dataset_schema(['breadth_history.csv', 'breadth_history.json'], 'Signal Breadth'))
+    add('indices/sector-confluence.html', 'Sector Confluence Index: US Sector Strength | QuantMedia',
+        f'US sectors ranked by average technical score after every close, with 5 and 20-session changes, history and downloads. {U} stocks, {NS} checks.',
+        'Sector Confluence Index', DATA, PS.sector(), schema_type='Dataset', show_related=True,
+        extra_schema=dataset_schema(['sector_confluence_history.csv', 'sector_confluence.json'], 'Mean checks passed per stock'))
+    add('about.html', 'About QuantMedia | Independent Quant Finance Research',
+        'QuantMedia is an independent quantitative finance site written and run by Cemil Ertürk. What it publishes, how it is funded, and what has gone wrong so far.',
+        'About QuantMedia', None, PS.about(), schema_type='AboutPage')
+    add('contact.html', 'Contact QuantMedia | Questions and Error Reports',
+        'How to reach QuantMedia, what to include when reporting an error in research, data or a calculator, and what we cannot help with.',
+        'Contact', ABOUT, PS.CONTACT, schema_type='ContactPage')
+    add('privacy.html', 'Privacy Policy | QuantMedia',
+        'What QuantMedia records when you visit, the services involved, regional consent defaults for analytics and advertising, and how to opt out.',
+        'Privacy policy', ABOUT, PS.PRIVACY, schema_type='WebPage')
 
-PAGES.append(dict(
-    slug='learn/how-to-verify-a-quant-implementation.html',
-    title='How to Verify a Quant Implementation | QuantMedia',
-    description=("Eight steps for checking quantitative finance code against inputs with a "
-                 "known answer, each illustrated by a defect found and fixed here: VPIN, "
-                 "HRP and PSR."),
-    h1='How to verify a quantitative finance implementation against a known answer',
-    crumb=('Verified methods', 'reproducibility.html'),
-    body=PCX.VERIFY_METHOD_BODY, published='2026-09-15', modified='2026-09-15'))
+    add('404.html', 'Page not found | QuantMedia', 'This address does not exist on QuantMedia.', 'Page not found', None,
+        '<p class="qm-lede">There is nothing at this address. Some older pages, including the news, currency and cryptocurrency pages and six research papers, were removed in September 2026.</p>'
+        '<ul><li><a href="/search.html">Search the site</a></li><li><a href="/papers.html">Research library</a></li><li><a href="/tools/">Calculators</a></li>'
+        '<li><a href="/quantum-signals.html">Daily signals</a></li></ul><p>If a link on this site brought you here, please <a href="/contact.html">tell us</a>.</p>',
+        schema_type='WebPage', noindex=True)
 
-PAGES.append(dict(
-    slug='learn/degenerate-inputs.html',
-    title='Degenerate Inputs: Two More Defects Found | QuantMedia',
-    description=("Twenty-six obvious-answer inputs run through the VPIN, HRP and PSR code. A "
-                 "flat tape read VPIN = 1 under the tick rule; a constant asset broke HRP. "
-                 "Both fixed."),
-    h1='Degenerate inputs: what the implementations return when the answer is obvious',
-    crumb=('Verified methods', 'reproducibility.html'),
-    body=PCX.DEGENERATE_BODY, published='2026-09-15', modified='2026-09-15'))
+    for spec in T.TOOL_PAGES:
+        add(spec['slug'], spec['title'], spec['description'], spec['h1'], ('Tools', '/tools/'), spec['body'], schema_type='WebApplication', show_related=True,
+            scripts=f'<script src="{chrome.asset("assets/qm-math.js")}"></script>\n<script src="{chrome.asset("assets/tools.js")}"></script>')
+    add('tools/probabilistic-sharpe-ratio-calculator.html', 'Probabilistic Sharpe Ratio Calculator | QuantMedia',
+        'Free PSR calculator: enter observed Sharpe, benchmark, observations, skewness and kurtosis to get the probability the true Sharpe beats the benchmark.',
+        'Probabilistic Sharpe Ratio calculator', ('Tools', '/tools/'), strip_related(PC.PSR_TOOL_BODY), schema_type='WebApplication', show_related=True)
 
-PAGES.append(dict(
-    slug='learn/signal-breadth-twenty-days.html',
-    title='Signal Breadth: What Twenty Days Can Say | QuantMedia',
-    description=("Twenty observations of the Signal Breadth Index: 31.8% to 15.6%, lag-1 "
-                 "autocorrelation 0.70, no predictive claim yet. Sample sizes and a "
-                 "pre-registered test."),
-    h1='Signal Breadth: what twenty observations can and cannot say',
-    crumb=('Live pipeline', 'indices/signal-breadth.html'),
-    body=PCX.BREADTH_NOTE_BODY, published='2026-09-15', modified='2026-09-15'))
+    add('learn/does-signal-breadth-predict-returns.html', 'Does Signal Breadth Predict S&P 500 Returns? | QuantMedia',
+        'A pre-registered test on 85 daily readings: no next-day link, a negative five-session correlation that fails correction, and 22 wrong dates found in our data.',
+        'Does Signal Breadth Predict S&amp;P 500 Returns? Evidence From a Pre-Registered Study', LIB, ST.study_body(), show_related=True)
+    add('learn/signal-anatomy-30-checks.html', 'What 30 Technical Signals Really Measure | QuantMedia',
+        'We split our 30-check stock score into its parts on 17,184 stock-days. The checks act like about nine independent ones, and two are the same test.',
+        'What 30 technical signals really measure', LIB, ST.anatomy_body(), show_related=True)
 
-PCE.INDEX_BODY = PCR.INDEX_BODY
-PCE.VPIN_BODY = PCR.VPIN_VERDICT + PCE.VPIN_BODY + PCR.VPIN_VERIFICATION
-PCE.HRP_BODY = PCR.HRP_VERDICT + PCE.HRP_BODY + PCR.HRP_VERIFICATION
-PCE.PSR_BODY = PCR.PSR_VERDICT + PCE.PSR_BODY + PCR.PSR_VERIFICATION
+    for slug, title, desc, h1, body in [
+        ('learn/what-is-vpin.html', 'What Is VPIN? Order Flow Toxicity Explained | QuantMedia', 'VPIN measures order-flow toxicity with equal-volume buckets. Definition, formula, worked numeric example, what a high reading means, and the criticism.', 'What is VPIN?', PC.VPIN_BODY),
+        ('learn/what-is-probabilistic-sharpe-ratio.html', 'What Is the Probabilistic Sharpe Ratio? | QuantMedia', 'The Probabilistic Sharpe Ratio: probability a true Sharpe beats a benchmark, adjusted for track length, skew and kurtosis. Formula, example, limits.', 'What is the Probabilistic Sharpe Ratio?', PC.PSR_BODY),
+        ('learn/hrp-vs-mean-variance.html', 'HRP vs Mean-Variance Optimisation Compared | QuantMedia', 'Hierarchical Risk Parity never inverts the covariance matrix; mean-variance does. Stability, concentration, turnover and out-of-sample behaviour compared.', 'HRP vs mean-variance optimisation', PC.HRP_BODY),
+        ('learn/how-to-model-slippage-in-backtests.html', 'How to Model Slippage in Backtests | QuantMedia', 'Model slippage as spread, square-root impact and delay cost, not one flat number. Formula, worked example, and what turnover does to returns net of costs.', 'How to model slippage in backtests', PC.SLIPPAGE_BODY),
+        ('learn/deflated-sharpe-ratio.html', 'Deflated Sharpe Ratio and Backtest Overfitting | QuantMedia', 'The Deflated Sharpe Ratio raises the benchmark to the Sharpe expected from luck alone after N trials. Formula, worked example, how it differs from PSR.', 'What is the Deflated Sharpe Ratio?', PC.DSR_BODY),
+        ('learn/what-is-signal-confluence.html', 'What Is Signal Confluence in Stock Screening? | QuantMedia', f'Signal confluence means several technical conditions must agree before acting. How QuantMedia scores {NS} checks per stock and why the threshold is {TH}.', 'What is signal confluence?', PC.CONFLUENCE_BODY),
+        ('learn/what-is-market-breadth.html', 'What Is Market Breadth? Measures Compared | QuantMedia', 'Market breadth measures how many stocks join a move. Advance/decline, percent above the 200-day, new highs minus lows and Signal Breadth compared.', 'What is market breadth?', PC.BREADTH_LEARN_BODY),
+        ('learn/psr-uncertainty-at-n-24.html', 'PSR Uncertainty at n = 24: A Monte Carlo Check | QuantMedia', "At n = 24 sample kurtosis reads 4 when the truth is 7, and a marginal edge's plug-in PSR spans 0.70 to 1.00. Monte Carlo and bootstrap, code included.", 'How uncertain is a Probabilistic Sharpe Ratio at n = 24?', PCX.PSR_UNCERTAINTY_BODY),
+        ('learn/vpin-classifier-noise-floor.html', 'VPIN: Why BVC and the Tick Rule Disagree | QuantMedia', "Same tape, VPIN 0.44 with BVC and 0.18 with the tick rule. The gap is each classifier's noise floor, predicted in closed form; bucket, window and dof grids.", 'VPIN: why BVC and the tick rule disagree on the same tape', PCX.VPIN_NOISE_FLOOR_BODY),
+        ('learn/hrp-drift-anatomy.html', 'HRP vs Minimum Variance: Where Drift Comes From | QuantMedia', "Minimum variance's +13.6% drift is +13.5% in-sample optimism and +0.1% luck, measured against the panel's true covariance. Training length, shrinkage, 50 seeds.", 'HRP vs minimum variance: where the out-of-sample drift comes from', PCX.HRP_DRIFT_BODY),
+        ('learn/dsr-trials-experiment.html', 'Deflated Sharpe Ratio: False Positives and Power | QuantMedia', 'Best-of-N winners pass a naive PSR 99% of the time at N = 100; DSR lets 0.1% through and finds a real edge 19% of the time at N = 10. Closed form checked.', 'The Deflated Sharpe Ratio in practice: false positives, power and correlated trials', PCX.DSR_TRIALS_BODY),
+        ('learn/how-to-verify-a-quant-implementation.html', 'How to Verify a Quant Implementation | QuantMedia', 'Eight steps for checking quantitative finance code against inputs with a known answer, each illustrated by a defect found and fixed here: VPIN, HRP and PSR.', 'How to verify a quantitative finance implementation against a known answer', PCX.VERIFY_METHOD_BODY),
+        ('learn/degenerate-inputs.html', 'Degenerate Inputs: Two More Defects Found | QuantMedia', 'Twenty-six obvious-answer inputs run through the VPIN, HRP and PSR code. A flat tape read VPIN = 1 under the tick rule; a constant asset broke HRP. Both fixed.', 'Degenerate inputs: what the implementations return when the answer is obvious', PCX.DEGENERATE_BODY),
+        ('learn/signal-breadth-twenty-days.html', 'Signal Breadth: What Twenty Days Can Say | QuantMedia', 'Twenty observations of the Signal Breadth Index, what so short a series can support, and the pre-registered test that has since been run.', 'Signal Breadth: what twenty observations can and cannot say', PCX.BREADTH_NOTE_BODY),
+    ]:
+        add(slug, title, desc, h1, LIB, strip_related(body), show_related=True)
 
-for slug, doc_title, h1, description, body in [
-    ('index.html',
-     'Verification Reports: VPIN, HRP and PSR Checked',
-     'Verification Reports: Quant Finance Code Checked Against Ground Truth',
-     'Free VPIN, HRP and PSR examples with runnable code, expected results and clearly stated limitations.',
-     PCE.INDEX_BODY),
-    ('vpin-example.html',
-     'VPIN Verification Report, Two Defects Fixed',
-     'VPIN Verification Report: One Tape, Two Classifiers, Two Defects Fixed',
-     'Reproduce VPIN on 20,000 synthetic trades. Compare bulk volume classification with the tick rule and inspect the test results.',
-     PCE.VPIN_BODY),
-    ('hrp-example.html',
-     'HRP Verification Report, Two Defects Fixed',
-     'HRP Verification Report: Six Allocators, Two Defects Fixed',
-     'Compare HRP, minimum variance, shrinkage and equal weight on a synthetic 20-asset panel with reproducible Python output.',
-     PCE.HRP_BODY),
-    ('psr-worked-example.html',
-     'PSR Verification Report, Example Corrected',
-     'PSR Verification Report: A Published Example, Corrected',
-     'Check the PSR formula step by step, reproduce it in Python and try the same inputs in the free calculator.',
-     PCE.PSR_BODY),
-]:
-    PAGES.append(dict(slug='reports/' + slug, title=doc_title + ' | QuantMedia',
-                      description=description, h1=h1,
-                      crumb=('Research', 'reproducibility.html') if slug == 'index.html' else ('Worked examples', 'reports/'),
-                      body=body, published='2026-09-04', modified='2026-09-04'))
+    table = T.table(['Method', 'Result', 'Defects found'], [
+        (f'<a href="{i["url"]}">{html_mod.escape(i["title"])}</a>', v, str(i['defects'])) for i, v in zip(K.of('report'), [
+            'Passes after two fixes, in August and September 2026', 'Passes after three fixes, in August and September 2026',
+            'The published example and the code in the note were both wrong. Corrected in August 2026 and January 2027'])], num=False)
+    PCR_INDEX = PCR.INDEX_BODY.replace('<!-- REPORT_TABLE -->', table)
+    for slug, title, h1, desc, body, kw in [
+        ('reports/index.html', 'Verification Reports: VPIN, HRP and PSR Checked | QuantMedia', 'Verification Reports: Quant Finance Code Checked Against Ground Truth',
+         'VPIN, Hierarchical Risk Parity and Probabilistic Sharpe Ratio code run against inputs with known answers: what passed, what failed and how it was fixed.', PCR_INDEX, dict(schema_type='CollectionPage')),
+        ('reports/vpin-example.html', 'VPIN Verification Report, Two Defects Fixed | QuantMedia', 'VPIN Verification Report: One Tape, Two Classifiers, Two Defects Fixed',
+         'Reproduce VPIN on 20,000 synthetic trades. Compare bulk volume classification with the tick rule and inspect the test results.', PCR.VPIN_VERDICT + PCE.VPIN_BODY + PCR.VPIN_VERIFICATION, dict(show_related=True)),
+        ('reports/hrp-example.html', 'HRP Verification Report, Three Defects Fixed | QuantMedia', 'HRP Verification Report: Six Allocators, Three Defects Fixed',
+         'Compare HRP, minimum variance, shrinkage and equal weight on a synthetic 20-asset panel with reproducible Python output.', PCR.HRP_VERDICT + PCE.HRP_BODY + PCR.HRP_VERIFICATION, dict(show_related=True)),
+        ('reports/psr-worked-example.html', 'PSR Verification Report, Example Corrected | QuantMedia', 'PSR Verification Report: A Published Example, Corrected',
+         'Check the PSR formula step by step, reproduce it in Python and see the two errors this site published and corrected.', PCR.PSR_VERDICT + PCE.PSR_BODY + PCR.PSR_VERIFICATION, dict(show_related=True))]:
+        add(slug, title, desc, h1, None if slug.endswith('index.html') else ('Verification reports', '/reports/'), body, **kw)
+
+    add('reproducibility.html', 'Research Reproducibility: Code, Data and Tools | QuantMedia',
+        'Runnable code behind QuantMedia research: VPIN, risk parity, spreads, Sharpe experiments and the breadth study, with data, expected output and tests.',
+        'Research reproducibility', LIB, PC.REPRO_BODY)
+    add('author/cemil-erturk.html', 'Cemil Ertürk - Quantitative Researcher | QuantMedia',
+        'Cemil Ertürk is the researcher behind QuantMedia: market microstructure, portfolio construction, execution costs and systematic signals, with code.',
+        'Cemil Ertürk', ABOUT, PCI.AUTHOR_BODY, schema_type='ProfilePage')
+    add('editorial-policy.html', 'Editorial Policy, Corrections and Disclosures | QuantMedia',
+        'How QuantMedia research is produced, funded, versioned and corrected: data sources, independence, AI-tool disclosure, every correction so far.',
+        'Editorial policy', ABOUT, PCI.EDITORIAL_BODY)
+
+
+def strip_related(body):
+    """Drop a hand-typed Related list: page() adds one from the catalog."""
+    return re.sub(r'\s*<h2>Related</h2>\s*<ul class="qm-related">.*?</ul>', '', body, flags=re.S)
+
+
+# ---- site-wide files ---------------------------------------------------------
+def put(rel, text):
+    with open(os.path.join(ROOT, rel), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(text)
+
+
+def sitemap(session):
+    """lastmod is the real date of the last change in substance, not of a build."""
+    rows = [('/', session)]
+    newest = lambda *k: max(i['revised'] for i in K.of(*k))
+    rows += [('/papers.html', newest(*K.RESEARCH)), ('/tools/', newest('tool')), ('/reports/', newest('report'))]
+    rows += [(i['url'], session if i.get('daily') else i['revised']) for i in K.ITEMS]
+    body = ''.join(f'  <url><loc>{SITE}{u}</loc><lastmod>{d}</lastmod></url>\n' for u, d in rows)
+    put('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<!-- Built by scripts/build_pages.py. The daily pipeline updates lastmod on data pages only. -->\n'
+        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{body}</urlset>\n')
+
+
+def feed():
+    items = PS.newest(K.of(*K.RESEARCH, 'tool'))[:25]
+    e = lambda s: html_mod.escape(s, quote=True)
+    body = ''.join(f'<entry><title>{e(i["title"])}</title><link href="{SITE}{i["url"]}"/><id>{SITE}{i["url"]}</id><published>{i["published"]}T00:00:00Z</published>'
+                   f'<updated>{i["revised"]}T00:00:00Z</updated><summary>{e(i["summary"])}</summary></entry>\n' for i in items)
+    put('feed.xml', f'<?xml version="1.0" encoding="utf-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom"><title>QuantMedia</title><subtitle>Quantitative finance research, tools and data</subtitle>'
+        f'<link href="{SITE}/"/><link rel="self" href="{SITE}/feed.xml"/><id>{SITE}/</id><updated>{max(i["revised"] for i in items)}T00:00:00Z</updated><author><name>Cemil Ertürk</name></author>\n{body}</feed>\n')
+
+
+def search_index():
+    out = []
+    for i in K.ITEMS:
+        rel = i['url'].lstrip('/')
+        with open(os.path.join(ROOT, rel), encoding='utf-8') as f:
+            text = f.read()
+        main = re.search(r'<main.*?</main>', text, re.S).group(0)
+        heads = ' '.join(re.sub(r'<[^>]+>', ' ', h) for h in re.findall(r'<h[23][^>]*>(.*?)</h[23]>', main, re.S))
+        out.append({'t': html_mod.unescape(i['title']), 'u': i['url'], 's': i['summary'], 'c': K.KINDS[i['kind']][0],
+                    'k': ' '.join(i['topics']) + ' ' + rel.replace('-', ' ').replace('/', ' ').replace('.html', ''),
+                    'x': ' '.join(html_mod.unescape(heads).lower().split())})
+    put('assets/search-index.json', json.dumps(out, ensure_ascii=False, separators=(',', ':')))
+
+
+def llms():
+    sec = lambda title, kinds: f'## {title}\n\n' + ''.join(f'- [{i["title"]}]({SITE}{i["url"]}): {i["summary"]}\n' for i in PS.newest(K.of(*kinds))) + '\n'
+    put('llms.txt', f'''# QuantMedia
+
+> Independent quantitative finance research by Cemil Ertürk. Published methods are run against inputs with a known
+> answer, a daily scan of {E["universe_count"]} US stocks is published as open data, and errors are documented. Not peer reviewed.
+> Not investment advice. Free to read and to cite with attribution.
+
+''' + sec('Studies and experiments (results computed here)', ('study', 'experiment')) + sec('Verification reports', ('report',)) + sec('Research notes', ('paper',))
+        + sec('Explainers', ('explainer',)) + sec('Calculators', ('tool',)) + sec('Daily data', ('index',)) + f'''## Known limits
+
+- Some Signal Breadth readings from 2026 were scored on the wrong session. Use the status column in {SITE}/data/breadth_history.csv.
+- The daily BUY list has no verified trading record, and none is claimed.
+- No VPIN is computed for real securities: that needs trade data this site does not have.
+
+Code: {K.GITHUB}
+Methodology: {SITE}/methodology.html
+Corrections: {SITE}/editorial-policy.html#corrections
+''')
 
 
 def main():
-    print('Building generated pages')
-    for spec in PAGES:
+    print('Building')
+    build_specs()
+    for spec in P:
         write(spec['slug'], page(**spec))
-    print(f'\n{len(PAGES)} pages written')
+    chrome.sync()
+    put('data/signal_config.json', json.dumps(C.signal_config(), separators=(',', ':'), ensure_ascii=False))
+    render_data.render_all()
+    search_index()
+    feed()
+    llms()
+    sitemap(render_data.load('data/quantum_signals.json')['market_date'])
+    print(f'  {len(P)} pages generated')
     return 0
 
 

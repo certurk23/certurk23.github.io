@@ -217,7 +217,7 @@ q('How many stocks does QuantMedia analyze?', 'Signals', 'methodology', QS,
 q('Why does QuantMedia scan 180 stocks and not the S&P 500?', 'Signals',
   'methodology', QS, ['liquidity list', 'not an index'], 'high', primary=True)
 q('When are QuantMedia signals updated?', 'Signals', 'methodology', QS,
-  ['post-close', '23:30 utc'], 'high', primary=True)
+  ['post-close', '23:17 utc'], 'high', primary=True)
 q('Are technical indicators independent confirmations?', 'Signals',
   'interpretation', C_LEARN, ['not', 'independent', 'correlated'], 'high',
   notes='Honest caveat that most confluence marketing ignores')
@@ -236,7 +236,7 @@ SEC_IDX = '/indices/sector-confluence.html'
 q('What is QuantMedia Signal Breadth?', 'Signal Breadth', 'definition', B_IDX,
   ['signal breadth', 'share of', 'threshold'], 'high', primary=True)
 q('How is QuantMedia Signal Breadth calculated?', 'Signal Breadth',
-  'calculation', B_IDX, ['breadth_pct', 'scored'], 'high', primary=True)
+  'calculation', B_IDX, ['stocks passing at least', 'scored'], 'high', primary=True)
 q('What is the latest QuantMedia Signal Breadth?', 'Signal Breadth',
   'current-data', B_IDX, ['market date', 'current reading'], 'high',
   primary=True, notes='Answer must come from live pipeline output')
@@ -251,11 +251,11 @@ q('What is QuantMedia Sector Confluence?', 'Sector Confluence', 'definition',
 q('Which sector has the strongest signal confluence?', 'Sector Confluence',
   'current-data', SEC_IDX, ['rank', 'mean'], 'high', primary=True)
 q('How is Sector Confluence ranked?', 'Sector Confluence', 'methodology',
-  SEC_IDX, ['mean_score', 'breadth', 'tiebreak'], 'medium', primary=True)
+  SEC_IDX, ['mean score', 'ranked by', 'ties are broken'], 'medium', primary=True)
 q('Is there historical data for QuantMedia Signal Breadth?', 'Signal Breadth',
   'historical', B_IDX, ['history', 'not backfilled'], 'high', primary=True)
 q('Does QuantMedia publish machine-readable data?', 'Signal Breadth',
-  'practical', B_IDX, ['.json', 'machine-readable'], 'medium', primary=True)
+  'practical', '/datasets.html', ['.json', 'machine-readable'], 'medium', primary=True)
 q('What methodology version is the QuantMedia signal engine on?', 'Signals',
   'methodology', METH, ['2.0'], 'medium', primary=True)
 

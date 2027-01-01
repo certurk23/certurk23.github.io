@@ -880,6 +880,11 @@ behaviour on a tape that had a first move. The note states its choice.</li>
 # computed on the series as of the 2026-09-14 session (20 observations).
 # The series grows nightly; the text dates every figure.
 BREADTH_NOTE_BODY = """
+<div class="q-fix"><p><b>Update, 1 January 2027.</b> The test registered on this page has been run. Read
+<a href="/learn/does-signal-breadth-predict-returns.html">what it found</a>.</p>
+<p>That study also showed that eight of the twenty readings below had been scored on the previous session&rsquo;s prices: 28 August and 2, 3, 8, 9, 10, 11 and 14
+September. The figures on this page are left as published in September. The <a href="/indices/signal-breadth.html#audit">audit</a> has the recomputed values. With those, the
+range stays the same and the low falls on 10 September instead of 11 September.</p></div>
 <div class="qm-answer">
 <span class="qm-answer-label">Short answer</span>
 <p>As of the 14 September 2026 session the <a href="/indices/signal-breadth.html">Signal

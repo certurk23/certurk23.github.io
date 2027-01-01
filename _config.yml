@@ -1,0 +1,21 @@
+# GitHub Pages runs Jekyll on this repository. Without this list it turned the
+# repository's Markdown notes into public pages (/SOCIAL_MEDIA_TEMPLATES.html,
+# /docs/ai-visibility-testing.html, ...). These files stay in the repository and
+# off the website. validate_site.py checks that every Markdown file is covered.
+exclude:
+  - README.md
+  - SOCIAL_MEDIA_TEMPLATES.md
+  - social-media-templates.md
+  - ADSENSE_READINESS_REPORT.md
+  - CONTENT_QUALITY_AUDIT.md
+  - docs
+  - scripts
+  - deploy.sh
+  - requirements.txt
+  - inline0.js
+  - inline1.js
+  - inline2.js
+  - quantmedia-research/README.md
+  - quantmedia-research/tests
+  - quantmedia-research/hierarchical-risk-parity/README.md
+  - quantmedia-research/vpin-order-flow-toxicity/README.md

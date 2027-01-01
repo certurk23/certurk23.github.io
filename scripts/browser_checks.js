@@ -76,7 +76,8 @@ function inspect() {
 
   // --- every page, three ways ---
   for (const [label, opt, theme] of [['desktop, dark', { viewport: { width: 1280, height: 900 } }, 'dark'], ['desktop, light', { viewport: { width: 1280, height: 900 } }, 'light'],
-    ['phone', { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true }, 'dark']]) {
+    ['phone', { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true }, 'dark'], ['smallest phone, light', { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true }, 'light'],
+    ['tablet, light', { viewport: { width: 768, height: 1024 } }, 'light']]) {
     await check(`${urls.length} pages, ${label}: no script errors, missing files, overflow, contrast or labelling faults`, async () => {
       const c = await context(opt, theme), bad = [];
       await pool(urls, 6, async u => {
@@ -143,6 +144,34 @@ function inspect() {
     const rsi = (await p.locator('#signalBody tr td:nth-child(7)').allInnerTexts()).map(Number);
     assert.deepEqual(rsi, rsi.slice().sort((a, b) => b - a)); await p.close();
   });
+  await check('signals on a phone: one group of columns at a time, never wider than the screen, all rows on request', async () => {
+    const m = await context({ viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true }, 'light'), p = await m.newPage(); await p.goto(base + '/quantum-signals.html');
+    for (let i = 0; i < 4; i++) {
+      await p.locator('.q-views button').nth(i).click();
+      assert.equal(await p.locator('.q-views button[aria-pressed=true]').count(), 1);
+      assert.ok(await p.locator('#signalBody tr').first().locator('td:visible').count() >= 2, 'group ' + i + ' shows too little');
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && document.querySelector('#signalTable').getBoundingClientRect().right <= innerWidth + 1), 'group ' + i + ' is wider than the screen');
+    }
+    const all = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/quantum_signals.json'), 'utf8')).buy_count;
+    if (await p.locator('.q-more').count()) await p.locator('.q-more').click();
+    assert.equal(await p.locator('#signalBody tr:visible').count(), all); await m.close();
+  });
+  await check('library shows one topic and returns to all', async () => {
+    const p = await open('/papers.html'), vis = () => p.locator('li[data-topics]:visible').count(), total = await vis();
+    await p.locator('[data-topic=portfolio]').click(); const n = await vis(); assert.ok(n > 0 && n < total);
+    assert.match(await text(p, '#libFind .q-status'), new RegExp('^' + n + ' piece'));
+    await p.locator('[data-topic=""]').click(); assert.equal(await vis(), total); await p.close();
+  });
+  await check('contents list points at real sections and follows the reader', async () => {
+    const p = await open('/paper-vpin-order-flow-toxicity.html');
+    assert.ok(await p.locator('.q-toc a').count() >= 6);
+    await p.locator('.q-toc a', { hasText: 'Limitations' }).click(); await p.waitForFunction(() => /Limitations/.test((document.querySelector('.q-toc a[aria-current]') || {}).textContent)); await p.close();
+  });
+  await check('calculator on a phone: the answer stays in view while typing', async () => {
+    const m = await context({ viewport: { width: 375, height: 700 }, isMobile: true, hasTouch: true }), p = await m.newPage(); await p.goto(base + '/tools/transaction-cost-calculator.html');
+    await p.locator('[name=turnover]').fill('50'); await p.waitForSelector('.q-dock.on');
+    assert.equal(await text(p, '.q-dock b'), await p.locator('.q-out .q-tile .v').first().innerText()); await m.close();
+  });
   await check('chart read-out follows the pointer and the arrow keys', async () => {
     const p = await open('/indices/signal-breadth.html'), s = p.locator('.q-fig svg').first();
     await s.hover(); assert.match(await text(p, '.q-tip'), /^2026-\d\d-\d\d: \d/);
@@ -166,7 +195,7 @@ function inspect() {
     'transaction-cost': { example: [/= ([\d.]+%)\nSharpe/, 0], change: ['turnover', '100'], bad: ['vol', '0', /or more/], empty: 'gross' } };
   await pool(Object.entries(TOOLS), 3, ([slug, t]) => check(`${slug}: agrees with Python, recalculates, refuses bad input, exports, shares`, async () => {
     const p = await open(`/tools/${slug}-calculator.html`), tile = i => p.locator('.q-out .q-tile .v').nth(i).innerText();
-    const want = (await text(p, 'main')).split('Worked example')[1].match(t.example[0]);
+    const want = (await text(p, 'main')).split('Worked example').pop().match(t.example[0]);
     assert.ok(want, 'no worked example value found');
     assert.equal(parseFloat((await tile(t.example[1])).replace(/,/g, '')), parseFloat(want[1]), 'JavaScript and Python disagree');
     const first = await text(p, '.q-read');

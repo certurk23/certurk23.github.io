@@ -669,7 +669,8 @@ def check_links():
         return ids[rel]
     for name, text in _pages():
         live = re.sub(r'(?is)<script\b(?![^>]*\bsrc=).*?</script>', '', text)
-        for u in re.findall(r'(?:href|src|action)="([^"]*)"', live):
+        sets = [c.split()[0] for v in re.findall(r'srcset="([^"]*)"', live) for c in v.split(',')]
+        for u in re.findall(r'(?:href|src|action)="([^"]*)"', live) + sets:
             if re.match(r'(https?:|mailto:|data:|//)', u):
                 continue
             path, _, frag = html_lib.unescape(u).partition('#')
@@ -771,7 +772,7 @@ def check_catalog():
     lib = read('papers.html')
     for k in K.RESEARCH:
         m = re.search(rf'<h2 id="{k}">.*?<span class="q-tag">(\d+)</span></h2>.*?<ul class="q-list">(.*?)</ul>', lib, re.S)
-        if not m or int(m.group(1)) != K.count(k) or m.group(2).count('<li>') != K.count(k):
+        if not m or int(m.group(1)) != K.count(k) or len(re.findall(r'<li[ >]', m.group(2))) != K.count(k):
             err(f'papers.html: the count or list of "{k}" does not match the catalog')
     for name, text in _pages():
         flat = _text(text)

@@ -964,6 +964,7 @@ PSR_TOOL_BODY = """
   <h2>Calculator</h2>
   <p class="qm-note">Annual Sharpe ratios are converted to the frequency of your returns when you
   say what that frequency is. <a href="/reports/psr-worked-example.html">Follow the worked calculation</a>.</p>
+  <div class="q-tool"><div class="q-in2">
   <div class="calc-grid">
     <div class="calc-field">
       <label for="psr-sr">Observed Sharpe (SR&#770;)</label>
@@ -995,16 +996,20 @@ PSR_TOOL_BODY = """
       </select>
     </div>
   </div>
-  <div class="calc-out">
-    <div style="font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim);margin-bottom:6px">Probabilistic Sharpe Ratio</div>
+  </div>
+  <div class="q-out calc-out" aria-live="polite">
+    <div class="k">Probabilistic Sharpe Ratio</div>
     <div class="big" id="psr-value">&mdash;</div>
-    <div id="psr-verdict" style="font-size:13.5px;line-height:1.7;color:var(--text);margin-top:8px"></div>
-    <div id="psr-detail" style="font-size:12px;line-height:1.7;color:var(--dim);margin-top:8px;font-family:'JetBrains Mono',monospace"></div>
+    <div id="psr-verdict"></div>
+    <div id="psr-detail"></div>
+    <div id="psr-chart"></div>
+  </div>
   </div>
   <p class="qm-note"><strong>Check the frequency first.</strong> The formula needs the Sharpe ratio per
   observation. An annualised Sharpe of 1.5 on monthly returns is 1.5 / &radic;12 = 0.433 per month, and with the
   example&rsquo;s other inputs its PSR is 93.91%, not 99.81%. Entering the annual figure as if it were monthly is the most
   common error with this formula. An earlier version of this note got it wrong; it was corrected on 1 January 2027.</p>
+<!-- cols -->
 
   <h2>Formula</h2>
   <div class="qm-formula">                  ( SR_hat - SR* ) * sqrt( n - 1 )
@@ -1079,6 +1084,7 @@ PSR = Z(2.8949) = 0.9981  ->  99.81%</div>
   }
   var ncdf=function(z){return 0.5*(1+erf(z/Math.SQRT2));};
 
+  function blank(){var b=document.getElementById('psr-chart');if(b)b.textContent='';}
   function calc(){
     var py=document.getElementById('psr-ppy'),ppy=py?parseFloat(py.value):1,f=Math.sqrt(ppy);
     var srIn=parseFloat(document.getElementById('psr-sr').value);
@@ -1094,19 +1100,25 @@ PSR = Z(2.8949) = 0.9981  ->  99.81%</div>
     if([sr,bm,n,g1,g2].some(function(v){return !Number.isFinite(v);})||n<2||!Number.isInteger(n)){
       out.textContent='—';
       verdict.textContent='Enter all five inputs. Use finite numbers and a whole-number observation count of at least 2.';
-      detail.textContent='';
+      detail.textContent='';blank();
       return;
     }
     var denomSq=1-g1*sr+((g2-1)/4)*sr*sr;
     if(!Number.isFinite(denomSq)||denomSq<=0){
       out.textContent='—';
       verdict.textContent='These inputs do not give a finite, positive variance term. Check the Sharpe, skewness and kurtosis inputs.';
-      detail.textContent='1 - g1*SR + ((g2-1)/4)*SR^2 = '+denomSq.toFixed(4);
+      detail.textContent='1 - g1*SR + ((g2-1)/4)*SR^2 = '+denomSq.toFixed(4);blank();
       return;
     }
     var z=((sr-bm)*Math.sqrt(n-1))/Math.sqrt(denomSq);
     var psr=ncdf(z);
     out.textContent=(psr*100).toFixed(2)+'%';
+    var box=document.getElementById('psr-chart');
+    if(box&&window.QMChart){
+      window.QMChart.width(box.clientWidth);
+      box.innerHTML=window.QMChart.gauge([psr,0.95])+window.QMChart.density({title:'Where the true Sharpe ratio could be',sub:'The shaded part of the curve is the PSR: the chance of being above your benchmark.',
+        at:srIn,se:Math.sqrt(denomSq/(n-1))*f,mark:bmIn,markName:'Benchmark',xl:'True Sharpe ratio'+(ppy>1?' (annualised)':' (per observation)')});
+    }
     detail.textContent=(ppy>1?'Sharpe per observation = '+srIn+' / sqrt('+ppy+') = '+sr.toFixed(5)+'   ':'')+'denominator = '+Math.sqrt(denomSq).toFixed(4)+'   z = '+z.toFixed(3);
     if(psr>=0.95){
       verdict.innerHTML='<strong style="color:var(--accent)">Clears the 95% bar.</strong> The record supports a true Sharpe above '+bmIn+' at conventional confidence.';
@@ -1123,6 +1135,7 @@ PSR = Z(2.8949) = 0.9981  ->  99.81%</div>
   var freq=document.getElementById('psr-ppy');
   if(freq){freq.addEventListener('change',calc);}
   calc();
+  if(document.addEventListener)document.addEventListener('DOMContentLoaded',calc);   // the chart code loads after this script
 })();
 </script>
 """

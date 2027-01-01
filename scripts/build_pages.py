@@ -17,6 +17,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
+import brand                              # noqa: E402
 import catalog as K                       # noqa: E402
 import page_content as PC                 # noqa: E402
 import page_content_examples as PCE       # noqa: E402
@@ -32,12 +33,6 @@ import tool_pages as T                    # noqa: E402
 
 E = C.ENGINE
 SITE = 'https://quantmedia.io'
-# preload+onload: a plain stylesheet link would block first paint on a
-# third-party round trip. <noscript> keeps the fonts without scripting.
-FONT_HREF = ('https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400'
-             '&family=Barlow+Condensed:wght@400;600;700'
-             '&family=JetBrains+Mono:wght@400;500&display=swap')
-
 # knowsAbout lists only subjects with published work behind them on this site.
 # No affiliation, credential, job title or award appears here, because none can
 # be verified - and an unverifiable claim in structured data is still a claim.
@@ -99,7 +94,8 @@ def main_schema(kind, name, description, url, published, modified, extra):
 
 def byline(item):
     """Author, dates and evidence under the title of a research page."""
-    bits = ['<span>By <b><a href="/author/cemil-erturk.html">Cemil Ertürk</a></b></span>',
+    quill = f'<svg viewBox="0 0 {brand.MARK_W} 240" aria-hidden="true"><path fill-rule="evenodd" d="{brand.MARK}"/></svg>'
+    bits = [f'<span class="q-by">{quill}<span>By <b><a href="/author/cemil-erturk.html">Cemil Ertürk</a></b></span></span>',
             f'<span>Published <b>{PS.nice(item["published"])}</b></span>']
     if item['revised'] != item['published']:
         bits.append(f'<span>Revised <b>{PS.nice(item["revised"])}</b></span>')
@@ -110,7 +106,7 @@ def byline(item):
 
 
 def page(slug, title, description, h1, crumb, body, schema_type='Article', extra_schema=None,
-         wide=False, noindex=False, eyebrow='', show_related=False, scripts=''):
+         noindex=False, show_related=False, scripts=''):
     item = K.BY_URL.get(chrome.url_of(slug))
     published = item['published'] if item else '2026-08-07'
     modified = item['revised'] if item else published
@@ -129,6 +125,33 @@ def page(slug, title, description, h1, crumb, body, schema_type='Article', extra
     record = byline(item) if item and item['kind'] in K.RESEARCH else ''
     rel = PS.related(item['url']) if show_related and item else ''
     og = 'article' if schema_type == 'Article' else 'website'
+    research = bool(item and item['kind'] in K.RESEARCH)
+    # Layout. What stands before the <!-- cols --> marker uses the full width (data,
+    # tools, listings); the rest is set as a reading column with a contents list.
+    full, split, text = body.partition('<!-- cols -->')
+    if not split:
+        full, text = ('', body) if slug not in ('index.html', 'papers.html') else (body, '')
+    text += rel
+    lede = re.match(r'\s*<p class="qm-lede">.*?</p>', text if not full else full, re.S) if slug != 'index.html' else None
+    lede = lede.group(0) if lede and not research else ''
+    if lede:
+        full, text = full.replace(lede, '', 1), text.replace(lede, '', 1)
+    if slug == 'index.html':
+        top = ''
+    elif research:
+        art = PS.picture(item, lead=True)
+        top = f'<header class="q-mast{" art" if art else ""}"><div>{crumbs}{PS.kind_link(item)}<h1>{h1}</h1>{record}</div>{art}</header>'
+    else:
+        sig = slug in ('about.html', '404.html')               # the logo at full detail
+        quill = '<img src="/assets/brand/quill.svg" alt="" width="229" height="247">' if sig else ''
+        top = f'<header class="q-top{" sig" if sig else ""}">{crumbs}<h1>{h1}</h1>{quill}</header>{lede}'
+    cols = ''
+    if text.strip():
+        text, heads = chrome.anchor(text)
+        contents = chrome.toc(heads) if len(heads) > 3 else ''
+        cols = f'<div class="q-cols{" toc" if contents else ""}">{contents}<div class="q-body">{text}</div></div>'
+    if full.strip() and slug != 'index.html':
+        full = f'<div class="q-full">{full}</div>'
     robots = 'noindex, follow' if noindex else 'index, follow, max-snippet:-1, max-image-preview:large'
     return f'''<!DOCTYPE html>
 <html lang="en" data-theme="dark">
@@ -143,7 +166,7 @@ def page(slug, title, description, h1, crumb, body, schema_type='Article', extra
 <meta name="author" content="Cemil Ertürk">
 <meta name="google-adsense-account" content="{chrome.CLIENT}">
 <meta name="google-site-verification" content="HKyAQdTztuG3RsSI5kEpSMn0exLBXqjfR7t">
-<meta name="theme-color" content="#00a651">
+<meta name="theme-color" content="#0b0e0d">
 <meta property="og:type" content="{og}">
 <meta property="og:title" content="{esc(name)}">
 <meta property="og:description" content="{esc(description)}">
@@ -154,21 +177,13 @@ def page(slug, title, description, h1, crumb, body, schema_type='Article', extra
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 {chr(10).join(_ld(n) for n in nodes)}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="{FONT_HREF}" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="{FONT_HREF}"></noscript>
-{chrome.css('assets/base.css')}
 {chrome.analytics(slug)}
 </head>
 <body>
 {chrome.header(slug)}
 <main id="content">
-<div class="page-wrap{' q-wide' if wide else ''}">
-{crumbs}{f'<p class="q-eyebrow">{eyebrow}</p>' if eyebrow else ''}
-<h1 style="font-family:'Barlow Condensed',sans-serif;font-size:clamp(30px,5vw,{'52px' if slug == 'index.html' else '40px'});font-weight:700;line-height:1.12;color:var(--q-text);margin:0 0 16px">{h1}</h1>
-{record}{body}
-{rel}
+<div class="page-wrap">
+{top}{full}{cols}
 </div>
 </main>
 {chrome.footer()}
@@ -241,8 +256,7 @@ def build_specs():
     add('index.html', 'QuantMedia: Quantitative Finance Research, Tools and Daily Data',
         f'Original quant finance studies, {K.count("tool")} free calculators and a daily scan of {U} US stocks. Methods are tested against known answers, and errors are published.',
         'Understand the method. Run the numbers.', None,
-        '<p class="qm-lede" style="max-width:720px">Quantitative finance you can check. We run published methods against inputs with a known answer, study our own daily market data, and share the code, the files and the mistakes.</p>' + PS.home(),
-        schema_type='WebSite', wide=True, eyebrow='Independent quantitative finance research')
+        PS.home(), schema_type='WebSite')
     add('papers.html', 'Quantitative Finance Research Library | QuantMedia',
         'Studies, simulations, research notes, verification reports and explainers on Sharpe ratios, VPIN, risk parity, market breadth and trading costs. With code.',
         'Research library', None, PS.library(), schema_type='CollectionPage',
@@ -250,7 +264,7 @@ def build_specs():
             {'@type': 'ListItem', 'position': n + 1, 'name': i['title'], 'url': SITE + i['url']} for n, i in enumerate(PS.newest(K.of(*K.RESEARCH)))]}})
     add('tools/index.html', 'Free Quant Finance Calculators | QuantMedia',
         'Calculators for Sharpe ratio significance, backtest overfitting, portfolio risk, position size, drawdowns and trading costs. Every step shown, nothing uploaded.',
-        'Calculators', None, PS.tools_hub(), schema_type='CollectionPage', wide=True)
+        'Calculators', None, PS.tools_hub(), schema_type='CollectionPage')
     add('datasets.html', 'Datasets: Signal Breadth and Sector Scores | QuantMedia',
         f'Download daily breadth, sector and stock scores for {U} US equities as CSV or JSON, with column definitions and an audit of every wrong reading.',
         'Datasets', None, PS.datasets(), schema_type='Dataset',
@@ -261,7 +275,7 @@ def build_specs():
         'Methodology', ABOUT, PS.methodology())
     add('quantum-signals.html', 'Daily US Stock Signals: Post-Close Signal Dashboard | QuantMedia',
         f'{U} liquid US stocks scored on {NS} technical checks after every close. Filter and download the stocks passing {TH} or more. Free, rules-based, research use only.',
-        'Daily US Stock Signals: Post-Close Signal Dashboard', None, PS.signals(), wide=True, show_related=True)
+        'Daily US Stock Signals: Post-Close Signal Dashboard', None, PS.signals(), show_related=True)
     add('indices/signal-breadth.html', 'Signal Breadth Index: Daily US Market Breadth | QuantMedia',
         f'The share of {U} US stocks passing {TH} of {NS} technical checks after every close. Chart, full history, formula, downloads and an audit of past errors.',
         'Signal Breadth Index', DATA, PS.breadth(), schema_type='Dataset', show_related=True,
@@ -291,7 +305,8 @@ def build_specs():
             scripts=f'<script src="{chrome.asset("assets/qm-math.js")}"></script>\n<script src="{chrome.asset("assets/tools.js")}"></script>')
     add('tools/probabilistic-sharpe-ratio-calculator.html', 'Probabilistic Sharpe Ratio Calculator | QuantMedia',
         'Free PSR calculator: enter observed Sharpe, benchmark, observations, skewness and kurtosis to get the probability the true Sharpe beats the benchmark.',
-        'Probabilistic Sharpe Ratio calculator', ('Tools', '/tools/'), strip_related(PC.PSR_TOOL_BODY), schema_type='WebApplication', show_related=True)
+        'Probabilistic Sharpe Ratio calculator', ('Tools', '/tools/'), strip_related(PC.PSR_TOOL_BODY), schema_type='WebApplication', show_related=True,
+        scripts=f'<script src="{chrome.asset("assets/qm-math.js")}"></script>\n<script src="{chrome.asset("assets/tools.js")}"></script>')
 
     add('learn/does-signal-breadth-predict-returns.html', 'Does Signal Breadth Predict S&P 500 Returns? | QuantMedia',
         'A pre-registered test on 85 daily readings: no next-day link, a negative five-session correlation that fails correction, and 22 wrong dates found in our data.',

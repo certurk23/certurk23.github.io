@@ -89,6 +89,10 @@ def corrected(audit):
     return out
 
 
+def pct(v):
+    return f'{v:.1f}%' if v % 1 else f'{v:.0f}%'
+
+
 def pctl(sorted_vals, q):
     k = (len(sorted_vals) - 1) * q
     lo = int(k)
@@ -114,7 +118,8 @@ def changes(sig, buys):
 
 # ---- regions -----------------------------------------------------------------
 def tile(k, v, s=''):
-    return f'<div class="q-tile"><div class="k">{k}</div><div class="v">{v}</div>' + (f'<div class="s">{s}</div>' if s else '') + '</div>'
+    words = ' t' if re.match(r'[A-Za-z]|\d+ [A-Z]', str(v)) else ''     # names and dates are set smaller than figures
+    return f'<div class="q-tile"><div class="k">{k}</div><div class="v{words}">{v}</div>' + (f'<div class="s">{s}</div>' if s else '') + '</div>'
 
 
 def scan_attrs(sig):
@@ -129,7 +134,8 @@ def signals_regions(sig, breadth, buys, series):
     summary = (
         f'<div class="q-tiles" {scan_attrs(sig)}>'
         + tile('Session', day(md), f'scanned {stamp(sig["updated"])}')
-        + tile('BUY', n, f'{n} of {scored} scored ({breadth["breadth_pct"]:.1f}%)')
+        + tile('<span class="q-lab buy">BUY</span>', n, f'{n} of {scored} scored ({breadth["breadth_pct"]:.1f}%)')
+        + tile('<span class="q-lab watch">WATCH</span>', scored - n, f'below {THR} of {NSIG}')
         + tile('Median score', f'{sig["median_score"]}/{NSIG}', f'BUY starts at {THR}')
         + tile('New since last scan', len(new), f'{len(gone)} dropped off')
         + '</div>'
@@ -139,11 +145,12 @@ def signals_regions(sig, breadth, buys, series):
     rows = []
     for r in sorted((r for r in sig['signals'] if r['d'] == 'BUY'), key=lambda r: (-r['sc'], r['s'])):
         sec, st, is_new = C.SECTOR_OF.get(r['s'], ''), streak[r['s']], r['s'] in new
-        num = lambda v, f, suf='': f'<td class="n" data-v="{v if v is not None else ""}">' + (format(v, f).replace('-', '&minus;') + suf if v is not None else 'n/a') + '</td>'
+        tone = lambda v, f: ' up' if f[0] == '+' and v > 0 else ' dn' if f[0] == '+' and v < 0 else ''
+        num = lambda v, f, suf='': f'<td class="n{tone(v, f) if v is not None else ""}" data-v="{v if v is not None else ""}">' + (format(v, f).replace('-', '&minus;') + suf if v is not None else 'n/a') + '</td>'
         rows.append(
             f'<tr data-name="{esc(r["s"])} {esc(sec)}" data-sector="{esc(sec)}" data-score="{r["sc"]}" data-new="{int(is_new)}">'
-            f'<th scope="row">{esc(r["s"])}' + (' <span class="q-tag g">new</span>' if is_new else '') + f'</th><td>{esc(sec)}</td>'
-            f'<td class="n" data-v="{r["sc"]}">{r["sc"]}/{NSIG}</td>' + num(st, 'd') + num(r['p'], ',.2f') + num(r['chg'], '+.2f', '%')
+            f'<th scope="row" data-sector="{esc(sec)}">{esc(r["s"])}' + (' <span class="q-tag g">new</span>' if is_new else '') + f'</th><td>{esc(sec)}</td>'
+            f'<td class="n" data-v="{r["sc"]}"><span class="q-pips" style="--k:{r["sc"] - THR + 1}"></span><b>{r["sc"]}</b><span class="q-of">/{NSIG}</span></td>' + num(st, 'd') + num(r['p'], ',.2f') + num(r['chg'], '+.2f', '%')
             + num(r.get('r'), '.1f') + num(r['r22'], '+.1f', '%') + num(r['sl'], ',.2f') + num(r['tp'], ',.2f') + num(r.get('up20'), '.1f', '%') + '</tr>')
     if not rows:
         rows = [f'<tr data-empty><td colspan="11">No stock passed {THR} checks at this close. That happens in falling markets. Every score is in the download below.</td></tr>']
@@ -161,10 +168,13 @@ def signals_regions(sig, breadth, buys, series):
     dist = [sum(r['sc'] == k for r in sig['signals']) for k in range(NSIG + 1)]
     lo = next(i for i, v in enumerate(dist) if v)
     hi = max(i for i, v in enumerate(dist) if v)
+    names, counts, mark = [str(k) for k in range(lo, hi + 1)], dist[lo:hi + 1], [k - lo for k in range(max(THR, lo), hi + 1)] or [-1]
+    alt = f'Number of stocks at each score from {lo} to {hi}. {n} are at {THR} or above.'
     fig = charts.figure(
         'Number of stocks at each score', f'{day(md)}. Highlighted columns are the BUY list.',
-        charts.columns([str(k) for k in range(lo, hi + 1)], dist[lo:hi + 1], f'Number of stocks at each score from {lo} to {hi}. {n} are at {THR} or above.',
-                       highlight=[k - lo for k in range(max(THR, lo), hi + 1)] or [-1], xl=f'Checks passed, out of {NSIG}'))
+        charts.columns(names, counts, alt, highlight=mark, xl=f'Checks passed, out of {NSIG}', H=250).replace('<svg ', '<svg class="wid" ', 1)
+        + charts.bars(names, counts, alt, mark).replace('<svg ', '<svg class="nar" ', 1),
+        f'<span><i class="sq"></i>BUY, {THR} or more</span><span><i class="sq c0"></i>WATCH, below {THR}</span>')
     return {'SIGNALS_SUMMARY': summary, 'SIGNALS_ROWS': ''.join(rows), 'SECTOR_OPTIONS': opts, 'SIGNAL_CHANGES': change,
             'EXCLUDED': exc, 'SCORE_CHART': fig}
 
@@ -186,8 +196,9 @@ def breadth_regions(sig, b, audit, series):
     fig = charts.figure(
         'Signal Breadth since publication began',
         f'Share of scored stocks at {THR} of {NSIG} or more, {day(dates[0])} to {day(dates[-1])}.',
-        charts.time_line(dates, ys, 0, max(60, vals[-1] + 4), lambda v: f'{v:.1f}%' if v % 1 else f'{v:.0f}%',
-                         f'Line chart of Signal Breadth over {len(ys)} sessions, from {ys[0]:.1f}% to {ys[-1]:.1f}%, lowest {vals[0]:.1f}%, highest {vals[-1]:.1f}%. The table below lists recent values.', flags=bad),
+        charts.both(lambda **kw: charts.time_line(dates, ys, 0, max(60, vals[-1] + 4), pct,
+                         f'Line chart of Signal Breadth over {len(ys)} sessions, from {ys[0]:.1f}% to {ys[-1]:.1f}%, lowest {vals[0]:.1f}%, highest {vals[-1]:.1f}%. The table below lists recent values.', flags=bad, **kw),
+                    dict(W=360, H=250)),
         f'<span><i></i>Signal Breadth</span><span><i class="ring"></i>Recomputed: the published value used wrong prices or is missing ({len(bad)} sessions)</span>')
     months = {}
     for d, v, _ in series:
@@ -225,35 +236,41 @@ def sector_regions(sig, sec, hist):
     for s in sec['sectors']:
         h = [x for x in by.get(s['sector'], []) if x[0] <= sec['market_date']]
         ago = lambda k: (s['mean_score'] - h[-1 - k][1]) if len(h) > k else None
-        num = lambda v: '<td class="n"></td>' if v is None else f'<td class="n" data-v="{v:.2f}">{v:+.1f}</td>'.replace('>-', '>&minus;')
+        num = lambda v: '<td class="n"></td>' if v is None else f'<td class="n {"up" if v > 0 else "dn" if v < 0 else ""}" data-v="{v:.2f}">{v:+.1f}</td>'.replace('>-', '>&minus;')
         firsts = sum(x[2] == 1 for x in h)
         rows.append(
             f'<tr><td class="n" data-v="{s["rank"]}">{s["rank"]}</td><th scope="row">{esc(s["sector"])}</th>'
-            f'<td class="n" data-v="{s["mean_score"]}">{s["mean_score"]:.1f}</td>' + num(ago(5)) + num(ago(20))
+            f'<td data-v="{s["mean_score"]}"><span class="q-meter"><i style="width:{100 * s["mean_score"] / NSIG:.0f}%"></i></span></td><td class="n" data-v="{s["mean_score"]}"><b>{s["mean_score"]:.1f}</b></td>' + num(ago(5)) + num(ago(20))
             + f'<td class="n" data-v="{s["breadth_pct"]}">{s["buy_signals"]} of {s["scored"]}</td>'
             f'<td>{esc(s["top_symbol"])} ({s["top_score"]})</td><td class="n" data-v="{firsts}">{firsts}</td>'
             f'<td>{charts.spark([x[1] for x in h[-60:]], s["sector"] + " mean score, last " + str(len(h[-60:])) + " sessions")}</td></tr>')
-    head = [('Rank', 'n'), ('Sector', ''), ('Mean score', 'n'), ('5 sessions', 'n'), ('20 sessions', 'n'), ('BUY', 'n'), ('Strongest', ''), ('Times first', 'n'), ('Last 60', '')]
-    th = ''.join(f'<th{" class=n" if c else ""}><button class="q-sort" type="button">{h}</button></th>' if h not in ('Last 60', 'Strongest') else f'<th>{h}</th>' for h, c in head).replace('class=n', 'class="n"')
+    head = [('Rank', 'n'), ('Sector', ''), ('', ''), ('Mean score', 'n'), ('5 sessions', 'n'), ('20 sessions', 'n'), ('BUY', 'n'), ('Strongest', ''), ('Times first', 'n'), ('Last 60', '')]
+    th = ''.join(f'<th{" class=n" if c else ""}><button class="q-sort" type="button">{h}</button></th>' if h not in ('Last 60', 'Strongest', '') else f'<th>{h}</th>' if h else '<td></td>' for h, c in head).replace('class=n', 'class="n"')
     top, bot = sec['sectors'][0], sec['sectors'][-1]
     total = sum(s['scored'] for s in sec['sectors'])
     return {'SECTORS': (
         f'<p class="qm-reading" {scan_attrs(sig)}>On <strong>{sec["market_date"]}</strong>, {esc(top["sector"])} had the highest mean score ({top["mean_score"]:.1f} of {NSIG}) '
         f'and {esc(bot["sector"])} the lowest ({bot["mean_score"]:.1f}). {total} stocks in {len(sec["sectors"])} groups were scored.</p>'
-        f'<div class="q-scroll"><table class="q-table" data-sortable><caption>Mean checks passed per stock, with the change over 5 and 20 published scans.</caption><thead><tr>{th}</tr></thead>'
+        f'<div class="q-scroll"><table class="q-table q-sec-tbl" data-sortable><caption>Mean checks passed per stock, with the change over 5 and 20 published scans.</caption><thead><tr>{th}</tr></thead>'
         f'<tbody>{"".join(rows)}</tbody></table></div><p class="qm-note">Generated {stamp(sec["updated_at"])}. &ldquo;Times first&rdquo; counts published scans on which the sector ranked first, out of {len(past)}.</p>')}
 
 
-def home_regions(sig, b, sec, series):
+def home_regions(sig, b, sec, series, buys):
     dates, ys = [d for d, _, _ in series][-60:], [v for _, v, _ in series][-60:]
-    top = sec['sectors'][0]
-    fig = charts.figure('Signal Breadth, last 60 sessions', f'Share of stocks passing at least {THR} of {NSIG} checks.',
-                        charts.time_line(dates, ys, 0, max(60, max(ys) + 4), lambda v: f'{v:.1f}%' if v % 1 else f'{v:.0f}%',
-                                         f'Signal Breadth over the last {len(ys)} sessions, now {ys[-1]:.1f}%.', H=230))
-    return {'HOME_SESSION': (
+    top, low = sec['sectors'][0], sec['sectors'][-1]
+    prev, new, gone, _ = changes(sig, buys)
+    move = ys[-1] - ys[-2]
+    word = 'unchanged from' if abs(move) < .05 else f'<span class="{"up" if move > 0 else "dn"}">{"+" if move > 0 else "&minus;"}{abs(move):.1f} points</span> from'
+    svg = charts.both(lambda **kw: charts.time_line(dates, ys, 0, max(60, max(ys) + 4), pct, f'Signal Breadth over the last {len(ys)} sessions, now {ys[-1]:.1f}%.',
+                                                    area=True, ends=True, n_ticks=3, **{'W': 600, 'H': 226, **kw}), dict(W=360, H=214))
+    return {'HOME_BREADTH': (
+        f'<figure class="q-now"><figcaption><span><span class="t">Signal Breadth, last 60 sessions</span><span class="sub">Share of stocks passing at least {THR} of {NSIG} checks.</span></span>'
+        f'<a class="more" href="/indices/signal-breadth.html">Full history</a></figcaption>'
+        f'<div class="big"><b>{b["breadth_pct"]:.1f}%</b> <span>of stocks scored, {day(b["market_date"])}<br>{word} {day(dates[-2]).rsplit(" ", 1)[0]}</span></div>{svg}</figure>'),
+        'HOME_SESSION': (
         f'<div class="q-tiles" {scan_attrs(sig)}>' + tile('Session', day(b['market_date']), f'scanned {stamp(sig["updated"])}')
-        + tile('BUY signals', f'{b["buy_signals"]} of {b["scored_stocks"]}', f'{b["breadth_pct"]:.1f}% of stocks scored') + tile('Median score', f'{b["median_score"]}/{NSIG}')
-        + tile('Strongest sector', esc(top['sector']), f'mean score {top["mean_score"]:.1f}') + '</div>' + fig)}
+        + tile('BUY signals', f'{b["buy_signals"]} of {b["scored_stocks"]}', f'{len(new)} new, {len(gone)} dropped off') + tile('Median score', f'{b["median_score"]}/{NSIG}', f'BUY starts at {THR}')
+        + tile('Strongest sector', esc(top['sector']), f'mean score {top["mean_score"]:.1f}') + tile('Weakest sector', esc(low['sector']), f'mean score {low["mean_score"]:.1f}') + '</div>')}
 
 
 def to_csv(head, rows):
@@ -286,7 +303,7 @@ def render_all():
     fill('quantum-signals.html', signals_regions(sig, b, buys, series))
     fill('indices/signal-breadth.html', breadth_regions(sig, b, audit, series))
     fill('indices/sector-confluence.html', sector_regions(sig, sec, sec_hist))
-    fill('index.html', home_regions(sig, b, sec, series))
+    fill('index.html', home_regions(sig, b, sec, series, buys))
     write_downloads(sig, audit, sec_hist, buys)
     print(f'  rendered {sig["market_date"]}: {b["buy_signals"]} of {b["scored_stocks"]} on 4 pages, 3 CSV files')
 

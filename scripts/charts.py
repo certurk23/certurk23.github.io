@@ -2,6 +2,8 @@
 
 The drawing is complete without JavaScript; assets/site.js only adds a read-out
 from the data-points attribute. Colours come from CSS classes so both themes work.
+Each figure is drawn twice, for wide and for narrow screens, and CSS shows one: a
+single drawing scaled down to a phone has labels nobody can read.
 """
 import html
 import json
@@ -30,6 +32,11 @@ def figure(title, sub, svg, legend=''):
             f'{leg}{svg}</figure>')
 
 
+def both(draw, narrow):
+    """draw() for wide screens, draw(**narrow) for phones."""
+    return draw().replace('<svg ', '<svg class="wid" ', 1) + draw(**narrow).replace('<svg ', '<svg class="nar" ', 1)
+
+
 def month_labels(dates, x):
     """One label at the first session of each month, skipping crowded ones."""
     out, seen, last = [], None, -1e9
@@ -43,26 +50,33 @@ def month_labels(dates, x):
     return out
 
 
-def time_line(dates, values, y0, y1, fmt, label, flags=(), refs=(), W=860, H=300):
-    """One series over sessions. `flags`: indexes drawn as open rings."""
-    L, R, T, B = 46, 14, 12, 30
+def time_line(dates, values, y0, y1, fmt, label, flags=(), refs=(), W=860, H=300, area=False, ends=False, n_ticks=5):
+    """One series over sessions. `flags`: indexes drawn as open rings. `ends`
+    writes the highest and lowest value on the line."""
+    L, R, T, B = 46, 14, 20 if ends else 12, 30
     n = len(values)
     x = lambda i: L + i * (W - L - R) / max(1, n - 1)
     y = lambda v: T + (y1 - v) / (y1 - y0) * (H - T - B)
     s = []
-    for v in ticks(y0, y1):
+    for v in ticks(y0, y1, n_ticks):
         s.append(f'<line class="grid" x1="{L}" x2="{W - R}" y1="{y(v):.1f}" y2="{y(v):.1f}"/>'
-                 f'<text x="{L - 7}" y="{y(v) + 4:.1f}" text-anchor="end">{fmt(v)}</text>')
+                 f'<text x="{L - 9}" y="{y(v) + 4:.1f}" text-anchor="end">{fmt(v)}</text>')
     for px, name in month_labels(dates, x):
         s.append(f'<text x="{px:.1f}" y="{H - 8}">{name}</text>')
     for v in refs:
         s.append(f'<line class="ref" x1="{L}" x2="{W - R}" y1="{y(v):.1f}" y2="{y(v):.1f}"/>')
     path = 'M' + 'L'.join(f'{x(i):.1f} {y(v):.1f}' for i, v in enumerate(values))
+    if area:
+        s.append(f'<path class="ar" d="{path}L{x(n - 1):.1f} {y(y0):.1f}L{x(0):.1f} {y(y0):.1f}Z"/>')
     s.append(f'<path class="l1" d="{path}"/>')
     for i in flags:
         s.append(f'<circle class="flag" r="4" cx="{x(i):.1f}" cy="{y(values[i]):.1f}"/>')
     if n - 1 not in flags:
         s.append(f'<circle class="dot" r="5" cx="{x(n - 1):.1f}" cy="{y(values[-1]):.1f}"/>')
+    if ends:
+        for i, dy in ((values.index(max(values)), -9), (values.index(min(values)), 17)):
+            if i != n - 1:
+                s.append(f'<text class="lb" x="{min(max(x(i), L + 20), W - R - 20):.1f}" y="{y(values[i]) + dy:.1f}" text-anchor="middle">{fmt(values[i])}</text>')
     s.append(f'<line class="cross" y1="{T}" y2="{H - B}"/>')
     fs = set(flags)
     pts = [[round(x(i), 1), round(y(v), 1), f'{dates[i]}: {fmt(v)}' + (' (recomputed)' if i in fs else '')]
@@ -95,6 +109,19 @@ def columns(labels, values, label, highlight=(), fmt=str, xl='', W=860, H=240):
     return f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="{esc(label)}">{"".join(s)}</svg>'
 
 
+def bars(labels, values, label, highlight=(), W=360, RH=17):
+    """The same counts as columns(), lying down: for narrow screens."""
+    L, R, top = 26, 30, max(values) or 1
+    s, H = [], RH * len(values) + 6
+    for i, v in enumerate(values):
+        cy, w = RH * i + RH / 2 + 2, v / top * (W - L - R)
+        s.append(f'<text x="{L - 8}" y="{cy + 4:.1f}" text-anchor="end">{esc(labels[i])}</text>')
+        if v:
+            s.append(f'<rect class="{"b1" if i in highlight else "b0"}" x="{L}" y="{cy - RH / 2 + 2:.1f}" width="{w:.1f}" height="{RH - 4}" rx="1.5"/>'
+                     f'<text x="{L + w + 7:.1f}" y="{cy + 4:.1f}">{v}</text>')
+    return f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="{esc(label)}">{"".join(s)}</svg>'
+
+
 def scatter(points, xl, yl, label, W=860, H=340):
     """points: (x, y, text). Zero lines are drawn when they fall inside."""
     L, R, T, B = 52, 14, 12, 44
@@ -110,28 +137,31 @@ def scatter(points, xl, yl, label, W=860, H=340):
                  f'<text x="{L - 7}" y="{y(v) + 4:.1f}" text-anchor="end">{v:+.0f}%</text>')
     for v in ticks(x0, x1, 6):
         s.append(f'<text x="{x(v):.1f}" y="{H - B + 17}" text-anchor="middle">{v:.0f}%</text>')
-    s += [f'<circle class="dot" r="5" cx="{x(a):.1f}" cy="{y(b):.1f}" fill-opacity=".75"><title>{esc(t)}</title></circle>'
+    s += [f'<circle class="dot" r="{5 if W > 500 else 4}" cx="{x(a):.1f}" cy="{y(b):.1f}" fill-opacity=".75"' + (f'><title>{esc(t)}</title></circle>' if W > 500 else '/>')
           for a, b, t in points]
     s.append(f'<text x="{(L + W - R) / 2}" y="{H - 6}" text-anchor="middle">{esc(xl)}</text>'
              f'<text x="{L}" y="{T - 1}">{esc(yl)}</text>')
     return f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="{esc(label)}">{"".join(s)}</svg>'
 
 
-def intervals(rows, lo, hi, xl, label, W=860):
-    """Horizontal estimates with intervals. rows: (name, low, point, high, css)."""
-    L, R, T, RH = 290, 20, 8, 34
-    H = T + RH * len(rows) + 40
+def intervals(rows, lo, hi, xl, label, W=860, L=250, RH=36):
+    """Horizontal estimates with intervals. rows: (name, low, point, high, css).
+    With L=0 each name stands above its line instead of beside it."""
+    over = not L
+    L, R, T = L or 8, 20 if not over else 8, 8
+    H = T + RH * len(rows) + 44
     x = lambda v: L + (v - lo) / (hi - lo) * (W - L - R)
     s = []
     for v in ticks(lo, hi, 6):
-        s.append(f'<line class="{"axis" if v == 0 else "grid"}" x1="{x(v):.1f}" x2="{x(v):.1f}" y1="{T}" y2="{H - 38}"/>'
-                 f'<text x="{x(v):.1f}" y="{H - 22}" text-anchor="middle">{v:+.1f}</text>'.replace('+0.0', '0'))
+        s.append(f'<line class="{"axis" if v == 0 else "grid"}" x1="{x(v):.1f}" x2="{x(v):.1f}" y1="{T}" y2="{H - 40}"/>'
+                 f'<text x="{x(v):.1f}" y="{H - 23}" text-anchor="middle">{v:+.1f}</text>'.replace('+0.0', '0'))
     for i, (name, a, p, b, c) in enumerate(rows):
-        cy = T + RH * i + RH / 2
-        s.append(f'<text x="{L - 14}" y="{cy + 4:.1f}" text-anchor="end" style="font-size:13px;fill:var(--q-text)">{esc(name)}</text>'
+        cy = T + RH * i + RH * (.72 if over else .5)
+        at = f'x="{L}" y="{cy - 12:.1f}"' if over else f'x="{L - 16}" y="{cy + 4:.1f}" text-anchor="end"'
+        s.append(f'<text class="nm" {at}>{esc(name)}</text>'
                  f'<line class="{c}" x1="{x(a):.1f}" x2="{x(b):.1f}" y1="{cy:.1f}" y2="{cy:.1f}"/>'
                  f'<circle class="b{c[1]}" r="5" cx="{x(p):.1f}" cy="{cy:.1f}"><title>{esc(name)}: {p:+.2f} [{a:+.2f}, {b:+.2f}]</title></circle>')
-    s.append(f'<text x="{(L + W - R) / 2}" y="{H - 4}" text-anchor="middle">{esc(xl)}</text>')
+    s.append(f'<text x="{(L + W - R) / 2}" y="{H - 5}" text-anchor="middle">{esc(xl)}</text>')
     return f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="{esc(label)}">{"".join(s)}</svg>'
 
 

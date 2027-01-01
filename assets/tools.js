@@ -15,7 +15,9 @@
   function pct(v, d) { return v === Infinity ? 'never' : num(v * 100, d == null ? 2 : d) + '%'; }
   function money(v) { return num(v, Math.abs(v) >= 1000 ? 0 : 2); }
 
-  /* ---- line chart, same marks as the server-rendered ones ---- */
+  /* ---- charts, same marks as the server-rendered ones. CW is the width of the
+     result column, so text is drawn at its real size on every screen. ---- */
+  var CW = 720;
   function ticks(lo, hi, n) {
     var span = hi - lo || 1, step = Math.pow(10, Math.floor(Math.log10(span / n))), e = span / n / step;
     step *= e >= 7.5 ? 10 : e >= 3.5 ? 5 : e >= 1.5 ? 2 : 1;
@@ -24,7 +26,7 @@
     return out;
   }
   function chart(o) {
-    var W = 720, H = 300, L = 54, R = 16, T = 12, B = 40, cls = ['l1', 'l2', 'l3'];
+    var W = CW, H = W < 480 ? 250 : 290, L = 54, R = 16, T = 12, B = 44, cls = ['l1', 'l2', 'l3'];
     var ys = [];
     o.series.forEach(function (s) { ys = ys.concat(s.y.filter(isFinite)); });
     (o.refs || []).forEach(function (r) { ys.push(r.y); });
@@ -39,7 +41,7 @@
       s += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/>' +
         '<text x="' + (L - 8) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end">' + esc(o.fy(v)) + '</text>';
     });
-    (o.xt || ticks(o.x[0], o.x[o.x.length - 1], 6)).forEach(function (v) {
+    (o.xt || ticks(o.x[0], o.x[o.x.length - 1], W < 480 ? 4 : 6)).forEach(function (v) {
       s += '<text x="' + X(v).toFixed(1) + '" y="' + (H - 20) + '" text-anchor="middle">' + esc(o.fx(v)) + '</text>';
     });
     s += '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 3) + '" text-anchor="middle">' + esc(o.xl) + '</text>';
@@ -53,6 +55,7 @@
         p += pen + X(o.x[i]).toFixed(1) + ' ' + Y(Math.max(y0, Math.min(y1, v))).toFixed(1);
         pen = 'L';
       });
+      if (o.area && k === 0) s += '<path class="ar" d="' + p + 'L' + X(o.x[o.x.length - 1]).toFixed(1) + ' ' + Y(o.area === true ? y0 : o.area(y0, y1)).toFixed(1) + 'L' + X(o.x[0]).toFixed(1) + ' ' + Y(o.area === true ? y0 : o.area(y0, y1)).toFixed(1) + 'Z"/>';
       s += '<path class="' + cls[k] + '" d="' + p + '"/>';
     });
     if (o.mark) s += '<circle class="dot" r="5" cx="' + X(o.mark[0]).toFixed(1) + '" cy="' + Y(o.mark[1]).toFixed(1) + '"/>';
@@ -65,8 +68,52 @@
     var leg = o.series.length > 1 || o.refs ? '<div class="q-legend">' + (o.series.length > 1 ? o.series.map(function (q, k) {
       return '<span><i class="s' + (k + 1) + '"></i>' + esc(q.name) + '</span>';
     }).join('') : '') + (o.refs || []).map(function (r) { return '<span><i class="dash"></i>' + esc(r.name) + '</span>'; }).join('') + '</div>' : '';
+    return figure(o, leg, W, H, s, ' data-points="' + esc(JSON.stringify(pts)) + '"');
+  }
+  function figure(o, leg, W, H, s, attrs) {
     return '<figure class="q-fig"><figcaption>' + esc(o.title) + '<span class="sub">' + esc(o.sub) + '</span></figcaption>' + leg +
-      '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.title + '. ' + o.sub) + '" data-points="' + esc(JSON.stringify(pts)) + '">' + s + '</svg></figure>';
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.title + '. ' + o.sub) + '"' + (attrs || '') + '>' + s + '</svg></figure>';
+  }
+
+  /* Plausible true values around an estimate. The shaded share of the area is the
+     probability the calculator reports: Phi((estimate - mark) / se). */
+  function density(o) {
+    var W = CW, H = W < 480 ? 220 : 240, L = 10, R = 10, T = 26, B = 42, lo = Math.min(o.at - 3.6 * o.se, o.mark - o.se), hi = Math.max(o.at + 3.6 * o.se, o.mark + o.se);
+    function X(v) { return L + (v - lo) / (hi - lo) * (W - L - R); }
+    function Y(d) { return H - B - d * (H - T - B); }
+    function f(v) { return Math.exp(-0.5 * Math.pow((v - o.at) / o.se, 2)); }
+    function path(a, b) { return range(a, b, 90).map(function (v, i) { return (i ? 'L' : 'M') + X(v).toFixed(1) + ' ' + Y(f(v)).toFixed(1); }).join(''); }
+    var end = function (v, other) { return X(v) > other ? 'start' : 'end'; }, s = '';
+    if (o.mark < hi) s += '<path class="b1" style="opacity:.3" d="' + path(Math.max(lo, o.mark), hi) + 'L' + X(hi).toFixed(1) + ' ' + (H - B) + 'L' + X(Math.max(lo, o.mark)).toFixed(1) + ' ' + (H - B) + 'Z"/>';
+    s += '<path class="l1" d="' + path(lo, hi) + '"/><line class="axis" x1="' + L + '" x2="' + (W - R) + '" y1="' + (H - B) + '" y2="' + (H - B) + '"/>';
+    ticks(lo, hi, W < 480 ? 4 : 6).forEach(function (v) { s += '<text x="' + X(v).toFixed(1) + '" y="' + (H - B + 17) + '" text-anchor="middle">' + num(v, hi - lo < 2 ? 1 : 1) + '</text>'; });
+    s += '<line class="ref" style="stroke:var(--tx);stroke-dasharray:none" x1="' + X(o.mark).toFixed(1) + '" x2="' + X(o.mark).toFixed(1) + '" y1="' + (T - 8) + '" y2="' + (H - B) + '"/>' +
+      '<text class="lb" x="' + (X(o.mark) + (X(o.mark) > W / 2 ? -7 : 7)).toFixed(1) + '" y="' + (T - 1) + '" text-anchor="' + (X(o.mark) > W / 2 ? 'end' : 'start') + '">' + esc(o.markName) + ' ' + num(o.mark, 2) + '</text>' +
+      '<text x="' + W / 2 + '" y="' + (H - 4) + '" text-anchor="middle">' + esc(o.xl) + '</text>';
+    return figure(o, '', W, H, s);
+  }
+
+  /* Horizontal bars. rows: [name, [[from, to, class], ...], label] */
+  function hbars(o) {
+    var W = CW, over = W < 480, L = over ? 0 : Math.min(190, 20 + 7.3 * Math.max.apply(null, o.rows.map(function (r) { return r[0].length; }))), R = 64, n = o.rows[0][1].length, RH = (over ? 24 : 12) + 16 * (o.stack ? 1 : n), H = RH * o.rows.length + 8;
+    var all = [0]; o.rows.forEach(function (r) { r[1].forEach(function (b) { all.push(b[0], b[1]); }); });
+    var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all); if (lo === hi) hi = lo + 1;
+    function X(v) { return L + (v - lo) / (hi - lo) * (W - L - R) + (lo < 0 ? 34 * (1 - (v - lo) / (hi - lo)) : 0); }
+    var s = '';
+    o.rows.forEach(function (r, i) {
+      var y = RH * i + (over ? 22 : 8);
+      s += '<text class="nm" x="' + (over ? 0 : L - 14) + '" y="' + (over ? y - 6 : y + (RH - 12) / 2 + 4) + '" text-anchor="' + (over ? 'start' : 'end') + '">' + esc(r[0]) + '</text>';
+      r[1].forEach(function (b, k) {
+        var a = X(Math.min(b[0], b[1])), w = Math.max(1, X(Math.max(b[0], b[1])) - a), yy = y + (o.stack ? 0 : k * 16);
+        s += '<rect class="' + b[2] + '" x="' + a.toFixed(1) + '" y="' + yy + '" width="' + w.toFixed(1) + '" height="12" rx="1.5"/>' +
+          '<text' + (k === n - 1 ? ' class="lb"' : '') + ' x="' + (b[1] < 0 && b[0] === 0 ? a - 6 : a + w + 7).toFixed(1) + '" y="' + (yy + 10.5) + '"' + (b[1] < 0 && b[0] === 0 ? ' text-anchor="end"' : '') + '>' + esc(b[3]) + '</text>';
+      });
+    });
+    s += '<line class="axis" x1="' + X(0).toFixed(1) + '" x2="' + X(0).toFixed(1) + '" y1="2" y2="' + H + '"/>';
+    return figure(o, o.legend || '', W, H, s);
+  }
+  function gauge(g) {
+    return '<div class="q-gauge' + (g[0] >= g[1] ? '' : ' low') + '" aria-hidden="true"><i style="width:' + (100 * Math.max(0, Math.min(1, g[0]))).toFixed(1) + '%"></i><u style="left:' + 100 * g[1] + '%"></u><s style="left:' + 100 * g[1] + '%">' + pct(g[1], 0) + '</s></div>';
   }
   function range(a, b, n, log) {
     var out = [];
@@ -105,7 +152,10 @@
           'denominator = sqrt(1 - g1*SR + (g2-1)/4*SR^2) = ' + r.denominator.toFixed(5),
           'z = (SR - SR0) * sqrt(n-1) / denominator      = ' + r.z.toFixed(4),
           'DSR = Phi(z)                                  = ' + r.dsr.toFixed(5)],
-        extra: chart({ title: 'The same record, judged after more and more trials', sub: 'Deflated Sharpe Ratio against the number of trials, all other inputs as entered.',
+        gauge: [r.dsr, 0.95],
+        extra: density({ title: 'Where the true Sharpe ratio could be', sub: 'The shaded part of the curve is the Deflated Sharpe Ratio: the chance of being above the Sharpe to beat.', at: v.sr, se: r.denominator / Math.sqrt(v.n - 1) * f,
+          mark: r.benchmark * f, markName: 'Sharpe to beat', xl: 'True Sharpe ratio' + (v.ppy > 1 ? ' (annualised)' : '') }) +
+          chart({ area: true, title: 'The same record, judged after more and more trials', sub: 'Deflated Sharpe Ratio against the number of trials, all other inputs as entered.',
           x: xs, log: true, xt: [1, 10, 100, 1000, 10000], fx: function (x) { return num(x, 0); }, fy: function (y, p) { return pct(y, p ? 1 : 0); }, xl: 'Number of trials (log scale)', xn: 'Trials', y0: 0, y1: 1,
           series: [{ name: 'DSR', y: xs.map(function (N) { return M.dsr(sr, v.n, v.skew, v.kurt, N, sdT).dsr; }) }], refs: [{ y: 0.95, name: '95% convention' }], mark: [Math.max(1, Math.min(10000, trials)), r.dsr] }),
         rows: [['dsr', r.dsr], ['benchmark_sharpe_annualised', r.benchmark * f], ['psr_vs_zero', r.psrZero], ['z', r.z], ['trials_used', trials], ['dispersion_used_annualised', sdT * f]]
@@ -134,7 +184,7 @@
           'interval                    = SR +/- ' + ci.z.toFixed(4) + ' * SE',
           'minimum track record        = 1 + V * (' + M.normInv(v.conf).toFixed(4) + ' / (SR - SR*))^2 = ' + (need === Infinity ? 'never' : need.toFixed(1))],
         extra: chart({ title: 'How the interval narrows with a longer record', sub: 'Interval for the annualised Sharpe if the same Sharpe, skewness and kurtosis persist.', x: xs, fx: function (x) { return num(x / v.ppy, x / v.ppy < 10 ? 1 : 0); },
-          xt: ticks(xs[0] / v.ppy, top / v.ppy, 6).map(function (y) { return y * v.ppy; }).filter(function (x) { return x >= xs[0]; }), fy: function (y) { return num(y, 1); }, xl: 'Length of record (years)', xn: 'Years',
+          xt: ticks(xs[0] / v.ppy, top / v.ppy, CW < 480 ? 4 : 6).map(function (y) { return y * v.ppy; }).filter(function (x) { return x >= xs[0]; }), fy: function (y) { return num(y, 1); }, xl: 'Length of record (years)', xn: 'Years',
           series: [{ name: 'Lower bound', y: xs.map(function (n) { return (sr - at(n)) * f; }) }, { name: 'Upper bound', y: xs.map(function (n) { return (sr + at(n)) * f; }) }], refs: [{ y: v.bench, name: 'Benchmark' }], mark: [v.n, ci.low * f] }),
         rows: [['interval_low', ci.low * f], ['interval_high', ci.high * f], ['standard_error', ci.se * f], ['min_track_record_obs', nObs], ['psr', p.psr], ['annualising_factor', f]]
       };
@@ -156,12 +206,16 @@
         steps: ['variance          = w\' * Cov * w = ' + (p.vol * p.vol).toFixed(6), 'volatility        = sqrt(variance) = ' + p.vol.toFixed(5),
           'weighted average  = sum |w| * vol = ' + p.standalone.toFixed(5), 'diversification   = ' + p.standalone.toFixed(5) + ' / ' + p.vol.toFixed(5) + ' = ' + p.diversificationRatio.toFixed(4),
           'risk share i      = w_i * (Cov * w)_i / variance', 'loss at ' + pct(v.conf, 0) + '       = ' + M.normInv(v.conf).toFixed(4) + ' * vol * sqrt(' + v.days + '/252) = ' + pct(L.var)],
-        extra: table(['Asset', 'Weight', 'Volatility', 'Risk share', 'Risk share / weight'], name.map(function (a, i) {
+        extra: hbars({ title: 'Share of the money and share of the risk', sub: 'A risk bar longer than its weight bar marks a holding that matters more than it looks.',
+          legend: '<div class="q-legend"><span><i class="sq c5"></i>Weight</span><span><i class="sq"></i>Risk share</span></div>',
+          rows: name.map(function (a, i) { return [a.length > 24 ? a.slice(0, 23) + '\u2026' : a, [[0, w[i], 'b5', pct(w[i], 0)], [0, p.share[i], 'b1', pct(p.share[i], 0)]]]; }) }) + table(['Asset', 'Weight', 'Volatility', 'Risk share', 'Risk share / weight'], name.map(function (a, i) {
           return [a, pct(w[i], 1), pct(s[i], 1), pct(p.share[i], 1), w[i] ? num(p.share[i] / w[i], 2) + 'x' : ''];
         }), 'Where the risk comes from. Shares add to 100%; a negative share means the position offsets the rest.') +
-          table(['Weighting', 'Volatility', 'Diversification ratio', 'Largest risk share'].concat(name), res.map(function (r, k) {
-            return [r[0], pct(r[1].vol, 2), num(r[1].diversificationRatio, 2), pct(Math.max.apply(null, r[1].share), 0)].concat(alt[k][1].map(function (x) { return pct(x, 1); }));
-          }), 'The same assets under three rules that need no return forecast.'),
+          table([''].concat(res.map(function (r) { return r[0]; })), [
+            ['Volatility'].concat(res.map(function (r) { return pct(r[1].vol, 2); })),
+            ['Diversification ratio'].concat(res.map(function (r) { return num(r[1].diversificationRatio, 2); })),
+            ['Largest risk share'].concat(res.map(function (r) { return pct(Math.max.apply(null, r[1].share), 0); }))
+          ].concat(name.map(function (a, k) { return [a + ', weight'].concat(alt.map(function (q) { return pct(q[1][k], 1); })); })), 'The same assets under three rules that need no return forecast.'),
         rows: [['volatility', p.vol], ['diversification_ratio', p.diversificationRatio], ['effective_positions', p.effectiveAssets], ['loss_at_confidence', L.var], ['expected_shortfall', L.es]].concat(name.map(function (a, i) { return ['risk_share_' + a, p.share[i]]; }))
       };
     },
@@ -181,7 +235,8 @@
           'units              = ' + r.budget.toFixed(2) + ' / ' + r.riskPerUnit.toFixed(4) + ' = ' + r.rawUnits.toFixed(4) + ', rounded down to ' + r.units,
           'reward to risk     = (|target - entry| - cost) / risk per unit = ' + r.rewardRisk.toFixed(4), 'break-even win     = 1 / (1 + reward to risk) = ' + r.breakEvenWinRate.toFixed(4),
           'Kelly fraction     = p - (1 - p) / reward to risk = ' + k.toFixed(4)],
-        extra: table(['Losing run', 'Account down', 'Gain to recover', 'Chance in ' + num(v.trades, 0) + ' trades'], rows, 'What a losing run does at this risk level, and how likely one is if trades are independent.'),
+        extra: hbars({ title: 'What the stop promises and what a gap costs', sub: 'Loss as a share of the account.', rows: [['Stopped at the stop', [[0, r.loss / v.equity, 'b1', pct(r.loss / v.equity, 1)]]],
+          ['Price gaps ' + pct(v.gap, 0) + ' past it', [[0, r.gapLoss / v.equity, 'b3', pct(r.gapLoss / v.equity, 1)]]]] }) + table(['Losing run', 'Account down', 'Gain to recover', 'Chance in ' + num(v.trades, 0) + ' trades'], rows, 'What a losing run does at this risk level, and how likely one is if trades are independent.'),
         rows: [['units', r.units], ['loss_at_stop', r.loss], ['loss_with_gap', r.gapLoss], ['notional', r.notional], ['reward_to_risk', r.rewardRisk], ['break_even_win_rate', r.breakEvenWinRate], ['kelly_fraction', k]]
       };
     },
@@ -197,7 +252,9 @@
           (cal !== null ? 'Annualised return is ' + num(cal, 2) + ' times the maximum drawdown (the Calmar ratio).' : '') : 'The series never drops below an earlier high, so there is no drawdown to measure.',
         steps: ['drawdown at t      = 1 - equity(t) / highest equity so far', 'maximum            = ' + r.maxDrawdown.toFixed(5) + ' at period ' + r.trough, 'gain to recover    = 1 / (1 - ' + r.maxDrawdown.toFixed(4) + ') - 1 = ' + M.recoveryGain(r.maxDrawdown).toFixed(4),
           'ulcer index        = sqrt(mean(drawdown^2)) = ' + r.ulcer.toFixed(5), 'total return       = ' + pct(r.totalReturn), 'per period         = ' + pct(g, 3) + ' compounded'],
-        extra: chart({ title: 'Distance below the previous high', sub: 'Zero means a new high. Period 0 is the starting value.', x: xs, fx: function (x) { return num(x, 0); }, fy: function (y, p) { return pct(y, p ? 1 : 0); }, xl: 'Period', xn: 'Period', y1: 0, y0: -Math.max(r.maxDrawdown * 1.08, 0.01),
+        extra: chart({ area: true, title: 'Value over time', sub: v.mode === 'returns' ? 'The returns compounded, starting at 100.' : 'The values as entered.', x: xs, fx: function (x) { return num(x, 0); }, fy: function (y, p) { return num(y, p ? 1 : 0); }, xl: 'Period', xn: 'Period',
+          series: [{ name: 'Value', y: v.mode === 'returns' ? eq.map(function (x) { return 100 * x; }) : eq }] }) +
+          chart({ area: function (a, b) { return b; }, title: 'Distance below the previous high', sub: 'Zero means a new high. Period 0 is the starting value.', x: xs, fx: function (x) { return num(x, 0); }, fy: function (y, p) { return pct(y, p ? 1 : 0); }, xl: 'Period', xn: 'Period', y1: 0, y0: -Math.max(r.maxDrawdown * 1.08, 0.01),
           series: [{ name: 'Drawdown', y: r.underwater.map(function (x) { return -x; }) }], mark: [r.trough, -r.maxDrawdown] }) +
           table(['Drawdown', 'Gain to recover', 'Periods at ' + pct(v.rate, 2)], rows, 'Recovery arithmetic at the growth rate you entered. "never" means the rate is zero or negative.'),
         rows: [['max_drawdown', r.maxDrawdown], ['gain_to_recover', M.recoveryGain(r.maxDrawdown)], ['longest_underwater_periods', r.longest], ['ulcer_index', r.ulcer], ['current_drawdown', r.current], ['total_return', r.totalReturn]]
@@ -217,7 +274,13 @@
           (cap === null ? '' : cap <= 0 ? 'Spread, fees and delay alone already exceed the gross return, whatever the order size.' : cap >= 1 ? 'On this model order size is not the binding limit.' : 'Because impact grows with order size, the edge is gone once orders reach ' + pct(cap, 1) + ' of daily volume.'),
         steps: ['half-spread        = ' + c.spread.toFixed(2) + ' bp', 'commission and fees = ' + c.commission.toFixed(2) + ' bp', 'impact             = ' + v.k + ' * ' + v.dvol + ' * sqrt(' + v.participation + ') = ' + c.impact.toFixed(2) + ' bp',
           'delay              = ' + v.dvol + ' * sqrt(' + v.delay + ' / 23400) = ' + c.delay.toFixed(2) + ' bp', 'total per side     = ' + c.total.toFixed(2) + ' bp', 'annual cost        = ' + v.turnover + ' * ' + c.total.toFixed(2) + ' / 10000 = ' + pct(r.drag, 3)],
-        extra: chart({ title: 'Net return as orders get larger', sub: 'Annual return after costs against order size, for three impact coefficients. The coefficient is the least certain input.', x: xs, log: true, xt: [0.0001, 0.001, 0.01, 0.1], fx: function (x) { return x < 0.01 ? num(x * 100, 2) + '%' : num(x * 100, 1) + '%'; },
+        extra: (function () {
+          var at = v.gross, part = function (bp) { return v.turnover * bp / 1e4; };
+          var rows = [['Gross return', [[0, v.gross, 'b5', pct(v.gross, 1)]]]].concat([['Spread', c.spread], ['Commission and fees', c.commission], ['Market impact', c.impact], ['Delay', c.delay]].map(function (q) {
+            var d = part(q[1]), b = [at - d, at, 'b3', '\u2212' + pct(d, 1)]; at -= d; return [q[0], [b]];
+          }), [['Net return', [[0, r.net, r.net >= 0 ? 'b1' : 'b3', pct(r.net, 1)]]]]);
+          return hbars({ stack: true, title: 'From gross to net', sub: 'What each cost takes out of a year.', rows: rows });
+        })() + chart({ title: 'Net return as orders get larger', sub: 'Annual return after costs against order size, for three impact coefficients. The coefficient is the least certain input.', x: xs, log: true, xt: [0.0001, 0.001, 0.01, 0.1], fx: function (x) { return x < 0.01 ? num(x * 100, 2) + '%' : num(x * 100, 1) + '%'; },
           fy: function (y, p) { return pct(y, p ? 1 : 0); }, xl: 'Order size as a share of average daily volume (log scale)', xn: 'Order size', y0: Math.min(0, Math.max(-Math.abs(v.gross) * 1.5, at(0.2, v.k * 1.5))),
           series: [{ name: 'As entered (k = ' + v.k + ')', y: xs.map(function (x) { return at(x); }) }, { name: 'k halved', y: xs.map(function (x) { return at(x, v.k / 2); }) }, { name: 'k up by half', y: xs.map(function (x) { return at(x, v.k * 1.5); }) }],
           refs: [{ y: 0, name: 'Break-even' }], mark: v.participation >= 0.0001 && v.participation <= 0.2 ? [v.participation, r.net] : null }),
@@ -256,7 +319,19 @@
   document.querySelectorAll('form[data-tool]').forEach(function (form) {
     var name = form.getAttribute('data-tool'), out = document.getElementById(form.getAttribute('data-out'));
     var fields = Array.prototype.slice.call(form.querySelectorAll('[name]')), formErr = out.querySelector('.q-err'), last = null, touched = false;
-    var link = location.hash.slice(1);
+    var link = location.hash.slice(1), tiles = out.querySelector('.q-tiles');
+    /* On narrow screens the answer follows the reader while the inputs are in view. */
+    var dock = document.createElement('button'), seen = { form: false, tiles: false };
+    dock.type = 'button'; dock.className = 'q-dock'; dock.setAttribute('aria-hidden', 'true'); dock.tabIndex = -1;
+    document.body.appendChild(dock);
+    dock.addEventListener('click', function () { out.scrollIntoView({ block: 'start' }); });
+    if (window.IntersectionObserver) {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { seen[e.target === form ? 'form' : 'tiles'] = e.isIntersecting; });
+        dock.classList.toggle('on', seen.form && !seen.tiles);
+      }, { rootMargin: '-70px 0px -60px 0px' });
+      io.observe(form); io.observe(tiles);
+    }
     if (link) new URLSearchParams(link).forEach(function (v, k) { var f = form.elements[k]; if (f) f.value = v; });
 
     function run() {
@@ -266,15 +341,18 @@
         try { v[el.name] = parse(el); el.removeAttribute('aria-invalid'); slot.textContent = ''; }
         catch (e) { if (!(e instanceof RangeError)) throw e; bad = true; el.setAttribute('aria-invalid', 'true'); slot.textContent = e.message; }
       });
+      CW = Math.max(290, Math.min(760, out.clientWidth - parseFloat(getComputedStyle(out).paddingLeft) * 2));
       if (!bad) {
         try { last = TOOLS[name](v); } catch (e) { if (!(e instanceof RangeError)) throw e; bad = true; formErr.textContent = e.message; }
       } else formErr.textContent = 'Fix the marked inputs to see a result.';
       out.setAttribute('data-state', bad ? 'invalid' : 'ok');
-      if (bad) { last = null; return; }
+      if (bad) { last = null; dock.innerHTML = '<span>Check the inputs</span>'; return; }
       formErr.textContent = '';
-      out.querySelector('.q-tiles').innerHTML = last.tiles.map(function (t) {
-        return '<div class="q-tile"><div class="k">' + esc(t[0]) + '</div><div class="v">' + esc(t[1]) + '</div><div class="s">' + esc(t[2] || '') + '</div></div>';
+      tiles.classList.toggle('two', last.tiles.length === 3);
+      tiles.innerHTML = last.tiles.map(function (t, i) {
+        return '<div class="q-tile"><div class="k">' + esc(t[0]) + '</div><div class="v">' + esc(t[1]) + '</div><div class="s">' + esc(t[2] || '') + '</div>' + (!i && last.gauge ? gauge(last.gauge) : '') + '</div>';
       }).join('');
+      dock.innerHTML = '<span>' + esc(last.tiles[0][0]) + '</span><b>' + esc(last.tiles[0][1]) + '</b>';
       out.querySelector('.q-read').textContent = last.read;
       out.querySelector('.q-steps').textContent = last.steps.join('\n');
       var x = out.querySelector('.q-extra');
@@ -304,6 +382,13 @@
       setTimeout(function () { b.textContent = old; }, 1800);
     });
     run();
+    form.classList.toggle('stick', form.offsetHeight < window.innerHeight - 90);      // only if all of it stays in view
+    var wide = out.clientWidth, timer;
+    window.addEventListener('resize', function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () { if (Math.abs(out.clientWidth - wide) > 24) { wide = out.clientWidth; run(); } }, 160);
+    });
   });
   window.QMTools = TOOLS;
+  window.QMChart = { density: density, gauge: gauge, width: function (w) { CW = Math.max(290, Math.min(760, w)); } };
 })();

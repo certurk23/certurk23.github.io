@@ -12,11 +12,17 @@ import html
 import os
 import re
 
+import brand
 import catalog as K
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CLIENT = 'ca-pub-7635577322319251'
 GA = 'G-QX7WEBS0LK'
+# preload+onload: a plain stylesheet link would block first paint on a
+# third-party round trip. base.css holds local stand-ins with the same widths,
+# so nothing moves when these arrive. <noscript> keeps them without scripting.
+FONTS = ('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500'
+         '&family=IBM+Plex+Sans:ital,wght@0,400..700;1,400&family=Source+Serif+4:opsz,wght@60,600&display=swap')
 
 # The AdSense script loads only on pages with substantial content of their own.
 # Never on error, search, contact, policy, identity or listing pages. After an
@@ -100,16 +106,15 @@ def header(slug):
         desk.append(f'<div class="q-dd{on}"><button type="button" aria-expanded="false" aria-controls="{mid}">{label}</button>'
                     f'<div class="q-menu" id="{mid}">' + ''.join(_a(a, b, here) for a, b in kids) + '</div></div>')
         mob.append(f'<p>{label}</p>' + ''.join(_a(a, b, here) for a, b in kids))
-    sun = ('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">'
-           '<circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></svg>')
-    glass = ('<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">'
-             '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>')
-    bars = ('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">'
-            '<path d="M3 6h18M3 12h18M3 18h18"/></svg>')
+    ico = lambda cls, d: f'<svg{cls} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">{d}</svg>'
+    sun = (ico(' class="su"', '<circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M1.5 12H4M20 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/>')
+           + ico(' class="mo"', '<path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.6 8.6 0 1 0 10.7 10.7z"/>'))
+    glass = ico('', '<circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.4-4.4"/>')
+    bars = ico('', '<path d="M3 6.5h18M3 12h18M3 17.5h18"/>')
     return (
         '<!-- CHROME:HEADER:START -->\n<a class="q-skip" href="#content">Skip to content</a>\n'
         '<header class="site-header q-head"><div class="q-in">'
-        '<a href="/" class="site-logo" aria-label="QuantMedia home"><img src="/logo.webp" alt="QuantMedia" width="57" height="38" fetchpriority="high"></a>'
+        f'<a href="/" class="site-logo" aria-label="QuantMedia home">{brand.lockup(40)}</a>'
         f'<nav class="q-nav" aria-label="Main">{"".join(desk)}</nav>'
         f'<div class="q-act"><a class="q-ico" href="/search.html" aria-label="Search the site">{glass}</a>'
         f'<button class="q-ico" id="qTheme" type="button" aria-label="Switch between dark and light">{sun}</button>'
@@ -131,7 +136,7 @@ def footer():
     ]
     body = ''.join(f'<div><h2>{t}</h2>' + ''.join(f'<a href="{h}">{l}</a>' for l, h in links) + '</div>' for t, links in cols)
     return (
-        '<!-- CHROME:FOOTER:START -->\n<footer class="q-foot"><div class="q-cols"><div><h2>QuantMedia</h2>'
+        '<!-- CHROME:FOOTER:START -->\n<footer class="q-foot"><div class="q-cols2"><div>' + brand.lockup(46) +
         '<p>Independent quantitative finance research by Cemil Ertürk. Methods are run against inputs with a known answer, '
         'and what goes wrong is published with what goes right.</p>'
         '<p>For education and research. Nothing here is investment advice.</p></div>'
@@ -144,14 +149,16 @@ def analytics(slug):
            if slug in ADS_PAGES else '')
     regions = ','.join(f"'{r}'" for r in CONSENT_REGIONS)
     return (
-        "<!-- CHROME:HEAD:START -->\n<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
+        "<!-- CHROME:HEAD:START -->\n<script>document.documentElement.classList.add('js');window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
         "gtag('consent','default',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted',analytics_storage:'granted'});"
         "gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',"
         f"region:[{regions}],wait_for_update:500}});"
         f"gtag('js',new Date());gtag('config','{GA}');</script>\n"
         f'<script async src="https://www.googletagmanager.com/gtag/js?id={GA}"></script>{ads}\n'
         '<link rel="alternate" type="application/atom+xml" title="QuantMedia research" href="/feed.xml">\n'
-        f'{css("assets/site.css")}\n<script defer src="{asset("assets/site.js")}"></script>\n<!-- CHROME:HEAD:END -->')
+        '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
+        f'<link rel="preload" as="style" href="{FONTS}" onload="this.onload=null;this.rel=\'stylesheet\'">\n<noscript><link rel="stylesheet" href="{FONTS}"></noscript>\n'
+        f'{css("assets/base.css", "assets/site.css")}\n<script defer src="{asset("assets/site.js")}"></script>\n<!-- CHROME:HEAD:END -->')
 
 
 OLD_HEAD = [
@@ -160,6 +167,10 @@ OLD_HEAD = [
     r'<script>window\.dataLayer=.*?</script>\n?',
     r'<script>if\(/Googlebot.*?</script>\n?',
     r'<script async src="https://pagead2\.googlesyndication\.com[^>]*></script>\n?',
+    # Styles and fonts each page used to carry for itself.
+    r'<style>.*?</style>\n?',
+    r'<link rel="(?:preload|preconnect)"[^>]*fonts\.(?:googleapis|gstatic)[^>]*>\n?',
+    r'<noscript><link rel="stylesheet" href="https://fonts[^>]*></noscript>\n?',
 ]
 # Menu and theme handlers that lived in each page and now live in site.js. Whole
 # script elements only: cutting lines out of a script can cut a function in half.
@@ -182,13 +193,45 @@ def apply(text, slug):
         text = re.sub(r'<footer\b.*?</footer>', lambda m: footer(), text, count=1, flags=re.S)
     if 'id="content"' not in text:
         text = re.sub(r'<main(?=[\s>])', '<main id="content"', text, count=1)
-    if '<!-- CHROME:RELATED:START -->' in text:
-        import page_content_site as PS
-        rel = f'<div class="qm-sec">{PS.related(url_of(slug))}</div>'
-        text = re.sub(r'<!-- CHROME:RELATED:START -->.*?<!-- CHROME:RELATED:END -->',
-                      lambda m: f'<!-- CHROME:RELATED:START -->{rel}<!-- CHROME:RELATED:END -->', text, flags=re.S)
+    import page_content_site as PS
+    def part(name, make):
+        nonlocal text
+        if f'<!-- CHROME:{name}:START -->' in text:
+            inner = make()
+            text = re.sub(rf'<!-- CHROME:{name}:START -->.*?<!-- CHROME:{name}:END -->',
+                          lambda m: f'<!-- CHROME:{name}:START -->{inner}<!-- CHROME:{name}:END -->', text, flags=re.S)
+    part('RELATED', lambda: f'<div class="qm-sec">{PS.related(url_of(slug))}</div>')
+    part('ART', lambda: PS.picture(K.BY_URL[url_of(slug)], lead=True))
+    part('KIND', lambda: PS.kind_link(K.BY_URL[url_of(slug)]))
+    if '<!-- CHROME:TOC:START -->' in text:
+        a, b = text.index('<main'), text.index('</main>')
+        body, heads = anchor(text[a:b])
+        text = text[:a] + body + text[b:]
+        part('TOC', lambda: toc(heads))
     text = re.sub(OLD_JS, '', text, flags=re.S)
     return text
+
+
+def anchor(body):
+    """Give every h2 an id. Returns the text and the (id, title) pairs."""
+    heads, seen = [], set()
+    def one(m):
+        attrs, inner = m.group(1), m.group(2)
+        title = ' '.join(html.unescape(re.sub(r'<[^>]+>', ' ', inner)).split())
+        have = re.search(r'\bid="([^"]+)"', attrs)
+        i = have.group(1) if have else 's-' + '-'.join(re.findall(r'[a-z0-9]+', title.lower())[:7])
+        while i in seen:
+            i += '-2'
+        seen.add(i)
+        heads.append((i, title))
+        return m.group(0) if have else f'<h2{attrs} id="{i}">{inner}</h2>'
+    return re.sub(r'<h2([^>]*)>(.*?)</h2>', one, body, flags=re.S), heads
+
+
+def toc(heads):
+    """Contents list. site.js opens it where there is room for a side column."""
+    return ('<details class="q-toc"><summary>On this page</summary><ol>'
+            + ''.join(f'<li><a href="#{i}">{html.escape(h)}</a></li>' for i, h in heads) + '</ol></details>')
 
 
 def sync():

@@ -73,7 +73,11 @@ scripts/site_chrome.py     navigation, footer, consent defaults, ad rules
 scripts/daily_update.py    the daily scan  scripts/render_data.py  puts it in the pages
 scripts/qm_config.py       engine parameters and the exchange calendar
 scripts/validate_site.py   the gate that runs before every commit
-assets/                    shared CSS and JavaScript
+scripts/charts.py          every chart, drawn from published data
+scripts/make_art.py        editorial illustrations, drawn from equations (needs numpy and Pillow)
+scripts/brand.py, icons.py the logo and the symbols as vector outlines
+assets/base.css, site.css  the design system: tokens, type, components
+assets/                    JavaScript, illustrations, search index
 data/                      published datasets
 quantmedia-research/       implementations, studies, tests
 ```

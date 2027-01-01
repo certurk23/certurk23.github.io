@@ -6,6 +6,7 @@ import json
 import os
 
 import catalog as K
+import icons
 import qm_config as C
 from tool_pages import table
 
@@ -36,23 +37,75 @@ def evidence(i):
     return ' &middot; code' if i['code'] else ''
 
 
+# One plate per piece, drawn by make_art.py. The text describes the picture; it is
+# an illustration, never a result.
+ART = {
+    '/learn/does-signal-breadth-predict-returns.html': ('breadth-predict', 'Many threads rise together, then break into scattered dots beyond a vertical line'),
+    '/learn/signal-breadth-twenty-days.html': ('breadth-twenty', 'Twenty bright vertical strokes beside sixty-five faint ones'),
+    '/learn/signal-anatomy-30-checks.html': ('signal-anatomy', 'Thirty strands gathering into nine cords'),
+    '/learn/dsr-trials-experiment.html': ('dsr-trials', 'A hundred arches of different heights, the tallest one bright'),
+    '/learn/psr-uncertainty-at-n-24.html': ('psr-uncertainty', 'Twenty-four points inside many uneven rings'),
+    '/learn/hrp-drift-anatomy.html': ('hrp-drift', 'One ellipse drawn again and again, turned slightly each time'),
+    '/learn/vpin-classifier-noise-floor.html': ('vpin-noise', 'Two sets of concentric rings interfering'),
+    '/learn/degenerate-inputs.html': ('degenerate', 'A regular grid twisting into a single hole'),
+    '/learn/how-to-verify-a-quant-implementation.html': ('verify', 'Parallel lines, out of step inside a circle'),
+    '/paper-vpin-order-flow-toxicity.html': ('vpin', 'Flow lines bending around four equal discs'),
+    '/paper-hierarchical-risk-parity.html': ('hrp', 'A circular tree of clusters with one bright branch'),
+    '/paper-probabilistic-sharpe-ratio.html': ('psr', 'A hill drawn in contour lines, bright beyond a threshold'),
+    '/paper-bid-ask-spread-dynamics.html': ('spread', 'Two fields of parallel lines with a gap between them that widens and narrows'),
+    '/paper-slippage-latency-modeling.html': ('slippage', 'Rings spreading from a source that keeps moving'),
+    '/reports/vpin-example.html': ('report-vpin', 'An engraved rosette, as on a certificate'),
+    '/reports/hrp-example.html': ('report-hrp', 'An engraved rosette, as on a certificate'),
+    '/reports/psr-worked-example.html': ('report-psr', 'An engraved rosette, as on a certificate'),
+}
+
+
+def picture(i, lead=False, sizes='(max-width:700px) 345px, (max-width:960px) 92vw, 560px'):
+    """The plate for a piece, or nothing. Fixed dimensions, so the page never jumps."""
+    if i['url'] not in ART:
+        return ''
+    name, alt = ART[i['url']]
+    img = (f'<img src="/assets/art/{name}-640.webp" srcset="/assets/art/{name}-320.webp 320w, /assets/art/{name}-640.webp 640w, /assets/art/{name}-1280.webp 1280w" sizes="{sizes}" '
+           f'width="1280" height="720" alt="{esc("Illustration: " + alt[0].lower() + alt[1:]) if lead else ""}" ' + ('fetchpriority="high"' if lead else 'loading="lazy"') + ' decoding="async">')
+    if lead:
+        return f'<div><div class="pic">{img}</div><p class="q-artnote">Illustration, drawn from equations. It shows no data.</p></div>'
+    return f'<span class="pic">{img}</span>'
+
+
+def kind_link(i):
+    return f'<a class="q-kind k-{i["kind"]}" href="/papers.html#{i["kind"]}">{icons.kind(i["kind"])}{K.KINDS[i["kind"]][0]}</a>'
+
+
+def meta(i):
+    return f'<div class="m">{dates(i)}{evidence(i)}</div>'
+
+
+def story(i, cls='', sizes='200px'):
+    return (f'<article class="story {cls}">{picture(i, sizes=sizes)}<span class="q-kind k-{i["kind"]}">{icons.kind(i["kind"])}{K.KINDS[i["kind"]][0]}</span>'
+            f'<h3><a href="{i["url"]}">{esc(i["title"])}</a></h3><p>{esc(i["summary"])}</p>{meta(i)}</article>')
+
+
 def listing(items):
     return '<ul class="q-list">' + ''.join(
-        f'<li><h3><a href="{i["url"]}">{esc(i["title"])}</a></h3><p>{esc(i["summary"])}</p>'
-        f'<div class="m">{dates(i)}{evidence(i)}</div></li>' for i in items) + '</ul>'
+        f'<li data-topics="{" ".join(i["topics"])}"' + (' class="pix">' if i['url'] in ART else '>') + picture(i, sizes='150px')
+        + f'<h3><a href="{i["url"]}">{esc(i["title"])}</a></h3><p>{esc(i["summary"])}</p>{meta(i)}</li>' for i in items) + '</ul>'
 
 
-def cards(items, meta=True):
-    return '<ul class="q-cards">' + ''.join(
-        f'<li class="q-card"><h3><a href="{i["url"]}">{esc(i["title"])}</a></h3><p>{esc(i["summary"])}</p>'
-        + (f'<div class="m">{dates(i)}{evidence(i)}</div>' if meta else '') + '</li>' for i in items) + '</ul>'
+def instruments(items):
+    """Calculators as a compact index, each with its own symbol."""
+    return '<ul class="q-inst">' + ''.join(
+        f'<li>{icons.tool(i["url"][7:-len("-calculator.html")])}<h3><a href="{i["url"]}">{esc(i["title"])}</a></h3><p>{esc(i["summary"])}</p></li>' for i in items) + '</ul>'
+
+
+AUTHOR = ('<div class="q-author"><div><b><a href="/author/cemil-erturk.html">Cemil Ertürk</a></b>'
+          '<p>Independent quantitative researcher and engineer. Writes the research and builds the data pipeline behind QuantMedia.</p></div></div>')
 
 
 def related(url, n=4):
     items = K.related(url, n)
     if not items:
         return ''
-    return ('<h2>Related</h2><ul class="qm-related">' + ''.join(
+    return ((AUTHOR if K.BY_URL[url]['kind'] in K.RESEARCH else '') + '<h2>Related</h2><ul class="qm-related">' + ''.join(
         f'<li><a href="{i["url"]}">{esc(i["title"])}</a><span>{esc(i["summary"])}</span></li>' for i in items) + '</ul>')
 
 
@@ -71,52 +124,72 @@ def audit_counts():
 def home():
     wrong, published = audit_counts()
     tests = sum(K.packages().values())
-    research = [K.BY_URL[u] for u in ('/learn/does-signal-breadth-predict-returns.html', '/learn/signal-anatomy-30-checks.html', '/learn/dsr-trials-experiment.html')]
-    kinds = ''.join(f'<li><a href="/papers.html#{k}">{K.KINDS[k][0]}</a><span>{K.count(k)} published. {K.KINDS[k][1]}</span></li>' for k in K.RESEARCH)
+    research = [K.BY_URL[u] for u in ('/learn/does-signal-breadth-predict-returns.html', '/learn/signal-anatomy-30-checks.html', '/learn/dsr-trials-experiment.html', '/learn/hrp-drift-anatomy.html')]
+    kinds = ''.join(f'<li class="k-{k}">{icons.kind(k)}<a href="/papers.html#{k}">{K.KINDS[k][0]}</a><span>{K.count(k)} published. {K.KINDS[k][1]}</span></li>' for k in K.RESEARCH)
     return f'''
+  <section class="q-hero"><div>
+  <p class="q-eyebrow">Independent quantitative finance research</p>
+  <h1><span>Understand the method.</span> <span>Run the numbers.</span></h1>
+  <p class="qm-lede">Quantitative finance you can check. We run published methods against inputs with a known answer, study our own daily market data, and share the code, the files and the mistakes.</p>
   <div class="q-btns"><a class="q-btn" href="/tools/">Open the calculators</a><a class="q-btn alt" href="/learn/does-signal-breadth-predict-returns.html">Read the latest study</a></div>
+  </div>
+{region('HOME_BREADTH')}
+  </section>
 
-  <h2>After the latest close</h2>
+  <section class="q-close"><h2>After the latest close</h2>
 {region('HOME_SESSION')}
   <p>Every trading day we score {E['universe_count']} liquid US stocks on {E['n_signals']} technical checks and publish what comes out: the <a href="/quantum-signals.html">full list</a>, the <a href="/indices/signal-breadth.html">share that qualify</a>,
-  and the <a href="/indices/sector-confluence.html">sector averages</a>, with <a href="/datasets.html">downloads</a>. It describes the market&rsquo;s recent past. We tested whether it says anything about the future, and the answer is below.</p>
+  and the <a href="/indices/sector-confluence.html">sector averages</a>, with <a href="/datasets.html">downloads</a>. It describes the market&rsquo;s recent past. We tested whether it says anything about the future, and the answer is below.</p></section>
 
-  <h2>Research from our own data and simulations</h2>
-{cards(research)}
+  <section class="q-sec"><div class="q-sh"><h2>Research from our own data and simulations</h2><a href="/papers.html">Research library</a></div>
+  <div class="q-lead">{story(research[0], 'big', '(max-width:700px) 345px, (max-width:960px) 92vw, 680px')}<div class="stack">{"".join(story(i) for i in research[1:])}</div></div></section>
 
-  <h2>{K.words(K.count('tool')).capitalize()} calculators that show their working</h2>
-  <p>Each one prints every intermediate step, explains what the answer does not cover, and is tested against values computed separately in Python.</p>
-{cards(K.of('tool'), meta=False)}
+  <section class="q-sec"><div class="q-sh"><h2>{K.words(K.count('tool')).capitalize()} calculators that show their working</h2><a href="/tools/">All calculators</a></div>
+  <p class="q-sub">Each one prints every intermediate step, explains what the answer does not cover, and is tested against values computed separately in Python.</p>
+{instruments(K.of('tool'))}</section>
 
-  <h2>We publish what goes wrong</h2>
-  <p>Most finance sites show you results. We also show you the mistakes, because that is how you can judge the rest.</p>
-  <ul>
+  <section class="q-band"><div class="q-sh"><h2>We publish what goes wrong</h2></div>
+  <p class="q-sub">Most finance sites show you results. We also show you the mistakes, because that is how you can judge the rest.</p>
+  <ul class="q-three">
     <li><strong>{wrong} of our own {published} daily readings had been scored on the wrong prices.</strong> We found it while running a study on them, fixed the cause and <a href="/indices/signal-breadth.html#audit">marked every one</a>.</li>
     <li><strong>Our September test was too easy to pass.</strong> At one horizon it would raise a false alarm 12% of the time instead of 5%. <a href="/learn/does-signal-breadth-predict-returns.html">The study says so</a> and registers a stricter one.</li>
     <li><strong>{K.words(K.defects()).capitalize()} defects in our VPIN, risk parity and Sharpe ratio work</strong> are written up in the <a href="/reports/">verification reports</a>, each with the test that now guards against it.</li>
-  </ul>
+  </ul></section>
 
-  <h2>The library</h2>
-  <p>{sum(K.count(k) for k in K.RESEARCH)} pieces so far. The code behind them is public, with {tests} automated tests across {K.words(len(K.packages()))} packages.</p>
-  <ul class="qm-related">{kinds}</ul>
+  <section class="q-sec"><div class="q-sh"><h2>The library</h2></div>
+  <p class="q-sub">{sum(K.count(k) for k in K.RESEARCH)} pieces so far. The code behind them is public, with {tests} automated tests across {K.words(len(K.packages()))} packages.</p>
+  <ul class="q-shelf">{kinds}</ul></section>
 
-  <h2 id="newsletter">Hear about new work</h2>
+  <section class="q-news"><h2 id="newsletter">Hear about new work</h2>
   <p>New research appears in the <a href="/feed.xml">feed</a>, which any feed reader can follow. To hear by email instead,
-  <a href="mailto:contact@quantmedia.io?subject=Research%20updates">write to contact@quantmedia.io</a> with the subject &ldquo;Research updates&rdquo;, and we will write when something new is published. There is no schedule and no daily mail.</p>
+  <a href="mailto:contact@quantmedia.io?subject=Research%20updates">write to contact@quantmedia.io</a> with the subject &ldquo;Research updates&rdquo;, and we will write when something new is published. There is no schedule and no daily mail.</p></section>
 '''
 
 
 # ---- library, tools, search --------------------------------------------------
+TOPICS = [('sharpe', 'Sharpe ratios'), ('overfitting', 'Overfitting'), ('portfolio', 'Portfolios'), ('breadth', 'Market breadth'), ('signals', 'Signals'),
+          ('microstructure', 'Microstructure'), ('execution', 'Trading costs'), ('statistics', 'Statistics'), ('verification', 'Verification')]
+
+
 def library():
     parts = []
     for k in K.RESEARCH:
         items = newest(K.of(k))
-        parts.append(f'<h2 id="{k}">{K.KINDS[k][0]} <span class="q-tag">{len(items)}</span></h2><p>{K.KINDS[k][1]}</p>{listing(items)}')
+        parts.append(f'<section data-kind="{k}"><div class="q-libh k-{k}">{icons.kind(k)}<h2 id="{k}">{K.KINDS[k][0]} <span class="q-tag">{len(items)}</span></h2><p>{K.KINDS[k][1]}</p></div><div class="q-two">{listing(items)}</div></section>')
     n = sum(K.count(k) for k in K.RESEARCH)
+    lead = K.BY_URL['/learn/does-signal-breadth-predict-returns.html']
+    kinds = ''.join(f'<a class="q-chip k-{k}" href="#{k}">{icons.kind(k)}<i>{K.count(k)}</i> {K.KINDS[k][0]}</a>' for k in K.RESEARCH)
+    used = {x for i in K.of(*K.RESEARCH) for x in i['topics']}
+    topics = ''.join(f'<button class="q-chip" type="button" aria-pressed="false" data-topic="{s}">{name}</button>' for s, name in TOPICS if s in used)
     return f'''
   <p class="qm-lede">{n} pieces in {K.words(len(K.RESEARCH))} groups. Studies and experiments contain results computed here, with code. Notes and explainers cover published methods and cite the original papers.
   Everything is free to read, nothing is peer reviewed, and each page says what it does not show.</p>
-  <p>Looking for something to use? See the <a href="/tools/">{K.words(K.count('tool'))} calculators</a> and the <a href="/datasets.html">datasets</a>. To run the code, start with <a href="/reproducibility.html">reproducibility</a>.</p>
+  <p class="q-sub" style="margin:12px 0 30px">Looking for something to use? See the <a href="/tools/">{K.words(K.count('tool'))} calculators</a> and the <a href="/datasets.html">datasets</a>. To run the code, start with <a href="/reproducibility.html">reproducibility</a>.</p>
+  <div class="q-find" id="libFind">
+    <nav aria-label="Kinds of research"><p class="lab">Jump to a kind</p><div class="q-chips">{kinds}</div></nav>
+    <div data-topics-bar><p class="lab" id="topicLab">Show one topic</p><div class="q-chips" role="group" aria-labelledby="topicLab"><button class="q-chip" type="button" aria-pressed="true" data-topic="">All topics</button>{topics}</div></div>
+    <p class="q-status" role="status" hidden></p>
+  </div>
 {"".join(parts)}
 '''
 
@@ -127,10 +200,11 @@ def tools_hub():
          ['probabilistic-sharpe-ratio', 'deflated-sharpe-ratio', 'sharpe-ratio-confidence']),
         ('How much can I lose?', 'Risk in a portfolio, in a single position, and over time.', ['portfolio-risk', 'position-size', 'drawdown-recovery']),
         ('Does it survive trading?', 'What is left of a backtest after the market charges for it.', ['transaction-cost'])]
-    body = ''.join(f'<h2>{t}</h2><p>{d}</p>' + cards([K.BY_URL[f'/tools/{s}-calculator.html'] for s in slugs], meta=False) for t, d, slugs in groups)
+    body = ''.join(f'<section class="q-sec"><div class="q-sh"><h2>{t}</h2></div><p class="q-sub">{d}</p>' + instruments([K.BY_URL[f'/tools/{s}-calculator.html'] for s in slugs]) + '</section>' for t, d, slugs in groups)
     return f'''
   <p class="qm-lede">{K.words(K.count('tool')).capitalize()} free calculators for checking a strategy before you trust it. They run in your browser, need no account and send your numbers nowhere.</p>
 {body}
+<!-- cols -->
   <h2>How they are checked</h2>
   <ul>
     <li><strong>Against a second implementation.</strong> Expected values are computed in Python, using different methods where possible: a direct search instead of a formula for the minimum track record, every possible sequence counted for losing runs, full matrix algebra for portfolio risk.</li>
@@ -162,7 +236,7 @@ SEARCH = '''
       hits.sort(function(a,b){return b[0]-a[0];});
       out.textContent='';
       (q?hits.map(function(h){return h[1];}):[]).forEach(function(i){
-        var li=document.createElement('li'),h=document.createElement('h3'),a=el('a',i.t);a.href=i.u;h.appendChild(a);li.appendChild(h);li.appendChild(el('p',i.s));var m=el('div',i.c);m.className='m';li.appendChild(m);out.appendChild(li);
+        var li=document.createElement('li'),h=document.createElement('h2'),a=el('a',i.t);a.href=i.u;h.appendChild(a);li.appendChild(h);li.appendChild(el('p',i.s));var m=el('div',i.c);m.className='m';li.appendChild(m);out.appendChild(li);
       });
       note.textContent=!q?items.length+' pages indexed.':hits.length?hits.length+(hits.length===1?' result':' results'):'Nothing matches \\u201c'+box.value.trim()+'\\u201d. Try one word, such as Sharpe, breadth or slippage.';
       try{history.replaceState(null,'',q?'?q='+encodeURIComponent(box.value.trim()):location.pathname);}catch(e){}
@@ -193,21 +267,28 @@ def signals():
     th = ''.join('<th' + (' class="n"' if c else '') + f'><button class="q-sort" type="button">{h}</button></th>' for h, c in head)
     return f'''
   <p class="qm-lede">After each US close we score <strong>{U} liquid US-listed stocks</strong> on <strong>{NS} technical checks</strong>. A stock that passes <strong>{T} or more</strong> is listed as BUY. Anything below the threshold is WATCH. The label describes recent price behaviour. It is not a recommendation, and it has no verified trading record.</p>
+  <nav class="q-jump" aria-label="Sections"><a href="#signals">The BUY list</a><a href="#changes">What changed</a><a href="#spread">Score spread</a><a href="#excluded">Not scored</a><a href="#decision-logic">How the scan decides</a><a href="#limits">What a BUY does not tell you</a></nav>
 {region('SIGNALS_SUMMARY')}
   <h2 id="signals">The BUY list</h2>
-  <div class="q-toolbar" data-filters="signalTable" hidden>
+  <div class="q-toolbar" data-filters="signalTable">
     <label>Symbol or sector<input type="search" data-filter="name" autocomplete="off"></label>
     <label>Sector<select data-filter="sector"><option value="">All</option>{region('SECTOR_OPTIONS')}</select></label>
     <label>At least<select data-filter="score" data-min><option value="">{T} checks</option><option value="{T + 1}">{T + 1}</option><option value="{T + 2}">{T + 2}</option><option value="{T + 3}">{T + 3}</option></select></label>
     <label class="c"><input type="checkbox" data-filter="new"> New since the last scan</label>
+    <p class="q-status" data-count role="status"></p>
   </div>
-  <div class="q-scroll q-tall" tabindex="0" role="region" aria-label="BUY list"><table class="q-table" id="signalTable" data-sortable>
+  <div class="q-views" role="group" aria-label="Columns to show"><button type="button" aria-pressed="true">Price</button><button type="button" aria-pressed="false">Momentum</button><button type="button" aria-pressed="false">Range</button><button type="button" aria-pressed="false">Sector</button></div>
+  <div class="q-scroll q-page" tabindex="0" role="region" aria-label="BUY list"><table class="q-table q-sig cap" id="signalTable" data-view="0" data-sortable>
     <caption>End-of-day figures for the session above. Column meanings are explained below the table.</caption>
     <thead><tr>{th}</tr></thead><tbody id="signalBody">{region('SIGNALS_ROWS')}</tbody></table></div>
-  <p class="q-status" data-count role="status"></p>
   <div class="q-btns"><a class="q-btn alt" href="/data/latest_scan.csv" download>All scores for this session (CSV)</a><a class="q-btn alt" href="/data/quantum_signals.json" download>Full scan (JSON)</a></div>
 
-  <h3>What the columns mean</h3>
+  <h2 id="changes">What changed since the last scan</h2>
+{region('SIGNAL_CHANGES')}
+  <h2 id="spread">How the scores were spread</h2>
+{region('SCORE_CHART')}
+<!-- cols -->
+  <h2 id="columns">What the columns mean</h2>
   <ul>
     <li><strong>Checks</strong>: how many of the {NS} the stock passes. More means broader agreement, not a better expected return.</li>
     <li><strong>Scans on list</strong>: published scans in a row on which it was a BUY, counting this one.</li>
@@ -215,10 +296,6 @@ def signals():
     <li><strong>20-day up-rate</strong>: the share of 20-session windows in the past year in which this stock rose. It describes the stock, not this scan&rsquo;s success.</li>
   </ul>
 
-  <h2 id="changes">What changed since the last scan</h2>
-{region('SIGNAL_CHANGES')}
-  <h2>How the scores were spread</h2>
-{region('SCORE_CHART')}
   <h2 id="excluded">Stocks that were not scored</h2>
 {region('EXCLUDED')}
 
@@ -256,6 +333,7 @@ def breadth():
 {region('BREADTH_HISTORY')}
   <div class="q-btns"><a class="q-btn alt" href="/data/breadth_history.csv" download>Full history with audit (CSV)</a><a class="q-btn alt" href="/data/breadth_history.json" download>As published (JSON)</a></div>
 
+<!-- cols -->
   <h2 id="audit">Which readings were wrong</h2>
   <p>In January 2027 we checked every published reading against the prices it should have used. Some had been scored on the wrong session. They are kept as published and marked here, with the value recomputed later from the right prices.</p>
 {region('BREADTH_AUDIT')}
@@ -289,6 +367,7 @@ def sector():
 {region('SECTORS')}
   <div class="q-btns"><a class="q-btn alt" href="/data/sector_confluence_history.csv" download>Full sector history (CSV)</a><a class="q-btn alt" href="/data/sector_confluence.json" download>Latest reading (JSON)</a></div>
 
+<!-- cols -->
   <h2>How to read it</h2>
   <ul>
     <li><strong>Mean score</strong>, or mean confluence score, is the average number of checks passed by the stocks in the group.</li>

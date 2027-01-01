@@ -17,11 +17,12 @@ def field(name, label, value, hint='', kind='num', lo=None, hi=None, optional=Fa
     i = 'f-' + name
     attrs = f' data-kind="{kind}"' + (f' data-lo="{lo}"' if lo is not None else '') + (f' data-hi="{hi}"' if hi is not None else '') + (' data-optional' if optional else '')
     common = f'id="{i}" name="{name}"{attrs} aria-describedby="{i}-h {i}-err" autocomplete="off"'
-    if kind in ('list', 'matrix', 'assets'):
+    wide = ' style="grid-column:1/-1"' if kind in ('list', 'matrix', 'assets') else ''
+    if wide:
         ctl = f'<textarea {common} spellcheck="false">{esc(value)}</textarea>'
     else:
         ctl = f'<input type="text" inputmode="decimal" value="{esc(value)}" {common}>'
-    return (f'<div class="q-f"><label for="{i}">{label}</label>{ctl}'
+    return (f'<div class="q-f"{wide}><label for="{i}">{label}</label>{ctl}'
             f'<small id="{i}-h">{hint}</small><div class="q-err" id="{i}-err" role="alert"></div></div>')
 
 
@@ -32,17 +33,20 @@ def select(name, label, options, value, hint='', kind='num'):
             f'<small id="{i}-h">{hint}</small><div class="q-err" id="{i}-err" role="alert"></div></div>')
 
 
-def tool(name, fields, wide=''):
+def tool(name, *groups):
+    """groups: (title, fields...). Inputs on the left, results on the right; the
+    first result tile is the answer and is set largest."""
+    sets = ''.join(f'<fieldset><legend>{g[0]}</legend><div class="q-fields">{"".join(g[1:])}</div></fieldset>' for g in groups)
     return f'''
   <div class="q-tool">
-    <form data-tool="{name}" data-out="out-{name}" novalidate>
-      <div class="q-fields">{"".join(fields)}</div>{wide}
+    <form class="q-in2" data-tool="{name}" data-out="out-{name}" novalidate>
+      {sets}
       <div class="q-btns"><button class="q-btn alt" type="reset">Reset to the example</button></div>
     </form>
     <div class="q-out" id="out-{name}" aria-live="polite">
       <div class="q-err"></div>
       <div class="q-res">
-        <div class="q-tiles"></div><p class="q-read"></p><div class="q-extra"></div>
+        <div class="q-tiles res"></div><p class="q-read"></p><div class="q-extra"></div>
         <details open><summary>Calculation, step by step</summary><pre class="q-steps" tabindex="0"></pre></details>
         <div class="q-btns"><button class="q-btn alt" type="button" data-act="csv">Download inputs and results (CSV)</button>
         <button class="q-btn alt" type="button" data-act="link">Copy a link to these inputs</button></div>
@@ -90,15 +94,19 @@ def _dsr():
   <p class="qm-lede">If you test fifty versions of a strategy and keep the best, its Sharpe ratio is high partly because you
   picked it. The Deflated Sharpe Ratio asks whether the winner is better than the best result you would expect from fifty
   strategies with no skill at all.</p>
-''' + tool('dsr', [
-        field('sr', 'Best strategy\'s Sharpe ratio', sr, 'Annualised, unless you choose “per observation” below.'),
-        select('ppy', 'Return frequency', FREQ, '252', 'Used to convert the annual Sharpe to one per observation.'),
-        field('n', 'Number of returns', n, 'Return observations, not trades. Five years of daily returns is about 1,260.', 'int', 3),
-        field('skew', 'Skewness', sk, 'Zero for a symmetric distribution. Negative means the bad days are the extreme ones.'),
-        field('kurt', 'Kurtosis', ku, 'Ordinary kurtosis: a normal distribution is 3, not 0.', lo=1),
-        field('trials', 'Versions you tried', tr, 'Every variant you looked at, including the abandoned ones.', 'int', 1),
-        field('sd', 'Spread of Sharpe across the versions', sd, 'Standard deviation of their Sharpe ratios, on the same scale as the first field.', lo=0),
-    ], '<div style="margin-top:16px">' + field('list', 'Or paste the Sharpe ratio of every version', '', 'Separated by spaces, commas or lines. This replaces the two fields above, and is the better input if you kept the results.', 'list', optional=True) + '</div>') + f'''
+''' + tool('dsr',
+        ('The winning strategy',
+            field('sr', 'Best strategy\'s Sharpe ratio', sr, 'Annualised, unless you choose “per observation” below.'),
+            select('ppy', 'Return frequency', FREQ, '252', 'Used to convert the annual Sharpe to one per observation.'),
+            field('n', 'Number of returns', n, 'Return observations, not trades. Five years of daily returns is about 1,260.', 'int', 3),
+            field('skew', 'Skewness', sk, 'Zero for a symmetric distribution. Negative means the bad days are the extreme ones.'),
+            field('kurt', 'Kurtosis', ku, 'Ordinary kurtosis: a normal distribution is 3, not 0.', lo=1)),
+        ('The search behind it',
+            field('trials', 'Versions you tried', tr, 'Every variant you looked at, including the abandoned ones.', 'int', 1),
+            field('sd', 'Spread of Sharpe across the versions', sd, 'Standard deviation of their Sharpe ratios, on the same scale as the first field.', lo=0),
+            field('list', 'Or paste the Sharpe ratio of every version', '', 'Separated by spaces, commas or lines. This replaces the two fields above, and is the better input if you kept the results.', 'list', optional=True))
+    ) + f'''
+<!-- cols -->
   <h2>How to read the result</h2>
   <ul>
     <li><strong>The Sharpe to beat</strong> is what the luckiest of your trials would show with no skill. If your Sharpe is near it, the search explains the result.</li>
@@ -154,16 +162,20 @@ def _sharpe():
     return f'''
   <p class="qm-lede">A Sharpe ratio is an estimate. This calculator shows the range of true values your record is compatible with, and how
   long a record you would need before “better than the benchmark” is a safe thing to say.</p>
-''' + tool('sharpe', [
-        field('sr', 'Observed Sharpe ratio', sr, 'Annualised, unless you choose “per observation”.'),
-        field('bench', 'Benchmark Sharpe ratio', 0, 'The value you want to be sure of beating. Same scale as above.'),
-        select('ppy', 'Return frequency', FREQ, '12', 'How often returns are measured, not how often you trade.'),
-        field('n', 'Number of returns', n, 'Five years of monthly returns is 60.', 'int', 3),
-        field('skew', 'Skewness', sk, 'Zero if symmetric.'),
-        field('kurt', 'Kurtosis', ku, 'A normal distribution is 3, not 0.', lo=1),
-        field('conf', 'Confidence (%)', 95, 'Two-sided for the interval, one-sided for the track record.', 'pct', 50.1, 99.99),
-        field('rho', 'Autocorrelation of returns', 0, 'Correlation of each return with the one before. Smoothed or illiquid holdings are often 0.2 to 0.5.', lo=-0.95, hi=0.95),
-    ]) + f'''
+''' + tool('sharpe',
+        ('The record',
+            field('sr', 'Observed Sharpe ratio', sr, 'Annualised, unless you choose “per observation”.'),
+            select('ppy', 'Return frequency', FREQ, '12', 'How often returns are measured, not how often you trade.'),
+            field('n', 'Number of returns', n, 'Five years of monthly returns is 60.', 'int', 3),
+            field('rho', 'Autocorrelation of returns', 0, 'Correlation of each return with the one before. Smoothed or illiquid holdings are often 0.2 to 0.5.', lo=-0.95, hi=0.95)),
+        ('Shape of the returns',
+            field('skew', 'Skewness', sk, 'Zero if symmetric.'),
+            field('kurt', 'Kurtosis', ku, 'A normal distribution is 3, not 0.', lo=1)),
+        ('The claim to test',
+            field('bench', 'Benchmark Sharpe ratio', 0, 'The value you want to be sure of beating. Same scale as above.'),
+            field('conf', 'Confidence (%)', 95, 'Two-sided for the interval, one-sided for the track record.', 'pct', 50.1, 99.99))
+    ) + f'''
+<!-- cols -->
   <h2>How to read the result</h2>
   <ul>
     <li><strong>The interval</strong> is the honest version of a single Sharpe number. If it contains the benchmark, the record does not separate the two.</li>
@@ -225,15 +237,17 @@ def _portfolio():
     return f'''
   <p class="qm-lede">Weights tell you where the money is. This calculator tells you where the risk is, how much the holdings offset each
   other, and how the same assets look under three weighting rules that need no forecast.</p>
-''' + tool('portfolio', [
-        field('value', 'Portfolio value', 100000, 'Any currency. Used only for the loss estimate.', lo=0),
-        field('days', 'Loss horizon (trading days)', 21, '21 is about a month.', 'int', 1, 252),
-        field('conf', 'Loss confidence (%)', 95, 'A loss larger than this is expected in the remaining share of periods.', 'pct', 50.1, 99.99),
-    ], '<div class="q-fields" style="margin-top:16px">'
-       + field('assets', 'Assets: name, weight %, annual volatility %', '\n'.join(f'{a}, {b}, {c}' for a, b, c in ASSETS), 'One per line. Negative weights are short positions. You can paste three columns from a spreadsheet.', 'assets')
-       + field('corr', 'Correlation matrix', '\n'.join('  '.join(f'{x:g}' for x in r) for r in CORR), 'Same order as the assets. Rows of numbers separated by spaces, tabs or commas.', 'matrix') + '</div>') + f'''
+''' + tool('portfolio',
+        ('Holdings',
+            field('assets', 'Assets: name, weight %, annual volatility %', '\n'.join(f'{a}, {b}, {c}' for a, b, c in ASSETS), 'One per line. Negative weights are short positions. You can paste three columns from a spreadsheet.', 'assets'),
+            field('corr', 'Correlation matrix', '\n'.join('  '.join(f'{x:g}' for x in r) for r in CORR), 'Same order as the assets. Rows of numbers separated by spaces, tabs or commas.', 'matrix')),
+        ('Loss estimate',
+            field('value', 'Portfolio value', 100000, 'Any currency. Used only for the loss estimate.', lo=0),
+            field('days', 'Loss horizon (trading days)', 21, '21 is about a month.', 'int', 1, 252),
+            field('conf', 'Loss confidence (%)', 95, 'A loss larger than this is expected in the remaining share of periods.', 'pct', 50.1, 99.99))
+    ) + f'''
   <p class="q-note">The example numbers are illustrative round figures, not estimates for any real fund. Replace them with your own.</p>
-
+<!-- cols -->
   <h2>How to read the result</h2>
   <ul>
     <li><strong>Risk share</strong> splits total volatility among the holdings and adds to 100%. A holding whose risk share is twice its weight is twice as important as it looks.</li>
@@ -286,18 +300,22 @@ def _position():
     return f'''
   <p class="qm-lede">Decide what you can afford to lose first, and the number of shares follows. This calculator also shows two things a stop
   hides: what a price gap does, and how likely a long losing run is.</p>
-''' + tool('position', [
-        field('equity', 'Account value', eq, 'Any currency.', lo=0),
-        field('risk', 'Risk on this trade (%)', 1, 'Share of the account lost if the stop is hit.', 'pct', 0.001, 99),
-        field('entry', 'Entry price', e, '', lo=0),
-        field('stop', 'Stop price', s, 'Below the entry for a long position, above it for a short one.', lo=0),
-        field('target', 'Target price', t, 'Used for reward to risk.', lo=0),
-        field('cost', 'Round-trip cost per unit', c, 'Commission, spread and slippage, in price units.', lo=0),
-        field('lot', 'Smallest tradable unit', 1, '1 for whole shares, 0.001 for fractional.', lo=0),
-        field('gap', 'Gap beyond the stop (%)', 5, 'A price that opens past your stop fills there, not at the stop.', 'pct', 0, 99),
-        field('win', 'Expected win rate (%)', 45, 'Your estimate. The least certain number here.', 'pct', 0, 100),
-        field('trades', 'Number of trades to consider', n, 'For the losing-run table.', 'int', 1, 5000),
-    ]) + f'''
+''' + tool('position',
+        ('Account',
+            field('equity', 'Account value', eq, 'Any currency.', lo=0),
+            field('risk', 'Risk on this trade (%)', 1, 'Share of the account lost if the stop is hit.', 'pct', 0.001, 99)),
+        ('Trade',
+            field('entry', 'Entry price', e, '', lo=0),
+            field('stop', 'Stop price', s, 'Below the entry for a long position, above it for a short one.', lo=0),
+            field('target', 'Target price', t, 'Used for reward to risk.', lo=0),
+            field('cost', 'Round-trip cost per unit', c, 'Commission, spread and slippage, in price units.', lo=0),
+            field('lot', 'Smallest tradable unit', 1, '1 for whole shares, 0.001 for fractional.', lo=0)),
+        ('Assumptions',
+            field('gap', 'Gap beyond the stop (%)', 5, 'A price that opens past your stop fills there, not at the stop.', 'pct', 0, 99),
+            field('win', 'Expected win rate (%)', 45, 'Your estimate. The least certain number here.', 'pct', 0, 100),
+            field('trades', 'Number of trades to consider', n, 'For the losing-run table.', 'int', 1, 5000))
+    ) + f'''
+<!-- cols -->
   <h2>How to read the result</h2>
   <ul>
     <li><strong>Break-even win rate</strong> is how often you must be right to come out level after costs. Compare it with a win rate you have measured, not one you hope for.</li>
@@ -361,13 +379,16 @@ def _drawdown():
     return f'''
   <p class="qm-lede">Paste a series of returns or account values. You get every fall below a previous high, how long it lasted, and the gain it
   takes to get back, which is always larger than the fall.</p>
-''' + tool('drawdown', [
-        select('mode', 'The numbers are', [('returns', 'Returns, in %'), ('values', 'Account or index values')], 'returns', 'Returns are compounded. Values are used as they are.', 'text'),
-        select('ppy', 'Observations are', [('12', 'Monthly'), ('252', 'Daily'), ('52', 'Weekly'), ('4', 'Quarterly'), ('1', 'Yearly')], '12', 'For the annualised return in the Calmar ratio.'),
-        field('rate', 'Growth per period while recovering (%)', 1, 'Used to estimate how long recovery takes.', 'pct', -99, 1000),
-    ], '<div style="margin-top:16px">' + field('series', 'Returns or values, oldest first', ' '.join(str(r) for r in RETURNS), 'Separated by spaces, commas or lines. A column pasted from a spreadsheet works.', 'list') + '</div>') + f'''
+''' + tool('drawdown',
+        ('Series',
+            select('mode', 'The numbers are', [('returns', 'Returns, in %'), ('values', 'Account or index values')], 'returns', 'Returns are compounded. Values are used as they are.', 'text'),
+            select('ppy', 'Observations are', [('12', 'Monthly'), ('252', 'Daily'), ('52', 'Weekly'), ('4', 'Quarterly'), ('1', 'Yearly')], '12', 'For the annualised return in the Calmar ratio.'),
+            field('series', 'Returns or values, oldest first', ' '.join(str(r) for r in RETURNS), 'Separated by spaces, commas or lines. A column pasted from a spreadsheet works.', 'list')),
+        ('Recovery',
+            field('rate', 'Growth per period while recovering (%)', 1, 'Used to estimate how long recovery takes.', 'pct', -99, 1000))
+    ) + f'''
   <p class="q-note">The example is a made-up two-year monthly series. It is not the record of any strategy.</p>
-
+<!-- cols -->
   <h2>How to read the result</h2>
   <ul>
     <li><strong>Maximum drawdown</strong> is the largest percentage fall from a high to a later low. It is one event, so it is a noisy statistic: a longer record can only make it worse.</li>
@@ -409,17 +430,21 @@ def _costs():
     return f'''
   <p class="qm-lede">A backtest that fills at the closing price charges nothing for trading. This calculator subtracts spread, fees, market impact and
   delay, and shows how much turnover or size the edge can carry before it is gone.</p>
-''' + tool('costs', [
-        field('gross', 'Gross annual return (%)', 14, 'Return in excess of cash, before any trading cost.', 'pct', -100, 1000),
-        field('vol', 'Annual volatility (%)', 12, 'For the Sharpe ratio before and after.', 'pct', 0.01, 1000),
-        field('turnover', 'Turnover (times a year)', to, 'Value of everything bought plus everything sold, divided by portfolio value. Replacing the whole portfolio once is 2.', lo=0),
-        field('spread', 'Half-spread (basis points)', hs, 'Half the bid-ask gap. One basis point is 0.01%.', lo=0),
-        field('commission', 'Commission and fees (bp)', cm, 'Per side.', lo=0),
-        field('participation', 'Order size (% of daily volume)', 1, 'A typical order against average daily volume in that stock.', 'pct', 0, 100),
-        field('dvol', 'Daily volatility of the stock (%)', 2, 'Impact and delay both scale with it.', 'pct', 0, 100),
-        field('k', 'Impact coefficient', k, 'Fitted values are often between 0.5 and 1. Test a range.', lo=0),
-        field('delay', 'Delay from signal to fill (seconds)', dl, 'Out of 23,400 seconds in a US session.', lo=0, hi=23400),
-    ]) + f'''
+''' + tool('costs',
+        ('Strategy',
+            field('gross', 'Gross annual return (%)', 14, 'Return in excess of cash, before any trading cost.', 'pct', -100, 1000),
+            field('vol', 'Annual volatility (%)', 12, 'For the Sharpe ratio before and after.', 'pct', 0.01, 1000),
+            field('turnover', 'Turnover (times a year)', to, 'Value of everything bought plus everything sold, divided by portfolio value. Replacing the whole portfolio once is 2.', lo=0)),
+        ('Cost of each trade',
+            field('spread', 'Half-spread (basis points)', hs, 'Half the bid-ask gap. One basis point is 0.01%.', lo=0),
+            field('commission', 'Commission and fees (bp)', cm, 'Per side.', lo=0),
+            field('delay', 'Delay from signal to fill (seconds)', dl, 'Out of 23,400 seconds in a US session.', lo=0, hi=23400)),
+        ('Market impact',
+            field('participation', 'Order size (% of daily volume)', 1, 'A typical order against average daily volume in that stock.', 'pct', 0, 100),
+            field('dvol', 'Daily volatility of the stock (%)', 2, 'Impact and delay both scale with it.', 'pct', 0, 100),
+            field('k', 'Impact coefficient', k, 'Fitted values are often between 0.5 and 1. Test a range.', lo=0))
+    ) + f'''
+<!-- cols -->
   <h2>How to read the result</h2>
   <ul>
     <li><strong>Net return</strong> is what is left if the edge itself is real. Costs are certain; the edge is an estimate.</li>

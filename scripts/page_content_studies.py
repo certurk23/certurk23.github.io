@@ -44,19 +44,19 @@ def study_body():
     fig_ci = charts.figure(
         'Rank correlation between breadth and what the S&P 500 did next',
         'Point: Spearman correlation. Line: 95% block-bootstrap interval. The first two rows are the registered test.',
-        charts.intervals([
+        charts.both(lambda **kw: charts.intervals([
             ('Next session, registered', n1['ci_low'], n1['spearman'], n1['ci_high'], 'l1'),
             ('Five sessions, registered', n5['ci_low'], n5['spearman'], n5['ci_high'], 'l1'),
             *[(f'{lab}, {what}', t['ci_low'], t['spearman'], t['ci_high'], 'l2')
               for what, src in (('all observations', L), ('correct dates only', X['verified_only']), ('recomputed series', X['recomputed_series']))
               for lab, t in (('Next', src['next_session']), ('Five', src['five_sessions']))]],
-            -0.8, 0.4, 'Spearman correlation', 'Eight correlation estimates with intervals. All next-session intervals include zero; all five-session intervals lie below zero.'),
+            -0.8, 0.4, 'Spearman correlation', 'Eight correlation estimates with intervals. All next-session intervals include zero; all five-session intervals lie below zero.', **kw), dict(W=360, L=0, RH=44)),
         '<span><i></i>Registered in September</span><span><i class="s2"></i>Exploratory, added afterwards</span>')
     fig_sc = charts.figure(
         'Breadth and the following five sessions',
         f'Each point is one of the first 85 published readings. They overlap: neighbouring points share up to four of their five days.',
-        charts.scatter([(float(r['published_pct']), float(r['five_session_return_pct']), f"{r['market_date']}: breadth {r['published_pct']}%, next five sessions {float(r['five_session_return_pct']):+.1f}%") for r in reg],
-                       'Signal Breadth on day t', 'S&P 500 return over the next five sessions', 'Scatter plot. Readings below 15% were mostly followed by gains; readings above 40% were followed by gains and losses, including the largest losses.'))
+        charts.both(lambda **kw: charts.scatter([(float(r['published_pct']), float(r['five_session_return_pct']), f"{r['market_date']}: breadth {r['published_pct']}%, next five sessions {float(r['five_session_return_pct']):+.1f}%") for r in reg],
+                       'Signal Breadth on day t', 'S&P 500 return over the next five sessions', 'Scatter plot. Readings below 15% were mostly followed by gains; readings above 40% were followed by gains and losses, including the largest losses.', **kw), dict(W=360, H=330)))
     ex = [(name, str(a['n']), m(a['spearman']), ci(a), str(b['n']), m(b['spearman']), ci(b)) for name, a, b in [
         ('All observations to 30 December', L['next_session'], L['five_sessions']),
         ('Only readings with the right date', X['verified_only']['next_session'], X['verified_only']['five_sessions']),

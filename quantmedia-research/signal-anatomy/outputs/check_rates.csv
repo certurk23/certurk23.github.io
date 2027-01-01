@@ -1,0 +1,31 @@
+check,family,description,passes_pct,passes_when_buy_pct,passes_when_not_buy_pct
+1,Trend,Close above its 5-day average,48.9,85.6,33.3
+2,Trend,Close above its 10-day average,48.5,97.9,27.5
+3,Trend,Close above its 20-day average,46.5,98.7,24.3
+4,Trend,Close above its 50-day average,47.0,93.3,27.3
+5,Trend,5-day average above 10-day,48.4,87.3,31.9
+6,Trend,10-day average above 20-day,45.6,77.8,31.9
+7,Trend,20-day average above 50-day,49.6,69.6,41.1
+8,Trend,12-day EMA above 26-day EMA,47.0,88.3,29.5
+9,Trend,MACD above zero,47.0,88.3,29.5
+10,Trend,MACD above its 9-day signal line,47.1,83.0,31.9
+11,Momentum,RSI(14) between 35 and 65,79.1,69.8,83.0
+12,Momentum,RSI(7) above RSI(14),47.3,86.3,30.7
+13,Momentum,RSI(21) above 45,67.1,99.9,53.2
+14,Momentum,RSI(14) crossed up through 40 today,4.5,0.6,6.1
+15,Bollinger,Close above the lower band,94.9,100.0,92.8
+16,Bollinger,Close below the upper band,95.3,86.3,99.2
+17,Bollinger,"Below the lower band two days ago, above it now",3.8,0.2,5.3
+18,Volume,Volume above its 20-day average,38.5,41.7,37.2
+19,Volume,5-day average volume above 20-day,43.3,49.5,40.7
+20,Volume,"More volume on up days than down days, last 5",47.7,83.4,32.5
+21,Rate of change,5-day return above 0%,48.7,93.0,29.8
+22,Rate of change,10-day return above -3%,65.5,99.3,51.2
+23,Rate of change,20-day return above -8%,78.1,99.9,68.8
+24,Rate of change,5-day return below 15%,98.6,97.2,99.2
+25,52-week range,Between 20% and 80% of the range,60.4,55.1,62.7
+26,52-week range,Above 30% of the range,72.5,93.7,63.4
+27,Stochastic,%K(14) above 20,74.8,100.0,64.2
+28,Stochastic,%K above its 3-day average,50.0,64.4,44.0
+29,Volatility,ATR(14) below 5% of price,84.0,93.7,79.8
+30,Volatility,ATR(14) above 0.5% of price,100.0,100.0,100.0

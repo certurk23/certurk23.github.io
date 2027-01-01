@@ -1,0 +1,13 @@
+{
+ "first_session": "2026-08-17",
+ "last_session": "2026-12-31",
+ "sessions": 96,
+ "stock_days": 17184,
+ "checks_sum_to_production_score_on_every_stock_day": true,
+ "buy_share_pct": 29.8,
+ "mean_score": 17.3,
+ "checks_passing_over_90pct": 4,
+ "checks_passing_under_10pct": 2,
+ "effective_number_of_checks": 8.7,
+ "variance_in_first_component_pct": 28.1
+}

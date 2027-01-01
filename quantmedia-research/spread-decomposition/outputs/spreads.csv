@@ -1,0 +1,5 @@
+case,quoted,effective,realized,realized_expected,impact,impact_expected,roll
+No information in trades,0.02,0.02,0.02,0.02,-0.0,0.0,0.01997
+Informed trades,0.02,0.02,0.01199,0.012,0.00801,0.008,0.01546
+"Informed, and buys follow buys",0.02,0.02,0.00861,0.0086,0.01139,0.0114,0.00988
+Impact larger than the half-spread,0.02,0.02,-0.00403,-0.004,0.02403,0.024,

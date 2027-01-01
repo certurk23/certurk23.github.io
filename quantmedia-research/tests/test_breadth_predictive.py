@@ -91,6 +91,18 @@ def t_inputs_consistent():
     assert all(site.get(r['market_date'], int(r['published_buys'])) == int(r['published_buys']) for r in published)
 
 
+def t_same_on_every_machine():
+    """C libraries disagree in the last digit of exp(). Results must not."""
+    real, rng = np.exp, np.random.default_rng(5)
+    seen = {'next_session': -0.09, 'five_sessions': -0.46}
+    want = A.null_calibration(OBS, RET, seen, worlds=60, b=60)
+    try:
+        A.np.exp = lambda x: np.nextafter(real(x), np.where(rng.random(np.shape(x)) < .5, np.inf, -np.inf))
+        assert A.null_calibration(OBS, RET, seen, worlds=60, b=60) == want
+    finally:
+        A.np.exp = real
+
+
 def t_outputs_match():
     """The committed outputs are what this code produces from these inputs."""
     out = A.run()[0]
@@ -104,6 +116,7 @@ if __name__ == '__main__':
                      ('Spearman agrees with scipy, ties included', t_spearman_matches_scipy),
                      ('block bootstrap: known error, contiguous blocks, deterministic', t_bootstrap),
                      ('inputs agree with each other and with the published site data', t_inputs_consistent),
+                     ('results do not depend on the last digit of a C library', t_same_on_every_machine),
                      ('committed outputs reproduce exactly', t_outputs_match)]:
         test(name, fn)
     print(f'{passed} passed')

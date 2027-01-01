@@ -34,7 +34,7 @@ ITEMS = [
        'Does Signal Breadth Predict S&P 500 Returns? Evidence From a Pre-Registered Study',
        'The test announced in September, run at 85 observations. Nothing for the next session; a negative '
        'five-session correlation that does not survive correction. And 22 of our own readings had used the wrong prices.',
-       '2027-01-01', topics=('breadth', 'statistics', 'signals'), code='breadth-predictive-test', tests=6),
+       '2027-01-01', topics=('breadth', 'statistics', 'signals'), code='breadth-predictive-test', tests=7),
     _i('study', '/learn/signal-breadth-twenty-days.html',
        'Signal Breadth: what twenty observations can and cannot say',
        'The pre-registration. What a young series supports, how long a real test takes, and the protocol fixed in advance.',

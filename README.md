@@ -25,7 +25,7 @@ registration.
 | HRP drift anatomy | `quantmedia-research/hrp-drift-anatomy/` | 6 |
 | Deflated Sharpe Ratio, false positives and power | `quantmedia-research/dsr-trials/` | 5 |
 | Degenerate inputs | `quantmedia-research/degenerate-inputs/` | 5 |
-| Pre-registered test of Signal Breadth | `quantmedia-research/breadth-predictive-test/` | 6 |
+| Pre-registered test of Signal Breadth | `quantmedia-research/breadth-predictive-test/` | 7 |
 | The pre-registration itself | `quantmedia-research/breadth-history-note/` | 4 |
 | The 30 checks, one by one | `quantmedia-research/signal-anatomy/` | checks itself on every stock-day |
 | Seven calculators | `assets/qm-math.js`, `assets/tools.js` | 17 + 12, and in a browser |

@@ -1204,7 +1204,7 @@ REPRO_BODY = """
 
   <h3>Studies of our own data</h3>
   <table class="qm-kv"><tbody>
-    <tr><th>Breadth and returns</th><td><a href="/learn/does-signal-breadth-predict-returns.html">Study</a> &middot; <a href="https://github.com/certurk23/certurk23.github.io/tree/main/quantmedia-research/breadth-predictive-test">breadth-predictive-test</a> &middot; 6 tests &middot; runs offline from committed inputs</td></tr>
+    <tr><th>Breadth and returns</th><td><a href="/learn/does-signal-breadth-predict-returns.html">Study</a> &middot; <a href="https://github.com/certurk23/certurk23.github.io/tree/main/quantmedia-research/breadth-predictive-test">breadth-predictive-test</a> &middot; 7 tests &middot; runs offline from committed inputs</td></tr>
     <tr><th>The 30 checks</th><td><a href="/learn/signal-anatomy-30-checks.html">Note</a> &middot; <a href="https://github.com/certurk23/certurk23.github.io/tree/main/quantmedia-research/signal-anatomy">signal-anatomy</a> &middot; needs the network for prices</td></tr>
   </tbody></table>
 

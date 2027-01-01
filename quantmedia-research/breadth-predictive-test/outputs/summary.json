@@ -268,12 +268,12 @@
    "next_session": {
     "mean_spearman": -0.0242,
     "sd": 0.1081,
-    "p2_5": -0.2323,
-    "p5": -0.2016,
-    "p97_5": 0.1837,
+    "p2_5": -0.2325,
+    "p5": -0.2013,
+    "p97_5": 0.1836,
     "registered_interval_excludes_zero_pct": 7.1,
     "share_at_or_below_observed_pct": 28.0,
-    "two_sided_p": 0.5587
+    "two_sided_p": 0.5597
    },
    "five_sessions": {
     "mean_spearman": -0.0532,

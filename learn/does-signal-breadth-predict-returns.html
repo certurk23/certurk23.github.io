@@ -93,7 +93,7 @@
 <div class="page-wrap">
 <nav class="qm-crumb" aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; <a href="/papers.html">Research</a> &rsaquo; <span aria-current="page">Does Signal Breadth Predict S&amp;P 500 Returns? Evidence From a Pre-Registered Study</span></nav>
 <h1 style="font-family:'Barlow Condensed',sans-serif;font-size:clamp(30px,5vw,40px);font-weight:700;line-height:1.12;color:var(--q-text);margin:0 0 16px">Does Signal Breadth Predict S&amp;P 500 Returns? Evidence From a Pre-Registered Study</h1>
-<div class="q-record"><span>By <b><a href="/author/cemil-erturk.html">Cemil Ertürk</a></b></span><span>Published <b>1 January 2027</b></span><span>Code <b><a href="https://github.com/certurk23/certurk23.github.io/tree/main/quantmedia-research/breadth-predictive-test">breadth-predictive-test</a></b>, 6 tests</span><span>Not peer reviewed</span></div>
+<div class="q-record"><span>By <b><a href="/author/cemil-erturk.html">Cemil Ertürk</a></b></span><span>Published <b>1 January 2027</b></span><span>Code <b><a href="https://github.com/certurk23/certurk23.github.io/tree/main/quantmedia-research/breadth-predictive-test">breadth-predictive-test</a></b>, 7 tests</span><span>Not peer reviewed</span></div>
   <div class="qm-answer"><span class="qm-answer-label">Short answer</span>
     <p>Not for the next day. For the next five days the answer is &ldquo;something is there, and it is not established&rdquo;. Over the registered 85 observations,
     Signal Breadth had a rank correlation of &minus;0.09 with the next session&rsquo;s S&amp;P 500 return, with an interval of &minus;0.24 to 0.14 that includes zero. With the following
@@ -175,7 +175,7 @@
 cd certurk23.github.io
 pip install -r quantmedia-research/requirements-verified.txt
 python quantmedia-research/breadth-predictive-test/analysis.py
-python quantmedia-research/tests/test_breadth_predictive.py    # expected: 6 passed</div>
+python quantmedia-research/tests/test_breadth_predictive.py    # expected: 7 passed</div>
   <p>The analysis runs offline from three committed files and takes about half a minute. <code>build_inputs.py</code> shows how those files were derived from the site&rsquo;s own version history and from Yahoo Finance prices; it needs a network connection.</p>
   <p>Files: <a href="https://github.com/certurk23/certurk23.github.io/tree/main/quantmedia-research/breadth-predictive-test">code, inputs and outputs on GitHub</a> &middot; <a href="/quantmedia-research/breadth-predictive-test/outputs/pairs.csv" download>all observation pairs (CSV)</a> &middot;
   <a href="/quantmedia-research/breadth-predictive-test/outputs/summary.json" download>every result (JSON)</a> &middot; <a href="/data/breadth_history.csv" download>breadth history with audit (CSV)</a></p>

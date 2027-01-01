@@ -783,6 +783,21 @@ def check_catalog():
                 err(f'{name}: says "{n} {noun}" but the catalog has {K.count(kind)}')
 
 
+def check_test_counts():
+    """Each package's advertised number of tests is the number its file runs."""
+    files = {'vpin-order-flow-toxicity': 'vpin', 'hierarchical-risk-parity': 'hrp', 'spread-decomposition': 'spreads',
+             'psr-moment-uncertainty': 'psr_uncertainty', 'vpin-classifier-sensitivity': 'vpin_sensitivity',
+             'hrp-drift-anatomy': 'hrp_drift', 'dsr-trials': 'dsr_trials', 'degenerate-inputs': 'degenerate_inputs',
+             'breadth-predictive-test': 'breadth_predictive', 'breadth-history-note': 'breadth_note'}
+    for pkg, n in K.packages().items():
+        if not n:
+            continue
+        src = read(f'quantmedia-research/tests/test_{files[pkg]}.py')
+        have = len(re.findall(r'^def (?:t_|test_)\w+\(', src, re.M))
+        if have != n:
+            err(f'catalog.py says {pkg} has {n} tests, its test file defines {have}')
+
+
 def check_schema():
     for name, text in _pages():
         for raw in re.findall(r'(?s)<script type="application/ld\+json">(.*?)</script>', text):
@@ -876,6 +891,7 @@ QUALITY_CHECKS = [
     ('empty sections',          check_sections),
     ('placeholder copy',        check_placeholder_copy),
     ('catalog and counts',      check_catalog),
+    ('advertised test counts',  check_test_counts),
     ('structured data',         check_schema),
     ('ads and consent',         check_ads),
     ('unintended public files', check_public_files),

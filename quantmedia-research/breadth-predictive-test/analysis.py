@@ -163,7 +163,9 @@ def null_calibration(obs, ret, observed, n=N_REG, worlds=2000, b=400, seed=SEED 
         lr = np.concatenate([[0.0], np.cumsum(np.log1p(r / 100))])
         xx = s[burn:burn + n]
         for h in (1, 5):
-            yy = np.exp(lr[burn + 1 + h:burn + 1 + h + n] - lr[burn + 1:burn + 1 + n]) - 1
+            # Rounded so that the same return drawn twice stays a tie. Without it
+            # the last digit, which differs between C libraries, decides the rank.
+            yy = np.round(np.exp(lr[burn + 1 + h:burn + 1 + h + n] - lr[burn + 1:burn + 1 + n]) - 1, 12)
             out[h].append(spearman(xx, yy))
             lo, hi = np.percentile(block_bootstrap(xx, yy, BLOCK, b, seed + w), [2.5, 97.5])
             fire[h] += not (lo <= 0 <= hi)

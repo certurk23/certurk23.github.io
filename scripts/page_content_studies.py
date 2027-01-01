@@ -161,7 +161,7 @@ def study_body():
 cd certurk23.github.io
 pip install -r quantmedia-research/requirements-verified.txt
 python quantmedia-research/breadth-predictive-test/analysis.py
-python quantmedia-research/tests/test_breadth_predictive.py    # expected: 6 passed</div>
+python quantmedia-research/tests/test_breadth_predictive.py    # expected: 7 passed</div>
   <p>The analysis runs offline from three committed files and takes about half a minute. <code>build_inputs.py</code> shows how those files were derived from the site&rsquo;s own version history and from Yahoo Finance prices; it needs a network connection.</p>
   <p>Files: <a href="{GITHUB}/breadth-predictive-test">code, inputs and outputs on GitHub</a> &middot; <a href="/quantmedia-research/breadth-predictive-test/outputs/pairs.csv" download>all observation pairs (CSV)</a> &middot;
   <a href="/quantmedia-research/breadth-predictive-test/outputs/summary.json" download>every result (JSON)</a> &middot; <a href="/data/breadth_history.csv" download>breadth history with audit (CSV)</a></p>

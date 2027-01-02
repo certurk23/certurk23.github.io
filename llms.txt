@@ -79,6 +79,10 @@
 - [Sector Confluence Index](https://quantmedia.io/indices/sector-confluence.html): The same scores averaged by sector and tracked over time.
 - [Daily signals](https://quantmedia.io/quantum-signals.html): 180 US stocks scored on 30 technical checks after each close. Filter, sort and download.
 
+## Weekly reports
+
+- [Weekly Market Intelligence: 31 December 2026](https://quantmedia.io/weekly/2026-12-31.html): Signal Breadth 48.6% to 19.0%, 5 new signals and 58 gone.
+
 ## Known limits
 
 - Some Signal Breadth readings from 2026 were scored on the wrong session. Use the status column in https://quantmedia.io/data/breadth_history.csv.

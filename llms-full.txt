@@ -762,6 +762,8 @@ Less than it seems. Our score adds up 30 checks, and taking it apart on 17,184 s
 
 - Sector Confluence : which groups are strongest, and whether that is rising or fading.
 
+- The weekly report : what changed over the week, in context.
+
 - Datasets : the full history as CSV and JSON, with every known error marked.
 
 They describe recent price behaviour. None of them has a verified trading record, and we do not claim one.

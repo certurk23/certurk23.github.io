@@ -244,7 +244,7 @@ def index_body(items):
   <h2>How it is made</h2>
   <ul>
     <li><strong>The figures are calculated</strong> from the same <a href="/datasets.html">files</a> you can download. A report is prepared only if every session of the week was scored on the right prices.</li>
-    <li><strong>An editor reads it before it appears,</strong> and writes the section on what stood out. A week without anything worth saying can go without a report.</li>
+    <li><strong>An editor reads and approves it before it appears.</strong> The section on what stood out may be drafted with AI tools, and the report says so. A week without anything worth saying can go without a report.</li>
     <li><strong>Nothing is written after the fact.</strong> The series starts with the last week of December 2026. There are no reports for earlier weeks.</li>
   </ul>
   <h2>What it is not</h2>

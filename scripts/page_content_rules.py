@@ -89,7 +89,7 @@ def rsi_body():
   </ul>
 
   <h2>Results in the test period</h2>
-''' + table(['Rule', 'Timing gain a year', '95% interval', 'p, corrected', 'Before costs', 'Time in market', 'Turnover a year'], [row('RSI(14) below 30, until above 50', a), row('RSI(2) below 10, until above 50', b)], '3 January 2000 to 30 October 2026, 49 industries, 5 basis points a trade.') + f'''
+''' + table(['Rule', 'Timing gain a year', '95% interval', 'p, corrected', 'Before costs', 'Time in market', 'Turnover a year'], [row('RSI(14)', a), row('RSI(2)', b)], '3 January 2000 to 30 October 2026, 49 industries, 5 basis points a trade.') + f'''
   <p>Held on its own, the RSI(14) rule is in the market only {share(a['exposure'])} of the time and had a Sharpe ratio of {a['sharpe']:.2f}, against {a['sharpe_buy_hold']:.2f} for holding all industries. Timing gain is the fairer comparison, because it does not punish a rule for being mostly in cash.</p>
 {fig}
 ''' + table(['Decade', 'RSI(14), after costs', 'Interval', 'RSI(2), after costs', 'Interval'], [(d, pc(a['decades'][d]['net']['value']), span(a['decades'][d]['net']), pc(b['decades'][d]['net']['value']), span(b['decades'][d]['net'])) for d in dec], 'Timing gain in % a year. The 2020s end in October 2026. Decades were not separate tests, so read them as description.') + f'''

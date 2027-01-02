@@ -27,8 +27,10 @@ registration.
 | Degenerate inputs | `quantmedia-research/degenerate-inputs/` | 5 |
 | Pre-registered test of Signal Breadth | `quantmedia-research/breadth-predictive-test/` | 7 |
 | The pre-registration itself | `quantmedia-research/breadth-history-note/` | 4 |
+| Trading rules on 49 US industries: RSI, crossovers, random entry | `quantmedia-research/trading-rules/` | 11, and a second calculation |
 | The 30 checks, one by one | `quantmedia-research/signal-anatomy/` | checks itself on every stock-day |
-| Seven calculators | `assets/qm-math.js`, `assets/tools.js` | 17 + 12, and in a browser |
+| Monte Carlo trading simulator | `assets/mc-engine.js`, `assets/mc-ui.js` | 23, against full enumeration |
+| Seventeen calculators | `assets/qm-math.js`, `assets/qm-series.js`, `assets/tools.js`, `assets/tools-more.js` | 17 + 20 + 12, and in a browser |
 
 Everything that went wrong is listed in the
 [corrections](https://quantmedia.io/editorial-policy.html#corrections).
@@ -75,10 +77,17 @@ scripts/qm_config.py       engine parameters and the exchange calendar
 scripts/validate_site.py   the gate that runs before every commit
 scripts/charts.py          every chart, drawn from published data
 scripts/make_art.py        editorial illustrations, drawn from equations (needs numpy and Pillow)
+scripts/sim_page.py, tool_pages2.py   the simulator and the calculators added in 2027
+scripts/page_content_rules.py, _topics.py  trading-rule studies and topic guides
+scripts/records.py         study record and citation under every research page
+scripts/weekly.py          weekly report: facts, drafts, approval rules, pages
+scripts/make_cards.js      social preview images (run by hand)
 scripts/brand.py, icons.py the logo and the symbols as vector outlines
 assets/base.css, site.css  the design system: tokens, type, components
 assets/                    JavaScript, illustrations, search index
 data/                      published datasets
+content/weekly/            weekly reports as JSON; drafts are not shown until approved
+embed/                     calculators for other sites: no menus, no analytics (built)
 quantmedia-research/       implementations, studies, tests
 ```
 
@@ -93,6 +102,9 @@ python scripts/test_pipeline.py        # pipeline rules, standard library only
 python scripts/test_scan.py            # scan stage on synthetic prices
 node scripts/test_tools.js             # calculators against reference values
 node scripts/test_psr.js
+node scripts/test_mc.js                 # simulator against every possible outcome of small cases
+node scripts/test_series.js             # ruin, Kelly, correlation, overfitting, portfolios
+python scripts/weekly.py --check        # weekly reports match the data and were approved
 python scripts/check_page_code.py      # runs every code example on the site
 node scripts/browser_checks.js         # needs Chrome and playwright-core
 for t in quantmedia-research/tests/test_*.py; do python "$t"; done

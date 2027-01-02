@@ -237,6 +237,7 @@
       });
     });
   });
+  $$('.qm-copy[data-target]').forEach(function (b) { b.addEventListener('click', function () { track('citation_copy', { page: location.pathname }); }); });
   $$('a[data-track]').forEach(function (a) { a.addEventListener('click', function () { track(a.getAttribute('data-track'), { method: 'email link opened' }); }); });
   /* Code examples: a copy button on each block that is a program. */
   $$('.q-body pre,.q-body .qm-formula').forEach(function (p) {

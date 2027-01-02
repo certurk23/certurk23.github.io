@@ -15,7 +15,7 @@ import os
 GITHUB = 'https://github.com/certurk23/certurk23.github.io/tree/main/quantmedia-research'
 
 KINDS = {
-    'study':     ('Empirical studies', 'Tests on the data this site publishes itself.'),
+    'study':     ('Empirical studies', 'Tests on real data, our own or from public research files.'),
     'experiment': ('Experiment notes', 'Simulations with a known right answer, to measure how a method behaves.'),
     'paper':     ('Research notes', 'Longer treatments of one method, with assumptions, limits and primary references.'),
     'report':    ('Verification reports', 'What an implementation got right and wrong when run against known answers.'),
@@ -218,14 +218,14 @@ ITEMS = [
     _i('topic', '/topics/market-breadth-signals.html', 'Market breadth and technical signals',
        'Breadth indicators compared, and what daily signals are worth.', '2027-01-02', topics=('breadth', 'signals')),
     # --- site ---
-    _i('site', '/reproducibility.html', 'Reproducibility', 'Code, commands and expected output for each method.', '2026-08-08', '2027-01-01'),
+    _i('site', '/reproducibility.html', 'Reproducibility', 'Code, commands and expected output for each method.', '2026-08-08', '2027-01-02'),
     _i('site', '/tools/embed.html', 'Embed a calculator', 'Six calculators for your own page, free and without tracking.', '2027-01-02'),
     _i('site', '/methodology.html', 'Methodology', 'How the daily scan works, what the data is, and what the site does not do.', '2026-08-07', '2027-01-01'),
-    _i('site', '/editorial-policy.html', 'Editorial policy', 'Corrections, funding, sources and the use of AI tools.', '2026-08-16', '2027-01-01'),
-    _i('site', '/about.html', 'About QuantMedia', 'What the site is, who runs it and what has gone wrong so far.', '2026-08-07', '2027-01-01'),
+    _i('site', '/editorial-policy.html', 'Editorial policy', 'Corrections, funding, sources and the use of AI tools.', '2026-08-16', '2027-01-02'),
+    _i('site', '/about.html', 'About QuantMedia', 'What the site is, who runs it and what has gone wrong so far.', '2026-08-07', '2027-01-02'),
     _i('site', '/author/cemil-erturk.html', 'Cemil Ertürk', 'The author.', '2026-08-16', '2027-01-01'),
     _i('site', '/contact.html', 'Contact', 'Questions and error reports.', '2026-08-07', '2027-01-01'),
-    _i('site', '/privacy.html', 'Privacy policy', 'Analytics, advertising and email.', '2026-08-07', '2027-01-01'),
+    _i('site', '/privacy.html', 'Privacy policy', 'Analytics, advertising and email.', '2026-08-07', '2027-01-02'),
 ]
 
 MONTHS = 'January February March April May June July August September October November December'.split()

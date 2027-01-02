@@ -888,10 +888,12 @@ def check_datasets():
 
 
 def check_weekly():
-    """Stored weekly reports: approved by a person, not repeated, and still true to the data."""
+    """Stored weekly reports: approved by a person and not repeated. Figures that no
+    longer match the data are a warning here, so that an old report can never stop
+    the nightly scan; weekly.py --check makes them an error on every push."""
     if ROOT == weekly.ROOT:
         for e in weekly.check():
-            err(e)
+            (warn if 'differ from the data' in e or 'audit' in e or 'not been published' in e else err)(e)
 
 
 def check_private():

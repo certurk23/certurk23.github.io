@@ -12,8 +12,9 @@ first results are listed at the end with their reason.
 - **Source.** Kenneth R. French Data Library, files
   `49_Industry_Portfolios_daily_CSV.zip` (average value weighted returns) and
   `F-F_Research_Data_Factors_daily_CSV.zip` (one-month bill rate). Built from
-  CRSP. Free for research; the files are downloaded by `data.py` and are not
-  redistributed here.
+  CRSP. The library allows use for statistics, charts and figures, and does not
+  allow redistribution. So the files are downloaded by `data.py` and only
+  calculated results are kept here.
 - **Why these and not single stocks.** The portfolios contain every US common
   stock in CRSP at the time, including those later delisted. A test on today's
   list of large stocks would contain only survivors. The price of this choice:

@@ -116,7 +116,7 @@
     return figure(o, o.legend || '', W, H, s);
   }
   function gauge(g) {
-    return '<div class="q-gauge' + (g[0] >= g[1] ? '' : ' low') + '" aria-hidden="true"><i style="width:' + (100 * Math.max(0, Math.min(1, g[0]))).toFixed(1) + '%"></i><u style="left:' + 100 * g[1] + '%"></u><s style="left:' + 100 * g[1] + '%">' + pct(g[1], 0) + '</s></div>';
+    return '<div class="q-gauge' + ((g[0] >= g[1]) !== !!g[2] ? '' : ' low') + '" aria-hidden="true"><i style="width:' + (100 * Math.max(0, Math.min(1, g[0]))).toFixed(1) + '%"></i><u style="left:' + 100 * g[1] + '%"></u><s style="left:' + 100 * g[1] + '%">' + pct(g[1], 0) + '</s></div>';
   }
   function range(a, b, n, log) {
     var out = [];

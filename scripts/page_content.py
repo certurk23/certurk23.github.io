@@ -1168,6 +1168,17 @@ REPRO_BODY = """
     All tools and examples are freely accessible.</p></div>
   <h2>Available implementations</h2>
 
+  <h3>Trading rules on US industries</h3>
+  <table class="qm-kv"><tbody>
+    <tr><th>Research question</th><td>Do textbook trading rules time the market better than random entry, and how often do their trades fail?</td></tr>
+    <tr><th>Studies</th><td><a href="/learn/technical-analysis-vs-random-entry.html">Random entry</a>, <a href="/learn/does-rsi-still-work.html">RSI</a>, <a href="/learn/moving-average-crossover-failure-rate.html">moving average crossovers</a></td></tr>
+    <tr><th>Code</th><td><a href="https://github.com/certurk23/certurk23.github.io/tree/main/quantmedia-research/trading-rules">GitHub: trading-rules</a> &mdash; <code>data.py</code>, <code>rules.py</code>, <code>run.py</code>, <code>check.py</code></td></tr>
+    <tr><th>Data</th><td>Real: 49 industry portfolios from the Kenneth R. French Data Library, downloaded by the code. The library does not allow redistribution, so only results are published here</td></tr>
+    <tr><th>Protocol</th><td><a href="https://github.com/certurk23/certurk23.github.io/blob/main/quantmedia-research/trading-rules/PROTOCOL.md">Committed before the results</a></td></tr>
+    <tr><th>Tests</th><td>11, covering the indicators, look-ahead, costs, the random-entry test and the statistics. A second script recalculates the headline numbers</td></tr>
+    <tr><th>Status</th><td><strong>Reproducible</strong>, with an internet connection for the data</td></tr>
+  </tbody></table>
+
   <h3>VPIN &mdash; order flow toxicity</h3>
   <table class="qm-kv"><tbody>
     <tr><th>Research question</th><td>Can order-flow toxicity be estimated from a trade tape without quote data, and how sensitive is the answer to the classification method?</td></tr>

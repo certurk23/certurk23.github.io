@@ -233,6 +233,16 @@ def apply(text, slug):
             text = re.sub(rf'<!-- CHROME:{name}:START -->.*?<!-- CHROME:{name}:END -->',
                           lambda m: f'<!-- CHROME:{name}:START -->{inner}<!-- CHROME:{name}:END -->', text, flags=re.S)
     part('RELATED', lambda: f'<div class="qm-sec">{PS.related(url_of(slug))}</div>')
+    if slug.startswith('paper-') and '<!-- CHROME:AD:START -->' not in text:
+        a, b = text.index('<main'), text.index('</main>')
+        text = text[:a] + between_sections(text[a:b], '<!-- CHROME:AD:START --><!-- CHROME:AD:END -->') + text[b:]
+    part('AD', lambda: ad('article', slug))
+    card = f'assets/cards/{slug[:-5]}.jpg'
+    if slug.startswith('paper-') and os.path.exists(os.path.join(ROOT, card)):      # the generated pages get theirs in build_pages.py
+        url = 'https://quantmedia.io/' + card
+        text = re.sub(r'(property="og:image" content=")[^"]*', rf'\g<1>{url}', text)
+        if f'"image": "{url}"' not in text:
+            text = re.sub(r'("@type":\s*"(?:Scholarly)?Article",)', rf'\1\n  "image": "{url}",', text, count=1)
     part('ART', lambda: PS.picture(K.BY_URL[url_of(slug)], lead=True))
     part('KIND', lambda: PS.kind_link(K.BY_URL[url_of(slug)]))
     if '<!-- CHROME:TOC:START -->' in text:

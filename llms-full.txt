@@ -218,8 +218,8 @@ The faster RSI(2) version added +0.3% (−2.1% to +2.4%). Neither can be told ap
 
 3 January 2000 to 30 October 2026, 49 industries, 5 basis points a trade.
 Rule | Timing gain a year | 95% interval | p, corrected | Before costs | Time in market | Turnover a year
-RSI(14) below 30, until above 50 | +0.7% | −1.7% to +2.8% | 0.99 | +0.9% | 11% | 3x
-RSI(2) below 10, until above 50 | +0.3% | −2.1% to +2.4% | 0.99 | +1.6% | 16% | 25x
+RSI(14) | +0.7% | −1.7% to +2.8% | 0.99 | +0.9% | 11% | 3x
+RSI(2) | +0.3% | −2.1% to +2.4% | 0.99 | +1.6% | 16% | 25x
 
 Held on its own, the RSI(14) rule is in the market only 11% of the time and had a Sharpe ratio of 0.19, against 0.51 for holding all industries. Timing gain is the fairer comparison, because it does not punish a rule for being mostly in cash.
 

@@ -7,6 +7,7 @@ on:
       - 'scripts/**'
       - 'assets/**'
       - '**.html'
+      - 'content/**'
       - 'sitemap.xml'
       - '_config.yml'
       - '.github/workflows/research-checks.yml'
@@ -34,6 +35,8 @@ jobs:
           git diff --exit-code -- '*.html' sitemap.xml feed.xml llms.txt assets data
       - name: Validate pages, data and counts
         run: python scripts/validate_site.py
+      - name: Weekly reports match the data and were approved
+        run: python scripts/weekly.py --check
       - name: Tracked questions still have answers
         run: python scripts/audit_questions.py
       - name: Pipeline safeguards

@@ -57,6 +57,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (e.data.error) return fail(e.data.error);
       res = e.data.done; got = o; busy(false); out.classList.remove('stale'); show();
       say.textContent = 'Done: ' + num(res.config.sims, 0) + ' paths of ' + num(res.config.n, 0) + ' trades.';
+      if (byUser && out.getBoundingClientRect().top > window.innerHeight * .6) out.scrollIntoView({ block: 'start' });      // phones: the results are below the form
       if (byUser && window.QMSite) window.QMSite.track('simulation_completed', { method: o.mode });
     };
     worker.onerror = function (e) { e.preventDefault(); worker = null; fail('The simulation stopped with an error. Try fewer simulations or trades, or reload the page.'); };

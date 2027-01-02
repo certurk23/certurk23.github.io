@@ -10,8 +10,8 @@
  "totals": {
   "topics": 9,
   "questions": 86,
-  "covered": 86,
-  "needs_improvement": 0,
+  "covered": 85,
+  "needs_improvement": 1,
   "gaps": 0,
   "missing_pages": 0,
   "primary_source_questions": 21
@@ -864,9 +864,9 @@
    "target_url": "/quantum-signals.html",
    "priority": "high",
    "primary_source": true,
-   "answer_coverage_score": 8.0,
-   "status": "covered",
-   "content_gap": "answered in body but no matching heading - harder to extract",
+   "answer_coverage_score": 5.0,
+   "status": "needs-improvement",
+   "content_gap": "missing: 'track record'",
    "notes": null
   },
   {

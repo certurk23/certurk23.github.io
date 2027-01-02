@@ -3,7 +3,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://quantmedia.io/</loc><lastmod>2026-12-31</lastmod></url>
   <url><loc>https://quantmedia.io/papers.html</loc><lastmod>2027-01-01</lastmod></url>
-  <url><loc>https://quantmedia.io/tools/</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://quantmedia.io/tools/</loc><lastmod>2027-01-02</lastmod></url>
   <url><loc>https://quantmedia.io/reports/</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://quantmedia.io/learn/does-signal-breadth-predict-returns.html</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://quantmedia.io/learn/signal-breadth-twenty-days.html</loc><lastmod>2027-01-01</lastmod></url>
@@ -29,6 +29,17 @@
   <url><loc>https://quantmedia.io/learn/what-is-vpin.html</loc><lastmod>2026-08-08</lastmod></url>
   <url><loc>https://quantmedia.io/learn/what-is-market-breadth.html</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://quantmedia.io/learn/what-is-signal-confluence.html</loc><lastmod>2026-08-08</lastmod></url>
+  <url><loc>https://quantmedia.io/tools/monte-carlo-trading-simulator.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://quantmedia.io/tools/risk-of-ruin-calculator.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://quantmedia.io/tools/kelly-criterion-calculator.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://quantmedia.io/tools/trading-expectancy-calculator.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://quantmedia.io/tools/portfolio-backtest-simulator.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://quantmedia.io/tools/backtest-overfitting-calculator.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://quantmedia.io/tools/strategy-robustness-analyzer.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://quantmedia.io/tools/correlation-matrix-calculator.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://quantmedia.io/tools/sortino-ratio-calculator.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://quantmedia.io/tools/rolling-returns-calculator.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://quantmedia.io/tools/cagr-calculator.html</loc><lastmod>2027-01-02</lastmod></url>
   <url><loc>https://quantmedia.io/tools/probabilistic-sharpe-ratio-calculator.html</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://quantmedia.io/tools/deflated-sharpe-ratio-calculator.html</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://quantmedia.io/tools/sharpe-ratio-confidence-calculator.html</loc><lastmod>2027-01-01</lastmod></url>

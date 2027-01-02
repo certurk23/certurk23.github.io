@@ -28,8 +28,10 @@ import page_content_site as PS            # noqa: E402
 import page_content_studies as ST         # noqa: E402
 import qm_config as C                     # noqa: E402
 import render_data                        # noqa: E402
+import sim_page                           # noqa: E402
 import site_chrome as chrome              # noqa: E402
 import tool_pages as T                    # noqa: E402
+import tool_pages2 as T2                  # noqa: E402
 
 E = C.ENGINE
 SITE = 'https://quantmedia.io'
@@ -303,9 +305,14 @@ def build_specs():
         '<li><a href="/quantum-signals.html">Daily signals</a></li></ul><p>If a link on this site brought you here, please <a href="/contact.html">tell us</a>.</p>',
         schema_type='WebPage', noindex=True)
 
-    for spec in T.TOOL_PAGES:
+    js = lambda *names: '\n'.join(f'<script src="{chrome.asset("assets/" + n)}"></script>' for n in names)
+    add('tools/monte-carlo-trading-simulator.html', 'Monte Carlo Trading Simulator: Free, Runs in Your Browser | QuantMedia',
+        'Simulate 10,000 versions of a trading strategy from win rate or your own trades. Equity bands, drawdown, risk of ruin and losing streaks. Free and private.',
+        'Monte Carlo trading simulator', ('Tools', '/tools/'), sim_page.body().replace('{engine}', chrome.asset('assets/mc-engine.js')), schema_type='WebApplication', show_related=True,
+        scripts=js('qm-math.js', 'mc-engine.js', 'tools.js', 'mc-ui.js'))
+    for spec in T.TOOL_PAGES + T2.TOOL_PAGES:
         add(spec['slug'], spec['title'], spec['description'], spec['h1'], ('Tools', '/tools/'), spec['body'], schema_type='WebApplication', show_related=True,
-            scripts=f'<script src="{chrome.asset("assets/qm-math.js")}"></script>\n<script src="{chrome.asset("assets/tools.js")}"></script>')
+            scripts=js('qm-math.js', 'mc-engine.js', 'qm-series.js', 'tools.js', 'tools-more.js') if spec.get('more') else js('qm-math.js', 'tools.js'))
     add('tools/probabilistic-sharpe-ratio-calculator.html', 'Probabilistic Sharpe Ratio Calculator | QuantMedia',
         'Free PSR calculator: enter observed Sharpe, benchmark, observations, skewness and kurtosis to get the probability the true Sharpe beats the benchmark.',
         'Probabilistic Sharpe Ratio calculator', ('Tools', '/tools/'), strip_related(PC.PSR_TOOL_BODY), schema_type='WebApplication', show_related=True,

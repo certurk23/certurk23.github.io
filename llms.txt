@@ -42,6 +42,17 @@
 
 ## Calculators
 
+- [Monte Carlo trading simulator](https://quantmedia.io/tools/monte-carlo-trading-simulator.html): Thousands of ways the same edge could have played out: final value, drawdown, losing streaks and risk of ruin.
+- [Risk of ruin calculator](https://quantmedia.io/tools/risk-of-ruin-calculator.html): The exact chance of falling to a level you could not accept, and the size that avoids it.
+- [Kelly criterion calculator](https://quantmedia.io/tools/kelly-criterion-calculator.html): The fastest-growing bet size after costs, and how little your record says about it.
+- [Trading expectancy calculator](https://quantmedia.io/tools/trading-expectancy-calculator.html): What the average trade is worth, and whether luck alone could explain it.
+- [Portfolio backtest simulator](https://quantmedia.io/tools/portfolio-backtest-simulator.html): Your weights on your own data, with rebalancing, costs and two plain alternatives.
+- [Backtest overfitting calculator](https://quantmedia.io/tools/backtest-overfitting-calculator.html): Paste every version you tried. Would picking the best one have worked?
+- [Trading strategy robustness analyzer](https://quantmedia.io/tools/strategy-robustness-analyzer.html): Five simple tests that a lucky backtest tends to fail.
+- [Correlation matrix calculator](https://quantmedia.io/tools/correlation-matrix-calculator.html): How your assets move together, how sure that is, and how many bets you really hold.
+- [Sortino ratio calculator](https://quantmedia.io/tools/sortino-ratio-calculator.html): Return against downside only, without the usual spreadsheet error.
+- [Rolling returns and volatility calculator](https://quantmedia.io/tools/rolling-returns-calculator.html): Every start date in a record, not just the first one.
+- [CAGR calculator](https://quantmedia.io/tools/cagr-calculator.html): The steady yearly rate between two values, and what it hides.
 - [Deflated Sharpe Ratio calculator](https://quantmedia.io/tools/deflated-sharpe-ratio-calculator.html): You tried many versions and kept the best. Does it still count?
 - [Sharpe ratio confidence and track record calculator](https://quantmedia.io/tools/sharpe-ratio-confidence-calculator.html): The range of true Sharpe ratios your record allows, and how long a record you need.
 - [Portfolio risk and diversification calculator](https://quantmedia.io/tools/portfolio-risk-calculator.html): Which holding carries the risk, and how much correlation is saving you.

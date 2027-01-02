@@ -13,11 +13,12 @@ EULER = 0.5772156649015329
 esc = lambda s: html.escape(str(s), quote=True)
 
 
-def field(name, label, value, hint='', kind='num', lo=None, hi=None, optional=False):
+def field(name, label, value, hint='', kind='num', lo=None, hi=None, optional=False, private=False, file=False):
+    """private: a balance, holding or return series. Never part of a shared link."""
     i = 'f-' + name
-    attrs = f' data-kind="{kind}"' + (f' data-lo="{lo}"' if lo is not None else '') + (f' data-hi="{hi}"' if hi is not None else '') + (' data-optional' if optional else '')
+    attrs = f' data-kind="{kind}"' + (f' data-lo="{lo}"' if lo is not None else '') + (f' data-hi="{hi}"' if hi is not None else '') + (' data-optional' if optional else '') + (' data-private' if private else '') + (' data-file' if file else '')
     common = f'id="{i}" name="{name}"{attrs} aria-describedby="{i}-h {i}-err" autocomplete="off"'
-    wide = ' style="grid-column:1/-1"' if kind in ('list', 'matrix', 'assets') else ''
+    wide = ' style="grid-column:1/-1"' if kind in ('list', 'matrix', 'assets', 'table') else ''
     if wide:
         ctl = f'<textarea {common} spellcheck="false">{esc(value)}</textarea>'
     else:
@@ -39,7 +40,7 @@ def tool(name, *groups):
     sets = ''.join(f'<fieldset><legend>{g[0]}</legend><div class="q-fields">{"".join(g[1:])}</div></fieldset>' for g in groups)
     return f'''
   <div class="q-tool">
-    <form class="q-in2" data-tool="{name}" data-out="out-{name}" novalidate>
+    <form class="q-in2" data-tool="{name}" data-out="out-{name}" action="#" novalidate>
       {sets}
       <div class="q-btns"><button class="q-btn alt" type="reset">Reset to the example</button></div>
     </form>
@@ -54,7 +55,7 @@ def tool(name, *groups):
       <noscript><p>The calculator needs JavaScript. The formula and a full worked example are below.</p></noscript>
     </div>
   </div>
-  <p class="q-note">Everything is computed in your browser. Your inputs are not sent anywhere; a copied link keeps them after the # sign, which browsers do not transmit.</p>
+  <p class="q-note">Everything is computed in your browser. Your inputs are not sent anywhere; a copied link keeps them after the # sign, which browsers do not transmit. Balances, holdings and pasted series are left out of links.</p>
 '''
 
 
@@ -106,7 +107,7 @@ def _dsr():
         ('The search behind it',
             field('trials', 'Versions you tried', tr, 'Every variant you looked at, including the abandoned ones.', 'int', 1),
             field('sd', 'Spread of Sharpe across the versions', sd, 'Standard deviation of their Sharpe ratios, on the same scale as the first field.', lo=0),
-            field('list', 'Or paste the Sharpe ratio of every version', '', 'Separated by spaces, commas or lines. This replaces the two fields above, and is the better input if you kept the results.', 'list', optional=True))
+            field('list', 'Or paste the Sharpe ratio of every version', '', 'Separated by spaces, commas or lines. This replaces the two fields above, and is the better input if you kept the results.', 'list', optional=True, private=True))
     ) + f'''
 <!-- cols -->
   <h2>How to read the result</h2>
@@ -241,10 +242,10 @@ def _portfolio():
   other, and how the same assets look under three weighting rules that need no forecast.</p>
 ''' + tool('portfolio',
         ('Holdings',
-            field('assets', 'Assets: name, weight %, annual volatility %', '\n'.join(f'{a}, {b}, {c}' for a, b, c in ASSETS), 'One per line. Negative weights are short positions. You can paste three columns from a spreadsheet.', 'assets'),
+            field('assets', 'Assets: name, weight %, annual volatility %', '\n'.join(f'{a}, {b}, {c}' for a, b, c in ASSETS), 'One per line. Negative weights are short positions. You can paste three columns from a spreadsheet.', 'assets', private=True),
             field('corr', 'Correlation matrix', '\n'.join('  '.join(f'{x:g}' for x in r) for r in CORR), 'Same order as the assets. Rows of numbers separated by spaces, tabs or commas.', 'matrix')),
         ('Loss estimate',
-            field('value', 'Portfolio value', 100000, 'Any currency. Used only for the loss estimate.', lo=0),
+            field('value', 'Portfolio value', 100000, 'Any currency. Used only for the loss estimate.', lo=0, private=True),
             field('days', 'Loss horizon (trading days)', 21, '21 is about a month.', 'int', 1, 252),
             field('conf', 'Loss confidence (%)', 95, 'A loss larger than this is expected in the remaining share of periods.', 'pct', 50.1, 99.99))
     ) + f'''
@@ -304,7 +305,7 @@ def _position():
   hides: what a price gap does, and how likely a long losing run is.</p>
 ''' + tool('position',
         ('Account',
-            field('equity', 'Account value', eq, 'Any currency.', lo=0),
+            field('equity', 'Account value', eq, 'Any currency.', lo=0, private=True),
             field('risk', 'Risk on this trade (%)', 1, 'Share of the account lost if the stop is hit.', 'pct', 0.001, 99)),
         ('Trade',
             field('entry', 'Entry price', e, '', lo=0),
@@ -385,7 +386,7 @@ def _drawdown():
         ('Series',
             select('mode', 'The numbers are', [('returns', 'Returns, in %'), ('values', 'Account or index values')], 'returns', 'Returns are compounded. Values are used as they are.', 'text'),
             select('ppy', 'Observations are', [('12', 'Monthly'), ('252', 'Daily'), ('52', 'Weekly'), ('4', 'Quarterly'), ('1', 'Yearly')], '12', 'For the annualised return in the Calmar ratio.'),
-            field('series', 'Returns or values, oldest first', ' '.join(str(r) for r in RETURNS), 'Separated by spaces, commas or lines. A column pasted from a spreadsheet works.', 'list')),
+            field('series', 'Returns or values, oldest first', ' '.join(str(r) for r in RETURNS), 'Separated by spaces, commas or lines. A column pasted from a spreadsheet works.', 'list', private=True, file=True)),
         ('Recovery',
             field('rate', 'Growth per period while recovering (%)', 1, 'Used to estimate how long recovery takes.', 'pct', -99, 1000))
     ) + f'''

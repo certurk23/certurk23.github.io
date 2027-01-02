@@ -9,6 +9,7 @@ exclude:
   - ADSENSE_READINESS_REPORT.md
   - CONTENT_QUALITY_AUDIT.md
   - docs
+  - private
   - scripts
   - deploy.sh
   - requirements.txt

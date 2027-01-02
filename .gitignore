@@ -1,5 +1,7 @@
 .claude/
 *.local.json
+# Private growth work: reports, outreach drafts, AI visibility logs. Never published.
+private/
 .DS_Store
 Thumbs.db
 

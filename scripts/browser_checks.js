@@ -106,7 +106,7 @@ const settled = p => p.waitForFunction(() => [...document.fonts].some(f => /Plex
     const p = await open('/tools/portfolio-risk-calculator.html'), b = p.locator('.q-dd > button', { hasText: 'Tools' });
     await p.mouse.move(5, 600); await b.click();
     assert.equal(await b.getAttribute('aria-expanded'), 'true');
-    assert.equal(await p.locator('#menu-tools a').count(), 8);
+    assert.ok(await p.locator('#menu-tools a').count() >= 8);
     await p.locator('#menu-tools a[aria-current=page]').waitFor();      // the menu fades in
     assert.equal(await p.locator('#menu-tools a[aria-current=page]').innerText(), 'Portfolio risk');
     await p.keyboard.press('Escape'); assert.equal(await b.getAttribute('aria-expanded'), 'false');
@@ -198,20 +198,31 @@ const settled = p => p.waitForFunction(() => [...document.fonts].some(f => /Plex
   });
 
   // --- calculators: the page's worked example was computed in Python ---
+  // shared: the changed field is allowed in a link. Otherwise the link must not contain it.
   const TOOLS = {
-    'deflated-sharpe-ratio': { example: [/DSR = ([\d.]+%)/, 0], change: ['trials', '1000'], bad: ['kurt', '1.05', /kurtosis must be at least/], empty: 'n' },
-    'sharpe-ratio-confidence': { example: [/so (\d+) months/, 2], change: ['sr', '0.5'], bad: ['rho', '2', /or less/], empty: 'n' },
-    'portfolio-risk': { example: [/Portfolio volatility is ([\d.]+%)/, 0], change: ['assets', 'A, 50, 10\nB, 50, 10\nC, 0, 1\nD, 0, 1\nE, 0, 1'], bad: ['corr', '1 0.5\n0.4 1', /correlation matrix has 2 rows/], empty: 'assets' },
-    'position-size': { example: [/rounded down to (\d+)/, 0], change: ['stop', '47'], bad: ['target', '40', /above the entry/], empty: 'entry' },
-    'drawdown-recovery': { example: [/worst fall is ([\d.]+%)/, 0], change: ['series', '10 -50 20'], bad: ['series', '5 -100 3', /cannot continue from zero/], empty: 'series' },
-    'transaction-cost': { example: [/= ([\d.]+%)\nSharpe/, 0], change: ['turnover', '100'], bad: ['vol', '0', /or more/], empty: 'gross' } };
+    'deflated-sharpe-ratio-calculator': { example: [/DSR = ([\d.]+%)/, 0], change: ['trials', '1000'], bad: ['kurt', '1.05', /kurtosis must be at least/], empty: 'n' },
+    'sharpe-ratio-confidence-calculator': { example: [/so (\d+) months/, 2], change: ['sr', '0.5'], bad: ['rho', '2', /or less/], empty: 'n' },
+    'portfolio-risk-calculator': { example: [/Portfolio volatility is ([\d.]+%)/, 0], change: ['assets', 'A, 50, 10\nB, 50, 10\nC, 0, 1\nD, 0, 1\nE, 0, 1'], bad: ['corr', '1 0.5\n0.4 1', /correlation matrix has 2 rows/], empty: 'assets' },
+    'position-size-calculator': { example: [/rounded down to (\d+)/, 0], change: ['stop', '47'], bad: ['target', '40', /above the entry/], empty: 'entry' },
+    'drawdown-recovery-calculator': { example: [/worst fall is ([\d.]+%)/, 0], change: ['series', '10 -50 20'], bad: ['series', '5 -100 3', /cannot continue from zero/], empty: 'series' },
+    'transaction-cost-calculator': { example: [/= ([\d.]+%)\nSharpe/, 0], change: ['turnover', '100'], bad: ['vol', '0', /or more/], empty: 'gross' },
+    'risk-of-ruin-calculator': { example: [/trades\) = ([\d.]+%)/, 0, 0.06], change: ['risk', '5'], bad: ['win', '120', /or less/], empty: 'n' },
+    'kelly-criterion-calculator': { example: [/or ([\d.]+%) of the account/, 0], change: ['win', '70'], bad: ['avgloss', '0', /above zero/], empty: 'avgwin' },
+    'trading-expectancy-calculator': { example: [/= (-?[\d.]+) per trade/, 0], change: ['list', '100 -50 80 -60 120 -40 30'], bad: ['list', '1 2 3 4 5', /losing trade/], empty: 'n' },
+    'cagr-calculator': { example: [/= ([\d.]+%)\nafter/, 0], change: ['years', '9'], bad: ['years', '0', /above zero/], empty: 'end' },
+    'sortino-ratio-calculator': { example: [/sqrt\(12\) = ([\d.]+)\nSharpe/, 0], change: ['target', '8'], bad: ['series', '1 2 3', /no downside/], empty: 'series' },
+    'correlation-matrix-calculator': { example: [/pairs = ([\d.]+)/, 0], change: ['method', 'spearman'], bad: ['data', 'a,b\n1,2\n3', /Line 3 has 1/], empty: 'data' },
+    'rolling-returns-calculator': { example: [/= (\d+%)\n/, 0], change: ['w', '24'], bad: ['w', '500', /window must be/], empty: 'series' },
+    'strategy-robustness-analyzer': { example: [/parts that made money\s+= (\d+) of 6/, 2], change: ['series', '1 2 -1 3 1 2 -1 2 1 2 1 3 -1 2 1 2 1 1 2 3 1 2 -1 2 1 2 1 3 2 1'], bad: ['series', '1 2 3', /At least 24/], empty: 'series' },
+    'backtest-overfitting-calculator': { example: [/PBO\s+= (\d+%)/, 0], change: ['blocks', '6'], bad: ['data', '1 2\n3 4', /Too few rows/], empty: 'data' },
+    'portfolio-backtest-simulator': { example: [/- 1 = ([\d.]+%)/, 0], change: ['weights', '20 70 10'], bad: ['weights', '80 30 10', /add to 120/], empty: 'weights' } };
   await pool(Object.entries(TOOLS), 3, ([slug, t]) => check(`${slug}: agrees with Python, recalculates, refuses bad input, exports, shares`, async () => {
-    const p = await open(`/tools/${slug}-calculator.html`), tile = i => p.locator('.q-out .q-tile .v').nth(i).innerText();
+    const p = await open(`/tools/${slug}.html`), put = async (n, v) => (await p.locator(`[name=${n}]`).evaluate(e => e.tagName)) === 'SELECT' ? p.selectOption(`[name=${n}]`, v) : p.fill(`[name=${n}]`, v), tile = i => p.locator('.q-out .q-tile .v').nth(i).innerText();
     const want = (await text(p, 'main')).split('Worked example').pop().match(t.example[0]);
     assert.ok(want, 'no worked example value found');
-    assert.equal(parseFloat((await tile(t.example[1])).replace(/,/g, '')), parseFloat(want[1]), 'JavaScript and Python disagree');
+    const got = parseFloat((await tile(t.example[1])).replace(/,/g, '').replace('\u2212', '-')); assert.ok(Math.abs(got - parseFloat(want[1])) <= (t.example[2] || 1e-9), `JavaScript ${got} and Python ${want[1]} disagree`);
     const first = await text(p, '.q-read');
-    await p.fill(`[name=${t.change[0]}]`, t.change[1]);
+    await put(...t.change);
     assert.notEqual(await text(p, '.q-read'), first);
     assert.doesNotMatch(await text(p, '.q-out'), /NaN|undefined|Infinity/);
     await p.fill(`[name=${t.bad[0]}]`, t.bad[1]);
@@ -220,14 +231,53 @@ const settled = p => p.waitForFunction(() => [...document.fonts].some(f => /Plex
     assert.equal(await text(p, '.q-read'), first, 'reset must restore the example');
     await p.fill(`[name=${t.empty}]`, ''); assert.equal(await p.locator(`[name=${t.empty}]`).getAttribute('aria-invalid'), 'true');
     await p.fill(`[name=${t.empty}]`, 'abc'); assert.ok(!(await p.locator('.q-res').isVisible()));
-    await p.locator('button[type=reset]').click(); await p.fill(`[name=${t.change[0]}]`, t.change[1]);
+    await p.locator('button[type=reset]').click(); await put(...t.change);
     const changed = await text(p, '.q-read');
     const [d] = await Promise.all([p.waitForEvent('download'), p.locator('[data-act=csv]').click()]);
     const csv = fs.readFileSync(await d.path(), 'utf8'); assert.match(csv, /^section,name,value\ninput,/); assert.match(csv, /\nresult,/); assert.doesNotMatch(csv, /NaN|undefined/);
     await p.locator('[data-act=link]').click();
-    const q = await c.newPage(); await q.goto(p.url()); assert.equal(await text(q, '.q-read'), changed, 'a shared link must reproduce the result');
+    await p.locator('[data-act=link][data-url]').waitFor();
+    const link = await p.locator('[data-act=link]').getAttribute('data-url'), hidden = await p.locator(`[name=${t.change[0]}]`).evaluate(e => e.hasAttribute('data-private'));
+    const q = await c.newPage(); await q.goto(link); assert.equal(await text(q, '.q-read'), hidden ? first : changed, 'a shared link must reproduce the scenario and nothing private');
+    if (hidden) assert.ok(!link.includes(t.change[0] + '='), 'private field in a link');
+    assert.equal(new URL(q.url()).hash, '', 'inputs must not stay in the address bar'); assert.equal(new URL(p.url()).hash, '');
+    for (const n of await p.locator('[data-private]').evaluateAll(es => es.map(e => e.name))) assert.ok(!link.includes(n + '='), n + ' is private and in the link');
     await q.close(); await p.close();
   }));
+  await check('Monte Carlo simulator: exact figures, same seed, cancel, files, downloads, private links', async () => {
+    const p = await open('/tools/monte-carlo-trading-simulator.html'), tile = i => p.locator('.q-out .q-tile .v').nth(i).innerText(), done = () => p.waitForFunction(() => /^Done/.test(document.getElementById('mcSay').textContent) && !document.querySelector('.q-out.stale'));
+    await done(); const ex = (await text(p, 'main')).split('Worked example').pop();
+    assert.ok(Math.abs(parseFloat(await tile(1)) - parseFloat(ex.match(/wins\s+= ([\d.]+)%/)[1])) < 1.6, 'share below the start'); assert.ok(Math.abs(parseFloat(await tile(2)) - parseFloat(ex.match(/losing half\s+= ([\d.]+)%/)[1])) < 0.35, 'ruin');
+    const med = parseFloat((await tile(0)).replace(/,/g, '')), want = parseFloat(ex.match(/= ([\d,]+)\nmean/)[1].replace(/,/g, '')); assert.ok(Math.abs(med / want - 1) < 0.06, med + ' vs ' + want);
+    const first = await text(p, '.q-read'); assert.match(await text(p, '#mc-more'), /Ruin, exact/i);
+    await p.fill('[name=seed]', '43'); assert.match(await text(p, '#mcSay'), /Run again/); await p.locator('#mcRun').click(); await done(); assert.notEqual(await text(p, '.q-read'), first);
+    await p.fill('[name=seed]', '42'); await p.locator('#mcRun').click(); await done(); assert.equal(await text(p, '.q-read'), first, 'same seed, same result');
+    await p.fill('[name=capital]', '987654'); await p.fill('[name=n]', '1000'); await p.fill('[name=sims]', '100000'); await p.locator('#mcRun').click(); await p.locator('#mcStop').click(); assert.match(await text(p, '#mcSay'), /Cancelled/);
+    await p.fill('[name=sims]', '2000'); await p.locator('#mcRun').click(); await done();
+    await p.locator('#mcLink').click(); await p.locator('#mcLink[data-url]').waitFor(); const link = await p.locator('#mcLink').getAttribute('data-url'); assert.match(link, /n=1000/); assert.doesNotMatch(link, /987654|capital|trades=/);
+    for (const mode of ['bootstrap', 'block', 'shuffle']) { await p.selectOption('[name=mode]', mode); await p.locator('#mcRun').click(); await done(); assert.doesNotMatch(await text(p, '.q-out'), /NaN|undefined|Infinity/); }
+    assert.match(await text(p, '.q-read'), /cannot change where they end/);
+    await p.locator('input[type=file]').setInputFiles({ name: 't.csv', mimeType: 'text/csv', buffer: Buffer.from('date,profit,fee\n2026-01-02,120,1\n2026-01-03,-80,1\n2026-01-04,60,1\n') }); await p.waitForFunction(() => /^3 trades read from "profit"/.test(document.getElementById('mcRead').textContent));
+    await p.locator('input[type=file]').setInputFiles({ name: 'bad.csv', mimeType: 'text/csv', buffer: Buffer.from('profit\n1\noops\n3\n') }); await p.waitForFunction(() => /line 3 \("oops"\)/.test(document.getElementById('f-trades-err').textContent)); assert.ok(!(await p.locator('.q-res').isVisible()));
+    await p.locator('button[type=reset]').click(); await done();
+    const [d] = await Promise.all([p.waitForEvent('download'), p.locator('#mcCsv').click()]), csv = fs.readFileSync(await d.path(), 'utf8'); assert.match(csv, /^# Hypothetical simulation/); assert.match(csv, /\ntrade,p05,p25,median,p75,p95\n0,10000,/); assert.doesNotMatch(csv, /NaN|undefined/);
+    const [g] = await Promise.all([p.waitForEvent('download'), p.locator('#mcFan .q-save').click()]), png = fs.readFileSync(await g.path()); assert.equal(png.toString('latin1', 1, 4), 'PNG'); assert.ok(png.length > 20000); await p.close();
+  });
+  await check('charts on research pages can be saved as images', async () => {
+    const p = await open('/indices/signal-breadth.html'); const [d] = await Promise.all([p.waitForEvent('download'), p.locator('.q-save').first().click()]);
+    assert.match(d.suggestedFilename(), /^quantmedia-.*\.png$/); assert.ok(fs.statSync(await d.path()).size > 20000); await p.close();
+  });
+  await check('no sideways scrolling with a classic scrollbar, 1024 to 1920 px', async () => {
+    const b2 = await chromium.launch({ executablePath: CHROME, headless: true, ignoreDefaultArgs: ['--hide-scrollbars'] }), bad = [];
+    for (const width of [1024, 1280, 1440, 1920]) { const x = await b2.newContext({ viewport: { width, height: 900 } }); await x.route(u => !u.href.startsWith(base), r => r.abort()); const p = await x.newPage();
+      for (const u of ['/', '/papers.html', '/quantum-signals.html', '/tools/', '/tools/monte-carlo-trading-simulator.html']) { await p.goto(base + u, { waitUntil: 'load' }); const o = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); if (o > 0) bad.push(u + ' at ' + width + ': ' + o + ' px'); } await x.close(); }
+    await b2.close(); assert.deepEqual(bad, []);
+  });
+  await check('signals on a phone: the first stock is on the first screen, filters open on request', async () => {
+    const m = await context({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true }), p = await m.newPage(); await p.goto(base + '/quantum-signals.html'); await settled(p);
+    assert.ok(await p.evaluate(() => document.querySelector('#signalBody tr').getBoundingClientRect().top) < 812); assert.ok(!(await p.locator('[data-filter=sector]').isVisible()));
+    await p.locator('.q-fbtn').click(); await p.selectOption('[data-filter=score]', '24'); assert.match(await text(p, '.q-fbtn'), /\(1 on\)/); await p.locator('.q-fbtn').click(); assert.ok(!(await p.locator('[data-filter=sector]').isVisible())); assert.match(await text(p, '[data-count]'), /Showing \d+ of/); await m.close();
+  });
   await check('PSR calculator: the search-visible original still works, now with frequency', async () => {
     const p = await open('/tools/probabilistic-sharpe-ratio-calculator.html');
     assert.equal(await text(p, '#psr-value'), '99.81%');

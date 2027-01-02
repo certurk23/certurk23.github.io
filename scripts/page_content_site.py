@@ -95,7 +95,7 @@ def listing(items):
 def instruments(items):
     """Calculators as a compact index, each with its own symbol."""
     return '<ul class="q-inst">' + ''.join(
-        f'<li>{icons.tool(i["url"][7:-len("-calculator.html")])}<h3><a href="{i["url"]}">{esc(i["title"])}</a></h3><p>{esc(i["summary"])}</p></li>' for i in items) + '</ul>'
+        f'<li>{icons.tool(i["url"])}<h3><a href="{i["url"]}">{esc(i["title"])}</a></h3><p>{esc(i["summary"])}</p></li>' for i in items) + '</ul>'
 
 
 AUTHOR = ('<div class="q-author"><div><b><a href="/author/cemil-erturk.html">Cemil Ertürk</a></b>'
@@ -147,7 +147,7 @@ def home():
 
   <section class="q-sec"><div class="q-sh"><h2>{K.words(K.count('tool')).capitalize()} calculators that show their working</h2><a href="/tools/">All calculators</a></div>
   <p class="q-sub">Each one prints every intermediate step, explains what the answer does not cover, and is tested against values computed separately in Python.</p>
-{instruments(K.of('tool'))}</section>
+{instruments([K.BY_URL[f'/tools/{s}.html'] for s in ('monte-carlo-trading-simulator', 'portfolio-backtest-simulator', 'risk-of-ruin-calculator', 'backtest-overfitting-calculator', 'kelly-criterion-calculator', 'deflated-sharpe-ratio-calculator', 'position-size-calculator', 'correlation-matrix-calculator')])}</section>
 
   <section class="q-band"><div class="q-sh"><h2>We publish what goes wrong</h2></div>
   <p class="q-sub">Most finance sites show you results. We also show you the mistakes, because that is how you can judge the rest.</p>
@@ -163,7 +163,7 @@ def home():
 
   <section class="q-news"><h2 id="newsletter">Hear about new work</h2>
   <p>New research appears in the <a href="/feed.xml">feed</a>, which any feed reader can follow. To hear by email instead,
-  <a href="mailto:contact@quantmedia.io?subject=Research%20updates">write to contact@quantmedia.io</a> with the subject &ldquo;Research updates&rdquo;, and we will write when something new is published. There is no schedule and no daily mail.</p></section>
+  <a href="mailto:contact@quantmedia.io?subject=Research%20updates" data-track="newsletter_signup">write to contact@quantmedia.io</a> with the subject &ldquo;Research updates&rdquo;, and we will write when something new is published. There is no schedule and no daily mail.</p></section>
 '''
 
 
@@ -197,11 +197,16 @@ def library():
 
 def tools_hub():
     groups = [
-        ('Is this track record real?', 'Three questions about a Sharpe ratio. Start with the first if you have one strategy, the second if you picked the best of several, the third if you want a range or a target length.',
-         ['probabilistic-sharpe-ratio', 'deflated-sharpe-ratio', 'sharpe-ratio-confidence']),
-        ('How much can I lose?', 'Risk in a portfolio, in a single position, and over time.', ['portfolio-risk', 'position-size', 'drawdown-recovery']),
-        ('Does it survive trading?', 'What is left of a backtest after the market charges for it.', ['transaction-cost'])]
-    body = ''.join(f'<section class="q-sec"><div class="q-sh"><h2>{t}</h2></div><p class="q-sub">{d}</p>' + instruments([K.BY_URL[f'/tools/{s}-calculator.html'] for s in slugs]) + '</section>' for t, d, slugs in groups)
+        ('Simulate a strategy', 'What the same edge could have produced, and what a portfolio did produce.', ['monte-carlo-trading-simulator', 'portfolio-backtest-simulator']),
+        ('How much should I risk?', 'Start with expectancy: without an edge no size works. Then look at ruin and Kelly for the limit, and position size for the order.',
+         ['trading-expectancy-calculator', 'risk-of-ruin-calculator', 'kelly-criterion-calculator', 'position-size-calculator']),
+        ('Is this backtest real?', 'Use the first if you kept the results of every version, the second if you know only how many you tried, the third if you have one return series.',
+         ['backtest-overfitting-calculator', 'deflated-sharpe-ratio-calculator', 'strategy-robustness-analyzer', 'probabilistic-sharpe-ratio-calculator', 'sharpe-ratio-confidence-calculator']),
+        ('What is in my portfolio?', 'Which holdings move together, and which one carries the risk.', ['correlation-matrix-calculator', 'portfolio-risk-calculator']),
+        ('Measure a return series', 'From a list of returns or values.', ['cagr-calculator', 'rolling-returns-calculator', 'sortino-ratio-calculator', 'drawdown-recovery-calculator']),
+        ('Does it survive trading?', 'What is left of a backtest after the market charges for it.', ['transaction-cost-calculator'])]
+    assert sorted(x for *_, g in groups for x in g) == sorted(i['url'][7:-5] for i in K.of('tool'))
+    body = ''.join(f'<section class="q-sec"><div class="q-sh"><h2>{t}</h2></div><p class="q-sub">{d}</p>' + instruments([K.BY_URL[f'/tools/{s}.html'] for s in slugs]) + '</section>' for t, d, slugs in groups)
     return f'''
   <p class="qm-lede">{K.words(K.count('tool')).capitalize()} free calculators for checking a strategy before you trust it. They run in your browser, need no account and send your numbers nowhere.</p>
 {body}
@@ -209,10 +214,11 @@ def tools_hub():
   <h2>How they are checked</h2>
   <ul>
     <li><strong>Against a second implementation.</strong> Expected values are computed in Python, using different methods where possible: a direct search instead of a formula for the minimum track record, every possible sequence counted for losing runs, full matrix algebra for portfolio risk.</li>
+    <li><strong>Against every possible outcome.</strong> The trading simulator and the ruin calculator are compared with small cases in which every sequence of trades is listed and counted.</li>
     <li><strong>Against known answers.</strong> Perfectly correlated assets must show no diversification. A strategy traded at its break-even turnover must earn exactly zero.</li>
     <li><strong>Against bad input.</strong> Impossible values, such as a kurtosis below its mathematical minimum or correlations that contradict each other, get an explanation instead of a number.</li>
   </ul>
-  <p>The <a href="https://github.com/certurk23/certurk23.github.io/blob/main/assets/qm-math.js">formulas</a>, <a href="https://github.com/certurk23/certurk23.github.io/blob/main/scripts/test_tools.js">tests</a> and
+  <p>The <a href="https://github.com/certurk23/certurk23.github.io/blob/main/assets/qm-math.js">formulas</a>, <a href="https://github.com/certurk23/certurk23.github.io/tree/main/scripts">tests</a> and
   <a href="https://github.com/certurk23/certurk23.github.io/blob/main/scripts/tool_references.py">reference values</a> are public. The tools are for education and research, not investment advice.</p>
 '''
 
@@ -224,7 +230,7 @@ SEARCH = '''
   <noscript><p>Search needs JavaScript. The <a href="/papers.html">research library</a> and the <a href="/tools/">calculators</a> list everything.</p></noscript>
   <script>
   (function(){
-    var box=document.getElementById('q'),out=document.getElementById('qr'),note=document.getElementById('qn'),items=null;
+    var box=document.getElementById('q'),out=document.getElementById('qr'),note=document.getElementById('qn'),items=null,wait;
     function el(t,s){var e=document.createElement(t);e.textContent=s;return e;}
     function run(){
       if(!items)return;
@@ -240,9 +246,10 @@ SEARCH = '''
         var li=document.createElement('li'),h=document.createElement('h2'),a=el('a',i.t);a.href=i.u;h.appendChild(a);li.appendChild(h);li.appendChild(el('p',i.s));var m=el('div',i.c);m.className='m';li.appendChild(m);out.appendChild(li);
       });
       note.textContent=!q?items.length+' pages indexed.':hits.length?hits.length+(hits.length===1?' result':' results'):'Nothing matches \\u201c'+box.value.trim()+'\\u201d. Try one word, such as Sharpe, breadth or slippage.';
-      try{history.replaceState(null,'',q?'?q='+encodeURIComponent(box.value.trim()):location.pathname);}catch(e){}
+      try{history.replaceState(null,'',location.pathname+(q?'#q='+encodeURIComponent(box.value.trim()):''));}catch(e){}
+      clearTimeout(wait);if(q)wait=setTimeout(function(){if(window.QMSite)window.QMSite.track('internal_search',{results:hits.length?hits.length>5?'6 or more':'1 to 5':'none'});},1500);
     }
-    box.value=new URLSearchParams(location.search).get('q')||'';
+    box.value=new URLSearchParams(location.hash.slice(1)).get('q')||new URLSearchParams(location.search).get('q')||'';
     fetch('/assets/search-index.json').then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){items=d;run();}).catch(function(){note.textContent='The search index did not load. Reload the page, or browse the research library.';});
     box.addEventListener('input',run);box.focus();
   })();
@@ -269,9 +276,11 @@ def signals():
     return f'''
   <p class="qm-lede">After each US close we score <strong>{U} liquid US-listed stocks</strong> on <strong>{NS} technical checks</strong>. A stock that passes <strong>{T} or more</strong> is listed as BUY. Anything below the threshold is WATCH. The label describes recent price behaviour. It is not a recommendation, and it has no verified trading record.</p>
   <nav class="q-jump" aria-label="Sections"><a href="#signals">The BUY list</a><a href="#changes">What changed</a><a href="#spread">Score spread</a><a href="#excluded">Not scored</a><a href="#decision-logic">How the scan decides</a><a href="#limits">What a BUY does not tell you</a></nav>
+  <div class="q-sigtop">
 {region('SIGNALS_SUMMARY')}
   <div class="q-lhead"><h2 id="signals">The BUY list</h2>
   <div class="q-toolbar" data-filters="signalTable">
+    <button class="q-btn alt q-fbtn" type="button" aria-expanded="false">Filter the list</button>
     <label>Symbol or sector<input type="search" data-filter="name" autocomplete="off"></label>
     <label>Sector<select data-filter="sector"><option value="">All</option>{region('SECTOR_OPTIONS')}</select></label>
     <label>At least<select data-filter="score" data-min><option value="">{T} checks</option><option value="{T + 1}">{T + 1}</option><option value="{T + 2}">{T + 2}</option><option value="{T + 3}">{T + 3}</option></select></label>
@@ -282,6 +291,7 @@ def signals():
   <div class="q-scroll q-page" tabindex="0" role="region" aria-label="BUY list"><table class="q-table q-sig cap" id="signalTable" data-view="0" data-sortable>
     <caption>End-of-day figures for the session above. Column meanings are explained below the table.</caption>
     <thead><tr>{th}</tr></thead><tbody id="signalBody">{region('SIGNALS_ROWS')}</tbody></table></div>
+  </div>
   <div class="q-btns"><a class="q-btn alt" href="/data/latest_scan.csv" download>All scores for this session (CSV)</a><a class="q-btn alt" href="/data/quantum_signals.json" download>Full scan (JSON)</a></div>
 
   <h2 id="changes">What changed since the last scan</h2>
@@ -493,7 +503,7 @@ def about():
   <h2>What you will find here</h2>
   <ul>
     <li><strong><a href="/papers.html">Research</a>.</strong> {sum(K.count(k) for k in K.RESEARCH)} pieces, from short explainers to simulations and studies of our own data.</li>
-    <li><strong><a href="/tools/">Calculators</a>.</strong> {K.words(K.count('tool')).capitalize()} free tools for Sharpe ratios, portfolio risk, position size, drawdowns and trading costs.</li>
+    <li><strong><a href="/tools/">Calculators</a>.</strong> {K.words(K.count('tool')).capitalize()} free tools: a Monte Carlo trading simulator, a portfolio backtester, and calculators for position size, ruin, overfitting, Sharpe ratios, drawdowns and costs.</li>
     <li><strong><a href="/quantum-signals.html">A daily scan</a></strong> of {E['universe_count']} US stocks, with two indices built from it and <a href="/datasets.html">open data</a>.</li>
     <li><strong><a href="/reproducibility.html">Code</a>.</strong> {K.words(len(K.packages())).capitalize()} packages with {sum(K.packages().values())} tests, all public.</li>
   </ul>
@@ -510,7 +520,7 @@ def about():
         ('April to August 2026', 'The daily job failed unnoticed from 14 April because of a configuration error, and was repaired in August. The site now shows how old its data is'),
         ('April 2026', 'The current scan took effect: 30 checks, threshold 22'), ('Early 2026', 'First research papers and first version of the site')], num=False) + '''
   <h2>Funding</h2>
-  <p>The site has no income. It has applied for Google AdSense and does not currently show ads. There are no sponsors, affiliate links or paid posts. Details are in the <a href="/editorial-policy.html#funding">editorial policy</a>.</p>
+  <p>Google AdSense approved the site in January 2027, and some pages can show ads served by Google. That is the only way the site earns money. There are no sponsors, affiliate links or paid posts, and advertisers have no say in what is published. Details are in the <a href="/editorial-policy.html#funding">editorial policy</a>.</p>
   <h2>Contact</h2>
   <p>Questions and error reports are welcome at <a href="mailto:contact@quantmedia.io">contact@quantmedia.io</a>. The <a href="/contact.html">contact page</a> says what helps us act on them.</p>
 '''
@@ -538,30 +548,32 @@ CONTACT = '''
 '''
 
 PRIVACY = '''
-  <p class="qm-lede">What this site records when you visit, which outside services are involved, and how to say no. Last updated 1 January 2027.</p>
+  <p class="qm-lede">What this site records when you visit, which outside services are involved, and how to say no. Last updated 2 January 2027.</p>
   <h2>In short</h2>
   <ul>
     <li>There are no accounts, and we keep no database of visitors.</li>
     <li>Calculator inputs stay in your browser.</li>
     <li>Google Analytics counts visits. In the EEA, the UK, Switzerland and Türkiye its cookies are off unless you agree.</li>
-    <li>No ads are shown at present.</li>
+    <li>Some pages can show ads from Google AdSense. In the same regions, advertising cookies are off unless you agree.</li>
   </ul>
   <h2>Who is responsible</h2>
   <p>Cemil Ertürk operates quantmedia.io and is responsible for the data described here. Contact: <a href="mailto:contact@quantmedia.io">contact@quantmedia.io</a>.</p>
   <h2>Analytics</h2>
-  <p>The site uses Google Analytics 4 to see which pages are read. It processes your approximate location, browser, device type, the pages you open, the page you came from, and a few events: that a calculator was used, that the signal table was filtered, or that a data file was downloaded. The numbers you type into a calculator are never included. Google Analytics 4 does not store IP addresses.</p>
+  <p>The site uses Google Analytics 4 to see which pages are read. It processes your approximate location, browser, device type, the pages you open, the page you came from, and a few events: that a calculator or simulation was run, that the signal table was filtered, that the site search was used, or that a file, chart, citation, code example or link was downloaded or copied. What you type is never included: no calculator inputs, no uploaded files and no search words. Google Analytics 4 does not store IP addresses.</p>
   <p>If you are in the European Economic Area, the United Kingdom, Switzerland or Türkiye, analytics and advertising storage is switched off by default through Google&rsquo;s Consent Mode. Google then receives signals without cookies, which it uses for aggregate estimates. Elsewhere, analytics cookies are used. Anyone can block them in the browser or with <a href="https://tools.google.com/dlpage/gaoptout" rel="noopener">Google&rsquo;s opt-out add-on</a>. Google describes its processing in its <a href="https://policies.google.com/privacy" rel="noopener">privacy policy</a>.</p>
   <h2>Advertising</h2>
-  <p>We have applied to show ads through Google AdSense. The AdSense script loads on some pages so that Google can review the site, but no ads are served today. If that changes:</p>
+  <p>Google AdSense approved this site in January 2027. The AdSense script loads on some pages, and those pages can show ads served by Google and its partners. Ads are labelled, and nobody pays for a place in our research or data.</p>
   <ul>
     <li>Third-party vendors, including Google, use cookies to serve ads based on your earlier visits to this website or other websites.</li>
     <li>Google&rsquo;s use of advertising cookies enables it and its partners to serve ads to you based on your visits to this site and other sites on the internet.</li>
     <li>Those parties may also place and read cookies, use web beacons, or collect IP addresses as a result of ads being served here.</li>
     <li>You can turn off personalised ads in <a href="https://adssettings.google.com" rel="noopener">Google Ads Settings</a>, and those of other vendors at <a href="https://www.aboutads.info/choices/" rel="noopener">aboutads.info</a>.</li>
-    <li>Visitors in the EEA, the UK and Switzerland will be asked for consent first, through a consent tool certified by Google.</li>
-    <li>This page will name the ad networks in use, with links to their own policies, before ads appear.</li>
+    <li>In the EEA, the UK, Switzerland and Türkiye, advertising storage stays off unless you have agreed through a consent message. Google may still show ads that are not based on your earlier visits.</li>
+    <li>Google AdSense is the only ad network this site works with. Google <a href="https://support.google.com/adsense/answer/9012903" rel="noopener">lists the ad technology providers</a> it may use, with links to their policies.</li>
   </ul>
   <p>Google explains how it uses data from sites like this one <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">here</a>.</p>
+  <h2>Calculators and files you open</h2>
+  <p>Calculators and the trading simulator run in your browser. A file you open or a list you paste is read there, kept in memory and gone when you close the page. It is not uploaded, stored or added to shared links.</p>
   <h2>Email</h2>
   <p>If you write to us, we receive your address and your message, and use them to reply. If you ask for research updates, we keep your address to send them. To be removed, write to us and we will delete it. There are no forms on this site that collect personal data.</p>
   <h2>Other services</h2>
@@ -577,5 +589,5 @@ PRIVACY = '''
   <h2>Children</h2>
   <p>The site is meant for adults and is not directed at children under 16.</p>
   <h2>Changes</h2>
-  <p>When this policy changes, the date at the top changes with it. January 2027: added consent defaults by region, GitHub Pages and Google Fonts; removed the newsletter form and the data providers that are no longer used.</p>
+  <p>When this policy changes, the date at the top changes with it. 2 January 2027: Google AdSense approved the site, so the advertising section now describes ads that can appear; listed the new usage events. 1 January 2027: added consent defaults by region, GitHub Pages and Google Fonts; removed the newsletter form and the data providers that are no longer used.</p>
 '''

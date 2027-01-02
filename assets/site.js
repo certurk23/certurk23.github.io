@@ -7,7 +7,8 @@
   function $(s, c) { return (c || d).querySelector(s); }
   function $$(s, c) { return Array.prototype.slice.call((c || d).querySelectorAll(s)); }
 
-  /* Usage events, only if analytics is on the page. Counts, no inputs. */
+  /* Usage events, only if analytics is on the page. What happened, never what was
+     typed: no input values, file contents, search words or link fragments. */
   function track(name, params) {
     if (typeof window.gtag === 'function') window.gtag('event', name, params || {});
   }
@@ -90,7 +91,13 @@
     var table = d.getElementById(bar.getAttribute('data-filters')), used = false;
     if (!table) return;
     var rows = Array.prototype.slice.call(table.tBodies[0].rows);
-    var count = $('[data-count]', bar.parentNode);
+    var count = $('[data-count]', bar.parentNode), fbtn = $('.q-fbtn', bar);
+    if (fbtn) fbtn.addEventListener('click', function () {
+      var open = bar.classList.toggle('open');
+      fbtn.setAttribute('aria-expanded', String(open));
+      fbtn.textContent = fbtn.textContent.replace(/^(Hide filters|Filter the list)/, open ? 'Hide filters' : 'Filter the list');
+      if (open) $('input,select', bar).focus({ preventScroll: true });
+    });
     function apply() {
       var shown = 0;
       rows.forEach(function (r) {
@@ -105,9 +112,13 @@
         r.hidden = !ok;
         shown += ok ? 1 : 0;
       });
+      if (fbtn) {
+        var on = $$('[data-filter]', bar).filter(function (c) { return c.type === 'checkbox' ? c.checked : c.value.trim(); }).length;
+        fbtn.textContent = (bar.classList.contains('open') ? 'Hide filters' : 'Filter the list') + (on ? ' (' + on + ' on)' : '');
+      }
       if (count) count.textContent = shown === rows.length
         ? 'Showing all ' + rows.length + ' rows.' : 'Showing ' + shown + ' of ' + rows.length + ' rows.';
-      if (!used) { used = true; track('signal_filter', { page: location.pathname }); }
+      if (!used) { used = true; track('signal_filter_used', { page: location.pathname }); }
     }
     $$('[data-filter]', bar).forEach(function (c) { c.addEventListener('input', apply); });
   });
@@ -222,13 +233,82 @@
       navigator.clipboard.writeText(src.textContent.trim()).then(function () {
         var old = b.textContent; b.textContent = 'Copied';
         setTimeout(function () { b.textContent = old; }, 1600);
+        track(b.getAttribute('data-track') || 'citation_copy', { page: location.pathname });
       });
     });
   });
+  $$('a[data-track]').forEach(function (a) { a.addEventListener('click', function () { track(a.getAttribute('data-track'), { method: 'email link opened' }); }); });
+  /* Code examples: a copy button on each block that is a program. */
+  $$('.q-body pre,.q-body .qm-formula').forEach(function (p) {
+    if (!/^(import |from \w+(\.\w+)* import |def )/m.test(p.textContent) || p.closest('.q-steps')) return;
+    var b = d.createElement('button'), box = p.closest('.code-wrap') || p;
+    b.type = 'button'; b.className = 'qm-copy q-codecopy'; b.textContent = 'Copy code';
+    b.addEventListener('click', function () {
+      navigator.clipboard.writeText(p.textContent.trim() + '\n\n# From ' + location.origin + location.pathname + '\n').then(function () {
+        b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy code'; }, 1600);
+        track('research_code_copy', { page: location.pathname });
+      });
+    });
+    box.parentNode.insertBefore(b, box.nextSibling);
+  });
   d.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href^="/data/"],a[download]');
-    if (a) track('dataset_download', { file: a.getAttribute('href').slice(0, 80) });
+    if (a && !/^blob:/.test(a.href)) track('dataset_download', { file: a.getAttribute('href').slice(0, 80) });
   });
 
-  window.QMSite = { track: track, readout: readout };
+  /* ---- any chart can be saved as a picture, with its title and its source ---- */
+  function png(fig, done) {
+    var svg = $$('svg[role=img]', fig).filter(function (s) { return s.getBoundingClientRect().width > 0; })[0];
+    if (!svg) return;
+    var copy = svg.cloneNode(true), from = [svg].concat($$('*', svg)), to = [copy].concat($$('*', copy)), vb = svg.viewBox.baseVal;
+    from.forEach(function (e, i) {
+      var c = getComputedStyle(e);
+      to[i].setAttribute('style', ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linejoin', 'stroke-linecap', 'opacity', 'fill-opacity', 'font-size', 'font-weight', 'text-anchor', 'visibility', 'paint-order']
+        .map(function (k) { return k + ':' + c.getPropertyValue(k); }).join(';') + ';font-family:IBM Plex Sans,Arial,sans-serif');
+    });
+    copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); copy.setAttribute('width', vb.width * 2); copy.setAttribute('height', vb.height * 2); copy.removeAttribute('data-points');
+    var st = getComputedStyle(root), col = function (v) { return st.getPropertyValue(v).trim(); }, pad = 28, W = vb.width + 2 * pad, can = d.createElement('canvas'), x = can.getContext('2d');
+    var cap = $('figcaption', fig), sub = $('.sub', cap), t = $('.t', cap), title = t ? t.textContent : cap.firstChild.textContent, face = '"IBM Plex Sans",Arial,sans-serif';
+    function wrap(text, font) {
+      var out = [], line = ''; x.font = font;
+      text.trim().split(/\s+/).forEach(function (w) { if (line && x.measureText(line + ' ' + w).width > W - 2 * pad) { out.push(line); line = w; } else line += (line ? ' ' : '') + w; });
+      return out.concat(line);
+    }
+    var a = wrap(title, '600 17px ' + face), b = sub ? wrap(sub.textContent, '14px ' + face) : [], keys = $$('.q-legend span', fig), rows = [[]], lx = 0;
+    x.font = '14px ' + face;
+    keys.forEach(function (k) { var w = x.measureText(k.textContent).width + 46; if (lx && lx + w > W - 2 * pad) { rows.push([]); lx = 0; } rows[rows.length - 1].push([k, lx]); lx += w; });
+    var head = pad + a.length * 23 + b.length * 20 + (keys.length ? rows.length * 24 + 6 : 0) + 8, H = head + vb.height + 50;
+    can.width = W * 2; can.height = H * 2; x.scale(2, 2);
+    x.fillStyle = col('--s1'); x.fillRect(0, 0, W, H); x.textBaseline = 'alphabetic';
+    var y = pad + 8; x.fillStyle = col('--tx'); x.font = '600 17px ' + face; a.forEach(function (l) { x.fillText(l, pad, y); y += 23; });
+    x.fillStyle = col('--tx3'); x.font = '14px ' + face; b.forEach(function (l) { x.fillText(l, pad, y); y += 20; });
+    if (keys.length) { y += 5; rows.forEach(function (r) { r.forEach(function (q) {
+      var c = getComputedStyle($('i', q[0])), flat = parseFloat(c.height) > 3; x.fillStyle = x.strokeStyle = flat && c.backgroundColor !== 'rgba(0, 0, 0, 0)' ? c.backgroundColor : c.borderTopColor; x.lineWidth = 2;
+      if (c.borderRadius === '50%') { x.beginPath(); x.arc(pad + q[1] + 9, y - 5, 4.5, 0, 7); x.stroke(); } else if (flat) x.fillRect(pad + q[1] + 5, y - 10, 11, 11); else { x.setLineDash(c.borderTopStyle === 'dashed' ? [4, 4] : []); x.beginPath(); x.moveTo(pad + q[1], y - 5); x.lineTo(pad + q[1] + 18, y - 5); x.stroke(); x.setLineDash([]); }
+      x.fillStyle = col('--tx2'); x.font = '14px ' + face; x.fillText(q[0].textContent, pad + q[1] + 26, y); }); y += 24; }); }
+    x.strokeStyle = col('--ln2'); x.lineWidth = 1; x.beginPath(); x.moveTo(pad, H - 36.5); x.lineTo(W - pad, H - 36.5); x.stroke();
+    x.fillStyle = col('--tx3'); x.font = '13px ' + face; x.fillText('quantmedia.io' + location.pathname, pad, H - 15);
+    if (fig.closest('[data-hypothetical]')) { x.textAlign = 'right'; x.fillText('Hypothetical simulation', W - pad, H - 15); }
+    var img = new Image();
+    img.onload = function () { x.drawImage(img, pad, head, vb.width, vb.height); can.toBlob(function (blob) { done(blob, title); }, 'image/png'); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+  }
+  function figures(where) {
+    $$('.q-fig', where).forEach(function (fig) {
+      if ($('.q-save', fig) || !$('svg[role=img]', fig)) return;
+      var b = d.createElement('button'), cap = $('figcaption', fig);
+      b.type = 'button'; b.className = 'q-save'; b.textContent = 'Save image'; b.setAttribute('aria-label', 'Save image: ' + cap.firstChild.textContent);
+      b.addEventListener('click', function () {
+        png(fig, function (blob, title) {
+          var l = d.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'quantmedia-' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) + '.png';
+          d.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(l.href); }, 1000);
+          track('chart_download', { page: location.pathname });
+        });
+      });
+      fig.appendChild(b);
+    });
+  }
+  figures(d);
+
+  window.QMSite = { track: track, readout: readout, figures: figures };
 })();

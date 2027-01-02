@@ -146,16 +146,17 @@ having to take anything on trust.</p>
 <h2>Independence</h2>
 <p>QuantMedia is independently operated by {AUTHOR_NAME} and is not sponsored
 by, affiliated with, or paid by any fund, broker, exchange, data vendor or
-issuer. No paid placements, sponsored posts, affiliate links or gifted
-subscriptions appear anywhere on this site. No third party reviews or approves
+issuer. No sponsored posts, affiliate links or gifted subscriptions appear
+anywhere on this site. Ads served by Google are separate from the content and
+labelled as ads. No third party reviews or approves
 research before publication.</p>
 <p>If that changes, it will be disclosed on this page and on the affected page
 before publication, not afterwards.</p>
 
 <h2 id="funding">How this site is funded</h2>
-<p><strong>QuantMedia currently generates no revenue.</strong> There are no sponsorships, no paid placements, no affiliate links and no paid subscriptions, and nothing on this site has ever been written for payment.</p>
-<p>The site has applied to show ads through Google AdSense. The application has not been approved so far, and no ads are shown. If it is approved, advertising may appear on this site, and this page will say so. No other form of monetisation is planned at present.</p>
-<p>Whatever funding arrives later, the rule is fixed in advance: advertisers get no input into research topics, conclusions or publication timing, they are never shown content ahead of readers, and no revenue arrangement will depend on reaching any particular conclusion. Any change to this will be disclosed here before it takes effect, not after.</p>
+<p><strong>Advertising served by Google AdSense is the site&rsquo;s only source of income.</strong> Google approved the site in January 2027. Before that it earned nothing. There are no sponsorships, no affiliate links and no paid subscriptions, and nothing on this site has ever been written for payment.</p>
+<p>Google chooses the ads, and we do not pick or endorse the advertisers. Ads are kept out of calculator forms, charts, navigation and the signal tables. No other form of monetisation is planned at present.</p>
+<p>Advertisers get no input into research topics, conclusions or publication timing, they are never shown content ahead of readers, and no revenue arrangement will depend on reaching any particular conclusion. Any change to this will be disclosed here before it takes effect, not after.</p>
 
 <h2>No investment advice, and no positions disclosed as recommendations</h2>
 <p>Everything here is published for informational and educational purposes.
@@ -253,7 +254,7 @@ caught by executing the calculation, and the correction was published.</p>
 rules. No AI system is presented as an author.</p>
 
 <h2>Privacy and analytics</h2>
-<p>QuantMedia uses Google Analytics 4 for aggregate traffic measurement. The Google AdSense script loads on some pages so that Google can review the site. If ads are approved, advertising cookies would apply as described in the <a href="/privacy.html">privacy policy</a>. No accounts, logins or personal profiles are collected by this site.</p>
+<p>QuantMedia uses Google Analytics 4 for aggregate traffic measurement. Google AdSense serves ads on some pages, and its cookies are described in the <a href="/privacy.html">privacy policy</a>. No accounts, logins or personal profiles are collected by this site.</p>
 
 <div class="qm-related">
   <a href="/author/cemil-erturk.html">About the author</a>

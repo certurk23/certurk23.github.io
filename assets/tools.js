@@ -1,7 +1,10 @@
 /* Calculator pages. Each <form data-tool="name"> is read, validated, computed
    with QMath and rendered into the .q-out that follows it. Nothing is sent
    anywhere: a shared link keeps its inputs after the #, which browsers do not
-   transmit to the server. */
+   transmit to the server. Fields marked data-private (balances, holdings, return
+   series) are left out of links, and the # part is removed from the address bar as
+   soon as it is read, so that no script on the page can report it.
+   Other files add calculators to window.QMTools before the page has loaded. */
 (function () {
   'use strict';
   var M = window.QMath;
@@ -289,10 +292,35 @@
     }
   };
 
+  /* Counts per bin. o.bins: [from, to, count]; o.mark: [value, name] draws a line. */
+  function histogram(o) {
+    var W = CW, H = W < 480 ? 230 : 260, L = 46, R = 12, T = 24, B = 44, b = o.bins, a = b[0][0], z = b[b.length - 1][1], top = Math.max.apply(null, b.map(function (x) { return x[2]; })) || 1;
+    function X(v) { return L + (v - a) / (z - a) * (W - L - R); }
+    function Y(v) { return T + (1 - v / top) * (H - T - B); }
+    var s = '';
+    ticks(0, top, 4).forEach(function (v) { s += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/><text x="' + (L - 8) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end">' + esc(o.fy ? o.fy(v) : num(v, 0)) + '</text>'; });
+    b.forEach(function (x) { if (x[2]) s += '<rect class="' + (o.cls ? o.cls(x) : 'b1') + '" x="' + (X(x[0]) + .7).toFixed(1) + '" y="' + Y(x[2]).toFixed(1) + '" width="' + Math.max(.8, X(x[1]) - X(x[0]) - 1.4).toFixed(1) + '" height="' + (H - B - Y(x[2])).toFixed(1) + '"/>'; });
+    ticks(a, z, W < 480 ? 4 : 6).forEach(function (v) { s += '<text x="' + X(v).toFixed(1) + '" y="' + (H - B + 17) + '" text-anchor="middle">' + esc(o.fx(v)) + '</text>'; });
+    s += '<line class="axis" x1="' + L + '" x2="' + (W - R) + '" y1="' + (H - B) + '" y2="' + (H - B) + '"/><text x="' + (L + W - R) / 2 + '" y="' + (H - 4) + '" text-anchor="middle">' + esc(o.xl) + '</text>';
+    (o.marks || []).forEach(function (m, i) {
+      if (m[0] < a || m[0] > z) return;
+      var x = X(m[0]), right = x > W * .6;
+      s += '<line class="ref" style="stroke:var(--tx);stroke-dasharray:' + (i ? '4 4' : 'none') + '" x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + (T - 10) + '" y2="' + (H - B) + '"/><text class="lb" x="' + (x + (right ? -6 : 6)).toFixed(1) + '" y="' + (T - 3 + 15 * i) + '" text-anchor="' + (right ? 'end' : 'start') + '">' + esc(m[1]) + '</text>';
+    });
+    return figure(o, '', W, H, s);
+  }
+  function binned(sorted, lo, hi, n) {
+    var b = [], w = (hi - lo) / n || 1;
+    for (var i = 0; i < n; i++) b.push([lo + i * w, lo + (i + 1) * w, 0]);
+    sorted.forEach(function (v) { if (v >= lo - 1e-12 && v <= hi + 1e-12) b[Math.max(0, Math.min(n - 1, Math.floor((v - lo) / w)))][2]++; });
+    return b;
+  }
+
   /* ---- reading and validating a form ---- */
   function parse(el) {
     var raw = el.value.trim(), kind = el.getAttribute('data-kind') || 'num';
     if (kind === 'text') return raw;
+    if (kind === 'table') return window.QSeries.parseTable(el.value, +el.getAttribute('data-lo') || 1);
     if (kind === 'list' || kind === 'matrix' || kind === 'assets') {
       if (!raw) { if (el.hasAttribute('data-optional')) return []; throw new RangeError('This box is empty.'); }
       if (kind === 'list') return raw.split(/[\s,;]+/).filter(Boolean).map(function (t, i) { return number(t.replace('%', ''), 'Value ' + (i + 1)); });
@@ -316,10 +344,54 @@
     return v;
   }
 
-  document.querySelectorAll('form[data-tool]').forEach(function (form) {
+  /* A box that takes data can also be filled from a file. It is read here and goes nowhere else. */
+  function opener(el, done) {
+    var b = document.createElement('button'), f = document.createElement('input');
+    f.type = 'file'; f.accept = '.csv,.txt,.tsv,text/csv,text/plain'; f.hidden = true; f.setAttribute('aria-label', 'Choose a CSV file'); f.tabIndex = -1;
+    b.type = 'button'; b.className = 'q-btn alt q-open'; b.textContent = 'Open a CSV file';
+    b.addEventListener('click', function () { f.click(); });
+    f.addEventListener('change', function () {
+      var file = f.files[0], slot = document.getElementById(el.id + '-err');
+      if (!file) return;
+      if (file.size > 5e6) { slot.textContent = 'That file is larger than 5 MB.'; f.value = ''; return; }
+      file.text().then(function (t) {
+        f.value = '';
+        if (t.indexOf('\u0000') > -1 || /^PK/.test(t)) { slot.textContent = 'This is not a text file. Save the sheet as CSV first.'; return; }
+        el.value = t.replace(/^\ufeff/, '').trim(); done();
+      });
+    });
+    el.parentNode.insertBefore(b, document.getElementById(el.id + '-h')); el.parentNode.insertBefore(f, b);
+  }
+  function download(name, type, body) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([body], { type: type })); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function readLink(form) {
+    var link = location.hash.slice(1);
+    if (link.indexOf('=') < 0) return;
+    new URLSearchParams(link).forEach(function (v, k) { var f = form.elements[k]; if (f && f.name) f.value = v; });
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  function shareLink(form, fields, b) {
+    var p = new URLSearchParams(), held = 0;
+    fields.forEach(function (f) {
+      if (!f.hasAttribute('data-private')) p.set(f.name, f.value);
+      else if (f.value.trim() !== (f.defaultValue || '').trim()) held++;
+    });
+    var url = (document.querySelector('link[rel=canonical]') || {}).href || location.origin + location.pathname, old = b.getAttribute('data-label') || b.textContent;
+    if (!/^(localhost|127\.)/.test(location.hostname)) url = url.split('#')[0]; else url = location.origin + location.pathname;
+    url += '#' + p.toString(); b.setAttribute('data-label', old); b.setAttribute('data-url', url);
+    function say(t) { b.textContent = t; setTimeout(function () { b.textContent = old; }, 3200); }
+    navigator.clipboard.writeText(url).then(function () { say(held ? 'Copied, without your own balances and data' : 'Link copied'); }, function () { window.prompt('Copy this link', url); });
+    if (window.QMSite) window.QMSite.track('share_click', { page: location.pathname });
+  }
+
+  function start(form) {
     var name = form.getAttribute('data-tool'), out = document.getElementById(form.getAttribute('data-out'));
     var fields = Array.prototype.slice.call(form.querySelectorAll('[name]')), formErr = out.querySelector('.q-err'), last = null, touched = false;
-    var link = location.hash.slice(1), tiles = out.querySelector('.q-tiles');
+    var tiles = out.querySelector('.q-tiles');
     /* On narrow screens the answer follows the reader while the inputs are in view. */
     var dock = document.createElement('button'), seen = { form: false, tiles: false };
     dock.type = 'button'; dock.className = 'q-dock'; dock.setAttribute('aria-hidden', 'true'); dock.tabIndex = -1;
@@ -332,7 +404,8 @@
       }, { rootMargin: '-70px 0px -60px 0px' });
       io.observe(form); io.observe(tiles);
     }
-    if (link) new URLSearchParams(link).forEach(function (v, k) { var f = form.elements[k]; if (f) f.value = v; });
+    readLink(form);
+    fields.forEach(function (el) { if (el.hasAttribute('data-file')) opener(el, function () { touched = touched || true; run(); }); });
 
     function run() {
       var v = {}, bad = false;
@@ -357,8 +430,8 @@
       out.querySelector('.q-steps').textContent = last.steps.join('\n');
       var x = out.querySelector('.q-extra');
       x.innerHTML = last.extra;
-      if (window.QMSite) x.querySelectorAll('svg[data-points]').forEach(function (s) { window.QMSite.readout(s, JSON.parse(s.getAttribute('data-points'))); });
-      if (touched === true) { touched = 'sent'; if (window.QMSite) window.QMSite.track('calculator_complete', { tool: name }); }
+      if (window.QMSite) { window.QMSite.figures(x); x.querySelectorAll('svg[data-points]').forEach(function (s) { window.QMSite.readout(s, JSON.parse(s.getAttribute('data-points'))); }); }
+      if (touched === true) { touched = 'sent'; if (window.QMSite) window.QMSite.track('calculator_used', { tool: name }); }
     }
     form.addEventListener('input', function () { if (!touched) touched = true; run(); });
     form.addEventListener('submit', function (e) { e.preventDefault(); run(); });
@@ -367,19 +440,11 @@
       if (!last) return;
       var q = function (s) { return '"' + String(s).replace(/"/g, '""') + '"'; };
       var lines = ['section,name,value'].concat(fields.map(function (f) { return ['input', q(f.name), q(f.value)].join(','); }), last.rows.map(function (r) { return ['result', q(r[0]), r[1] === null ? '' : r[1]].join(','); }));
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' }));
-      a.download = 'quantmedia-' + name + '.csv';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      if (last.csv) lines = lines.concat('', last.csv);
+      download('quantmedia-' + name + '.csv', 'text/csv', lines.join('\n') + '\n');
     });
     out.querySelector('[data-act="link"]').addEventListener('click', function (e) {
-      var p = new URLSearchParams();
-      fields.forEach(function (f) { p.set(f.name, f.value); });
-      history.replaceState(null, '', '#' + p.toString());
-      var b = e.target, old = b.textContent;
-      navigator.clipboard.writeText(location.href).then(function () { b.textContent = 'Link copied'; }, function () { b.textContent = 'Link is in the address bar'; });
-      setTimeout(function () { b.textContent = old; }, 1800);
+      shareLink(form, fields, e.target);
     });
     run();
     form.classList.toggle('stick', form.offsetHeight < window.innerHeight - 90);      // only if all of it stays in view
@@ -388,7 +453,10 @@
       clearTimeout(timer);
       timer = setTimeout(function () { if (Math.abs(out.clientWidth - wide) > 24) { wide = out.clientWidth; run(); } }, 160);
     });
-  });
+  }
   window.QMTools = TOOLS;
+  window.QMKit = { esc: esc, num: num, pct: pct, money: money, ticks: ticks, chart: chart, figure: figure, density: density, hbars: hbars, histogram: histogram, binned: binned, range: range, table: table, parse: parse,
+    opener: opener, download: download, readLink: readLink, shareLink: shareLink, gauge: gauge, width: function (w) { if (w) CW = Math.max(290, Math.min(760, w)); return CW; } };
+  document.addEventListener('DOMContentLoaded', function () { document.querySelectorAll('form[data-tool]').forEach(start); });
   window.QMChart = { density: density, gauge: gauge, width: function (w) { CW = Math.max(290, Math.min(760, w)); } };
 })();

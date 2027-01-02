@@ -25,12 +25,39 @@ FONTS = ('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500'
          '&family=IBM+Plex+Sans:ital,wght@0,400..700;1,400&family=Source+Serif+4:opsz,wght@60,600&display=swap')
 
 # The AdSense script loads only on pages with substantial content of their own.
-# Never on error, search, contact, policy, identity or listing pages. After an
-# approval, add '/learn/', '/reports/' or '/tools/' here to widen it.
+# Never on error, search, contact, policy, identity or listing pages. By an
+# owner decision, add pages here to widen it.
 ADS_PAGES = {'index.html', 'quantum-signals.html', 'methodology.html',
              'paper-bid-ask-spread-dynamics.html', 'paper-hierarchical-risk-parity.html',
              'paper-probabilistic-sharpe-ratio.html', 'paper-slippage-latency-modeling.html',
              'paper-vpin-order-flow-toxicity.html'}
+
+# Ad units, by place. Paste the unit ID from AdSense (ten digits) to switch a place
+# on. Empty means nothing is rendered, not even a gap. The script above may still
+# place ads by itself if Auto ads is on in the AdSense account.
+AD_UNITS = {'home': '', 'article': '', 'tool': ''}
+
+
+def ad(place, slug):
+    """One labelled, fixed-height slot, or nothing. Called only between sections:
+    never inside a form, a chart, a table or next to a control."""
+    if os.environ.get('QM_AD_PREVIEW'):                      # layout tests only
+        return '<aside class="q-ad" aria-label="Advertisement"><span>Advertisement</span><div class="box"></div></aside>'
+    unit = AD_UNITS[place]
+    if not unit or slug not in ADS_PAGES:
+        return ''
+    return (f'<aside class="q-ad" aria-label="Advertisement"><span>Advertisement</span><ins class="adsbygoogle" data-ad-client="{CLIENT}" '
+            f'data-ad-slot="{unit}" data-ad-format="rectangle, horizontal" data-full-width-responsive="false"></ins></aside>')
+
+
+def between_sections(html_text, block, share=.5):
+    """Put `block` before the section heading nearest to `share` of the text."""
+    at = [m.start() for m in re.finditer(r'<h2[ >]', html_text)][1:]
+    if not block or len(at) < 3:
+        return html_text
+    k = min(at, key=lambda p: abs(p - share * len(html_text)))
+    return html_text[:k] + block + html_text[k:]
+
 
 # Where consent must come before analytics or advertising cookies: the EEA, the
 # UK, Switzerland and Türkiye. Storage stays off there until a consent platform
@@ -45,13 +72,14 @@ NAV = [
                        ('Sector Confluence', '/indices/sector-confluence.html'),
                        ('Datasets and downloads', '/datasets.html')]),
     ('Tools', None, [('All calculators', '/tools/'),
-                     ('Probabilistic Sharpe Ratio', '/tools/probabilistic-sharpe-ratio-calculator.html'),
-                     ('Deflated Sharpe Ratio', '/tools/deflated-sharpe-ratio-calculator.html'),
-                     ('Sharpe confidence and track record', '/tools/sharpe-ratio-confidence-calculator.html'),
-                     ('Portfolio risk', '/tools/portfolio-risk-calculator.html'),
+                     ('Monte Carlo simulator', '/tools/monte-carlo-trading-simulator.html'),
+                     ('Portfolio backtest', '/tools/portfolio-backtest-simulator.html'),
+                     ('Risk of ruin', '/tools/risk-of-ruin-calculator.html'),
+                     ('Kelly criterion', '/tools/kelly-criterion-calculator.html'),
                      ('Position size', '/tools/position-size-calculator.html'),
-                     ('Drawdown and recovery', '/tools/drawdown-recovery-calculator.html'),
-                     ('Transaction costs', '/tools/transaction-cost-calculator.html')]),
+                     ('Backtest overfitting', '/tools/backtest-overfitting-calculator.html'),
+                     ('Deflated Sharpe Ratio', '/tools/deflated-sharpe-ratio-calculator.html'),
+                     ('Portfolio risk', '/tools/portfolio-risk-calculator.html')]),
     ('Research', None, [('Research library', '/papers.html'),
                         ('Does breadth predict returns?', '/learn/does-signal-breadth-predict-returns.html'),
                         ('How to verify quant code', '/learn/how-to-verify-a-quant-implementation.html'),
@@ -127,7 +155,7 @@ def footer():
     cols = [
         ('Data', [('Daily signals', '/quantum-signals.html'), ('Signal Breadth', '/indices/signal-breadth.html'),
                   ('Sector Confluence', '/indices/sector-confluence.html'), ('Datasets', '/datasets.html')]),
-        ('Tools', [('All calculators', '/tools/'), ('Probabilistic Sharpe', '/tools/probabilistic-sharpe-ratio-calculator.html'),
+        ('Tools', [('All calculators', '/tools/'), ('Monte Carlo simulator', '/tools/monte-carlo-trading-simulator.html'),
                    ('Portfolio risk', '/tools/portfolio-risk-calculator.html'), ('Transaction costs', '/tools/transaction-cost-calculator.html')]),
         ('Research', [('Library', '/papers.html'), ('Verification reports', '/reports/'), ('Reproducibility', '/reproducibility.html'),
                       ('Code on GitHub', K.GITHUB), ('Feed', '/feed.xml')]),
@@ -153,7 +181,7 @@ def analytics(slug):
         "gtag('consent','default',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted',analytics_storage:'granted'});"
         "gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',"
         f"region:[{regions}],wait_for_update:500}});"
-        f"gtag('js',new Date());gtag('config','{GA}');</script>\n"
+        f"gtag('js',new Date());(function(){{var u=new URL(location.href);u.hash='';u.searchParams.delete('q');gtag('set',{{page_location:u.href}});gtag('config','{GA}',{{page_location:u.href}});}})();</script>\n"
         f'<script async src="https://www.googletagmanager.com/gtag/js?id={GA}"></script>{ads}\n'
         '<link rel="alternate" type="application/atom+xml" title="QuantMedia research" href="/feed.xml">\n'
         '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'

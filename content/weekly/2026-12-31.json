@@ -1,0 +1,235 @@
+{
+ "week_end": "2026-12-31",
+ "facts": {
+  "sessions": [
+   "2026-12-28",
+   "2026-12-29",
+   "2026-12-30",
+   "2026-12-31"
+  ],
+  "previous_session": "2026-12-24",
+  "previous_session_status": "verified",
+  "breadth": {
+   "start": 48.6,
+   "end": 19.0,
+   "change": -29.6,
+   "daily": [
+    [
+     "2026-12-28",
+     40.2
+    ],
+    [
+     "2026-12-29",
+     39.1
+    ],
+    [
+     "2026-12-30",
+     33.0
+    ],
+    [
+     "2026-12-31",
+     19.0
+    ]
+   ],
+   "low": 19.0,
+   "high": 40.2,
+   "rank_pct": 20,
+   "sessions_on_record": 96,
+   "weekly_changes": 19,
+   "larger_moves": 2
+  },
+  "signals": {
+   "now": 34,
+   "before": 87,
+   "new": [
+    "COST",
+    "DDOG",
+    "FCX",
+    "OXY",
+    "PSX"
+   ],
+   "gone": [
+    "AAPL",
+    "ABBV",
+    "AFRM",
+    "AIG",
+    "AME",
+    "AMGN",
+    "AMZN",
+    "AON",
+    "APH",
+    "APO",
+    "ARES",
+    "AVGO",
+    "AXON",
+    "BAM",
+    "BLK",
+    "CSCO",
+    "DHR",
+    "ECL",
+    "EMR",
+    "F",
+    "FDX",
+    "FTV",
+    "GE",
+    "GM",
+    "HON",
+    "IBM",
+    "IR",
+    "ISRG",
+    "ITW",
+    "JPM",
+    "MA",
+    "META",
+    "MMM",
+    "NEE",
+    "NFLX",
+    "NSC",
+    "NU",
+    "ORCL",
+    "PEP",
+    "PG",
+    "PH",
+    "PYPL",
+    "REGN",
+    "ROK",
+    "RTX",
+    "RUN",
+    "SLB",
+    "TDG",
+    "TJX",
+    "TMO",
+    "TPG",
+    "TSLA",
+    "TXN",
+    "TXT",
+    "V",
+    "WMT",
+    "WPM",
+    "ZTS"
+   ],
+   "all_week": [
+    "ABT",
+    "BRK-B",
+    "CME",
+    "CRWD",
+    "GD",
+    "HII",
+    "HUM",
+    "LHX",
+    "LMT",
+    "MCD",
+    "MCK",
+    "MO",
+    "NET",
+    "NOC",
+    "OKTA",
+    "PANW",
+    "PLTR",
+    "S",
+    "SNOW",
+    "SPGI",
+    "T",
+    "UPS",
+    "VLO",
+    "VZ",
+    "ZS"
+   ]
+  },
+  "sectors": [
+   {
+    "sector": "Energy",
+    "mean": 21.73,
+    "change": 0.37,
+    "rank": 1,
+    "rank_before": 5,
+    "buy_pct": 54.5
+   },
+   {
+    "sector": "Communication Services",
+    "mean": 18.17,
+    "change": -4.33,
+    "rank": 2,
+    "rank_before": 2,
+    "buy_pct": 33.3
+   },
+   {
+    "sector": "Health Care",
+    "mean": 17.91,
+    "change": -3.41,
+    "rank": 3,
+    "rank_before": 6,
+    "buy_pct": 13.6
+   },
+   {
+    "sector": "Industrials",
+    "mean": 17.33,
+    "change": -5.37,
+    "rank": 4,
+    "rank_before": 1,
+    "buy_pct": 20.0
+   },
+   {
+    "sector": "Consumer Discretionary",
+    "mean": 16.64,
+    "change": -5.09,
+    "rank": 5,
+    "rank_before": 3,
+    "buy_pct": 9.1
+   },
+   {
+    "sector": "Consumer Staples",
+    "mean": 16.0,
+    "change": -4.88,
+    "rank": 6,
+    "rank_before": 8,
+    "buy_pct": 25.0
+   },
+   {
+    "sector": "Technology",
+    "mean": 15.69,
+    "change": -3.72,
+    "rank": 7,
+    "rank_before": 10,
+    "buy_pct": 25.6
+   },
+   {
+    "sector": "Utilities",
+    "mean": 15.0,
+    "change": -6.67,
+    "rank": 8,
+    "rank_before": 4,
+    "buy_pct": 0.0
+   },
+   {
+    "sector": "Financials",
+    "mean": 14.55,
+    "change": -6.51,
+    "rank": 9,
+    "rank_before": 7,
+    "buy_pct": 9.1
+   },
+   {
+    "sector": "Materials",
+    "mean": 13.6,
+    "change": -5.9,
+    "rank": 10,
+    "rank_before": 9,
+    "buy_pct": 10.0
+   },
+   {
+    "sector": "Clean Energy",
+    "mean": 12.0,
+    "change": -5.0,
+    "rank": 11,
+    "rank_before": 11,
+    "buy_pct": 0.0
+   }
+  ]
+ },
+ "idea": "breadth-memory",
+ "editor_note": "The index made a round trip in December. It stood at 8.9% on 11 December, climbed to 48.6% by Christmas Eve, and closed the year at 19.0%. Almost half of the week's fall came on the last day alone: from 33.0% to 19.0%, one of the three largest single-session drops since the index began in August.\n\nEnergy finished first without doing much. Its average score rose by 0.4 checks, and it moved from fifth place to the top because every other sector fell. Utilities, often treated as a place to hide, lost the most at 6.7 checks.\n\nThe stocks that stayed on the list all week lean towards defence contractors and security software. That is a description of a four-session holiday week, and our tests give no reason to read it as a forecast.",
+ "approved": false,
+ "approved_by": "",
+ "approved_on": ""
+}

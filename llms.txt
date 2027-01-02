@@ -6,6 +6,9 @@
 
 ## Studies and experiments (results computed here)
 
+- [Does technical analysis beat random entry?](https://quantmedia.io/learn/technical-analysis-vs-random-entry.html): Twelve textbook rules against a thousand randomly timed copies of each, on 49 US industries since 2000. None beat chance after correction, and the best rule before 2000 was the worst after.
+- [Does RSI still work in US stocks?](https://quantmedia.io/learn/does-rsi-still-work.html): Buying oversold readings added nothing measurable since 2000, and lost money in the thirty years before. Tested without survivorship bias.
+- [How often do moving average crossovers fail?](https://quantmedia.io/learn/moving-average-crossover-failure-rate.html): Between 49% and 66% of crossover trades lost money, 12,812 trades in all. A few large winners carried the rest, and the timing still added nothing.
 - [Does Signal Breadth Predict S&P 500 Returns? Evidence From a Pre-Registered Study](https://quantmedia.io/learn/does-signal-breadth-predict-returns.html): The test announced in September, run at 85 observations. Nothing for the next session; a negative five-session correlation that does not survive correction. And 22 of our own readings had used the wrong prices.
 - [What 30 technical signals really measure](https://quantmedia.io/learn/signal-anatomy-30-checks.html): Our own stock score, taken apart on 17,184 stock-days. The 30 checks act like about nine, and two are the same test.
 - [Signal Breadth: what twenty observations can and cannot say](https://quantmedia.io/learn/signal-breadth-twenty-days.html): The pre-registration. What a young series supports, how long a real test takes, and the protocol fixed in advance.
@@ -39,6 +42,14 @@
 - [What is VPIN?](https://quantmedia.io/learn/what-is-vpin.html): Volume buckets, buy and sell classification, and a four-bucket example by hand.
 - [What is market breadth?](https://quantmedia.io/learn/what-is-market-breadth.html): How many stocks take part in a move, and how the common measures differ.
 - [What is signal confluence?](https://quantmedia.io/learn/what-is-signal-confluence.html): Counting technical conditions that agree, and why 22 of 30 is weaker evidence than it sounds.
+
+## Topic guides
+
+- [Trading risk management](https://quantmedia.io/topics/trading-risk-management.html): How much to risk, how long a losing run can last, and how to tell whether an account can survive it.
+- [Backtesting and strategy validation](https://quantmedia.io/topics/backtesting-strategy-validation.html): The ways a backtest goes wrong, in the order worth checking them.
+- [Portfolio optimization](https://quantmedia.io/topics/portfolio-optimization.html): What you really hold, six ways to set weights, and how to test them.
+- [Quantitative trading](https://quantmedia.io/topics/quantitative-trading.html): From a written rule to an honest test, with the results of ours.
+- [Market breadth and technical signals](https://quantmedia.io/topics/market-breadth-signals.html): Breadth indicators compared, and what daily signals are worth.
 
 ## Calculators
 
@@ -74,6 +85,7 @@
 - The daily BUY list has no verified trading record, and none is claimed.
 - No VPIN is computed for real securities: that needs trade data this site does not have.
 
+Full text of the studies, experiments, guides and explainers: https://quantmedia.io/llms-full.txt
 Code: https://github.com/certurk23/certurk23.github.io/tree/main/quantmedia-research
 Methodology: https://quantmedia.io/methodology.html
 Corrections: https://quantmedia.io/editorial-policy.html#corrections

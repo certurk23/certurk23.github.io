@@ -24,14 +24,18 @@ import page_content_examples as PCE       # noqa: E402
 import page_content_experiments as PCX    # noqa: E402
 import page_content_identity as PCI       # noqa: E402
 import page_content_reports as PCR        # noqa: E402
+import page_content_rules as RU           # noqa: E402
 import page_content_site as PS            # noqa: E402
 import page_content_studies as ST         # noqa: E402
+import page_content_topics as TP          # noqa: E402
 import qm_config as C                     # noqa: E402
+import records                            # noqa: E402
 import render_data                        # noqa: E402
 import sim_page                           # noqa: E402
 import site_chrome as chrome              # noqa: E402
 import tool_pages as T                    # noqa: E402
 import tool_pages2 as T2                  # noqa: E402
+import weekly                             # noqa: E402
 
 E = C.ENGINE
 SITE = 'https://quantmedia.io'
@@ -69,7 +73,13 @@ def _ld(obj):
     return '<script type="application/ld+json">' + json.dumps(obj, ensure_ascii=False, indent=1) + '</script>'
 
 
-def main_schema(kind, name, description, url, published, modified, extra):
+def card(slug):
+    """Social preview: the page's own card if one was drawn, else the site's."""
+    rel = f'assets/cards/{chrome.url_of(slug).strip("/").replace("/", "-").replace(".html", "") or "home"}.jpg'
+    return rel if os.path.exists(os.path.join(ROOT, rel)) else 'og-card.png'
+
+
+def main_schema(kind, name, description, url, published, modified, extra, image='og-card.png'):
     """The page's own node. Each type gets the fields its spec recognises:
     ProfilePage in particular takes none of the Article ones."""
     base = {'@context': 'https://schema.org', '@type': kind}
@@ -81,7 +91,7 @@ def main_schema(kind, name, description, url, published, modified, extra):
                     offers={'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}, author=AUTHOR_REF,
                     publisher=PUBLISHER, datePublished=published, dateModified=modified, isAccessibleForFree=True)
     elif kind == 'Article':
-        base.update(headline=name, description=description, image=f'{SITE}/og-card.png', author=AUTHOR_REF,
+        base.update(headline=name, description=description, image=f'{SITE}/{image}', author=AUTHOR_REF,
                     publisher=PUBLISHER, datePublished=published, dateModified=modified, mainEntityOfPage=url, isAccessibleForFree=True)
     elif kind == 'WebSite':
         base.update(name='QuantMedia', url=url, description=description, publisher=PUBLISHER, inLanguage='en')
@@ -117,7 +127,10 @@ def page(slug, title, description, h1, crumb, body, schema_type='Article', extra
     name = title.split(' | ')[0]
 
     trail = [('Home', '/')] + ([crumb] if crumb else [])
-    nodes = [main_schema(schema_type, name, description, url, published, modified, extra_schema)]
+    nodes = [main_schema(schema_type, name, description, url, published, modified, extra_schema, card(slug))]
+    if slug == 'index.html':
+        nodes.append({'@context': 'https://schema.org', '@type': 'Organization', '@id': SITE + '/#organization', **{k: v for k, v in PUBLISHER.items() if k != '@type'},
+                      'description': 'Independent quantitative finance research, calculators and open data.', 'email': 'contact@quantmedia.io', 'founder': AUTHOR_REF, 'sameAs': ['https://github.com/certurk23/certurk23.github.io']})
     if slug != 'index.html':
         nodes.append({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
             {'@type': 'ListItem', 'position': i + 1, 'name': n, 'item': SITE + u}
@@ -133,7 +146,13 @@ def page(slug, title, description, h1, crumb, body, schema_type='Article', extra
     full, split, text = body.partition('<!-- cols -->')
     if not split:
         full, text = ('', body) if slug not in ('index.html', 'papers.html') else (body, '')
+    if research or item and item['kind'] == 'weekly':
+        text += records.record(item)
     text += rel
+    place = 'home' if slug == 'index.html' else 'tool' if item and item['kind'] == 'tool' else 'article'
+    full = full.replace('<!-- AD -->', chrome.ad('home', slug))
+    if place == 'article' and research or place == 'tool':
+        text = chrome.between_sections(text, chrome.ad(place, slug), .5 if place == 'article' else .2)
     lede = re.match(r'\s*<p class="qm-lede">.*?</p>', text if not full else full, re.S) if slug != 'index.html' else None
     lede = lede.group(0) if lede and not research else ''
     if lede:
@@ -174,7 +193,9 @@ def page(slug, title, description, h1, crumb, body, schema_type='Article', extra
 <meta property="og:description" content="{esc(description)}">
 <meta property="og:url" content="{url}">
 <meta property="og:site_name" content="QuantMedia">
-<meta property="og:image" content="{SITE}/og-card.png">
+<meta property="og:image" content="{SITE}/{card(slug)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -262,6 +283,7 @@ def build_specs():
         f'Original quant finance studies, {K.count("tool")} free calculators and a daily scan of {U} US stocks. Methods are tested against known answers, and errors are published.',
         'Understand the method. Run the numbers.', None,
         PS.home(), schema_type='WebSite')
+    add('tools/embed.html', 'Embed a Free Finance Calculator | QuantMedia', 'Put a free position size, risk of ruin, Kelly, expectancy, CAGR or drawdown calculator on your website. No account, no tracking, attribution optional.', 'Embed a calculator', ('Tools', '/tools/'), embed_page(), schema_type='WebPage')
     add('papers.html', 'Quantitative Finance Research Library | QuantMedia',
         'Studies, simulations, research notes, verification reports and explainers on Sharpe ratios, VPIN, risk parity, market breadth and trading costs. With code.',
         'Research library', None, PS.library(), schema_type='CollectionPage',
@@ -343,6 +365,20 @@ def build_specs():
     ]:
         add(slug, title, desc, h1, LIB, strip_related(body), show_related=True)
 
+    for slug, title, desc, h1, body in [
+        ('technical-analysis-vs-random-entry', 'Does Technical Analysis Beat Random Entry? 12 Rules Tested', 'Twelve trading rules against 1,000 random versions of each on 49 US industries, 2000 to 2026. None beat chance after correction. Method, code and data.', 'Does technical analysis beat random entry?', RU.random_body()),
+        ('does-rsi-still-work', 'Does RSI Still Work in US Stocks? Tested 1970 to 2026', 'Buying RSI below 30 added +0.7% a year since 2000, interval -1.7% to +2.8%, and lost money before. 49 industries, no survivorship bias, code included.', 'Does RSI still work in US stocks?', RU.rsi_body()),
+        ('moving-average-crossover-failure-rate', 'How Often Do Moving Average Crossovers Fail?', 'The golden cross failed 49% of the time since 2000, the 10/50 crossover 55%, price over the 200-day 66%. 12,812 trades, costs included, code public.', 'How often do moving average crossovers fail?', RU.crossover_body())]:
+        add(f'learn/{slug}.html', title + ' | QuantMedia', desc, h1, LIB, body, show_related=True)
+    add('topics/index.html', 'Topic Guides: Risk, Backtesting, Portfolios, Breadth | QuantMedia', 'Five guides to quantitative finance questions: trading risk, backtest validation, portfolio weights, trading rules and market breadth, with tools and evidence.', 'Topic guides', None, TP.index(), schema_type='CollectionPage')
+    for s, h1, title, desc, f in TP.PAGES:
+        add(f'topics/{s}.html', title + ' | QuantMedia', desc, h1, ('Topics', '/topics/'), f())
+    if K.of('weekly'):
+        add('weekly/index.html', 'QuantMedia Weekly Market Intelligence', 'A weekly reading of market breadth, sector strength and changing technical signals across 180 US stocks, checked by an editor, with the data to download.', 'QuantMedia Weekly Market Intelligence', None, weekly.index_body(weekly.reports()), schema_type='CollectionPage')
+    for r in weekly.reports():
+        e, b = r['week_end'], r['facts']['breadth']
+        add(f'weekly/{e}.html', f'Market Breadth, Week to {PS.nice(e)} | QuantMedia Weekly', f'Signal Breadth went from {b["start"]:.1f}% to {b["end"]:.1f}% in the week to {PS.nice(e)}. Sector strength, new and vanished signals across 180 US stocks, with data.', f'The week to {PS.nice(e)}', ('Weekly report', '/weekly/'), weekly.body(r), show_related=True)
+
     table = T.table(['Method', 'Result', 'Defects found'], [
         (f'<a href="{i["url"]}">{html_mod.escape(i["title"])}</a>', v, str(i['defects'])) for i, v in zip(K.of('report'), [
             'Passes after two fixes, in August and September 2026', 'Passes after three fixes, in August and September 2026',
@@ -370,6 +406,81 @@ def build_specs():
         'Editorial policy', ABOUT, PCI.EDITORIAL_BODY)
 
 
+# ---- calculators for other people's pages --------------------------------------
+EMBEDS = ('position-size-calculator', 'risk-of-ruin-calculator', 'kelly-criterion-calculator', 'trading-expectancy-calculator', 'cagr-calculator', 'drawdown-recovery-calculator')
+
+
+def embed_page():
+    rows = ''
+    for s in EMBEDS:
+        i = K.BY_URL[f'/tools/{s}.html']
+        snip = html_mod.escape(f'<iframe src="{SITE}/embed/{s}.html" title="{i["title"]}" width="100%" height="900" style="border:1px solid #ccc" loading="lazy"></iframe>')
+        rows += f'<h2>{i["title"]}</h2><p>{i["summary"]} <a href="{i["url"]}">Full page with method and limits</a>, <a href="/embed/{s}.html">preview of the embedded version</a>.</p><pre class="qm-formula" id="e-{s}" style="white-space:pre-wrap">{snip}</pre><div class="q-btns"><button class="q-btn alt" type="button" data-copy="e-{s}" data-track="share_click">Copy the code</button></div>'
+    return f'''
+  <p class="qm-lede">Teachers, bloggers and course authors can put these calculators on their own pages. They are free, need no account and work on phones.</p>
+  <h2>What you should know first</h2>
+  <ul>
+    <li><strong>No tracking.</strong> The embedded versions load no analytics and no advertising, and they send the numbers nowhere. They do load two typefaces from Google Fonts.</li>
+    <li><strong>Attribution is optional.</strong> A small line under each calculator names QuantMedia and links to the method. You do not have to add a link of your own. If you do, please mark it <code>rel="nofollow"</code>: we do not trade tools for links.</li>
+    <li><strong>Light and dark.</strong> Add <code>?theme=light</code> or <code>?theme=dark</code> to the address. Light is the default.</li>
+    <li><strong>They show results, not advice.</strong> Please do not present them as a recommendation.</li>
+  </ul>
+{rows}
+'''
+
+
+def write_embeds():
+    """The calculator block of each tool page, in a bare document."""
+    specs = {s['slug'][6:-5]: s for s in T.TOOL_PAGES + T2.TOOL_PAGES}
+    for s in EMBEDS:
+        spec, i = specs[s], K.BY_URL[f'/tools/{s}.html']
+        block = re.search(r'<div class="q-tool">.*?(?=\n  <p class="q-note">Everything)', spec['body'], re.S).group(0)
+        files = ['qm-math.js', 'mc-engine.js', 'qm-series.js', 'site.js', 'tools.js', 'tools-more.js'] if spec.get('more') else ['qm-math.js', 'site.js', 'tools.js']
+        js = ''.join(f'<script src="{chrome.asset("assets/" + n)}"></script>\n' for n in files)
+        put(f'embed/{s}.html', f'''<!DOCTYPE html>
+<html lang="en" data-theme="light" class="js">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html_mod.escape(i["title"])}</title>
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="{SITE}{i["url"]}">
+<script>(function(){{var t=new URLSearchParams(location.search).get('theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}})();</script>
+<link rel="stylesheet" href="{chrome.FONTS}">
+{chrome.css("assets/base.css", "assets/site.css")}
+<style>.embed{{max-width:1240px;margin:0 auto;padding:14px}}.embed .q-tool{{margin:0 0 10px}}.embed p{{font-size:14px;color:var(--tx3)}}.embed a{{text-decoration:underline}}</style>
+</head>
+<body>
+<main class="embed">{block}
+<p>{html_mod.escape(i["title"])} by <a href="{SITE}{i["url"]}" target="_blank" rel="noopener">QuantMedia</a>: method, example and limits. For education, not advice. Nothing you type leaves this page.</p></main>
+{js}</body>
+</html>
+''')
+
+
+def full_text():
+    """llms-full.txt: the research, guides and methods as plain text, for readers
+    and programs that prefer one file. Built from the pages, so it cannot drift."""
+    def text(url):
+        with open(os.path.join(ROOT, url.lstrip('/')), encoding='utf-8') as f:
+            t = re.search(r'<main.*?</main>', f.read(), re.S).group(0)
+        t = re.sub(r'(?is)<(script|style|noscript|svg|form|button|nav|picture)\b.*?</\1>|<details class="q-toc">.*?</details>|<p class="q-artnote">.*?</p>|<div class="q-author">.*?(?=<h2>Related)|<h2[^>]*>Related</h2>.*?</ul>', ' ', t)
+        t = re.sub(r'(?is)<(pre|div class="qm-formula")[^>]*>(.*?)</(pre|div)>', lambda m: '\n\n' + re.sub(r'<[^>]+>', '', m.group(2)).replace('\n', '\0') + '\n\n', t)
+        t = re.sub(r'(?i)<h1[^>]*>', '\n\n# ', t)
+        t = re.sub(r'(?i)<h2[^>]*>', '\n\n## ', t)
+        t = re.sub(r'(?i)<h3[^>]*>', '\n\n### ', t)
+        t = re.sub(r'(?i)<li[^>]*>', '\n- ', t)
+        t = re.sub(r'(?i)</(td|th)>\s*(?=<t[dh])', ' | ', t)
+        t = re.sub(r'(?i)</(p|h1|h2|h3|ul|ol|table|figure|dl|tr|dd|caption|figcaption)>', '\n', t)
+        t = html_mod.unescape(re.sub(r'<[^>]+>', ' ', t))
+        t = '\n'.join(re.sub(r'[ \t]+', ' ', l).strip() for l in t.split('\n'))
+        return re.sub(r'\n{3,}', '\n\n', t).strip().replace('\0', '\n')
+    parts = [f'QuantMedia: studies, experiments, guides and explainers as plain text.\nIndependent research by Cemil Ertürk. Not peer reviewed. Not investment advice.\nFree to quote with attribution and a link. The pages are the authoritative version.\nIndex: {SITE}/llms.txt   Corrections: {SITE}/editorial-policy.html#corrections']
+    for i in PS.newest(K.of('study', 'experiment', 'topic', 'report', 'explainer')):
+        parts.append(f'Source: {SITE}{i["url"]}\nPublished: {i["published"]}   Revised: {i["revised"]}\n\n{text(i["url"])}')
+    put('llms-full.txt', ('\n\n' + '=' * 72 + '\n\n').join(parts) + '\n')
+
+
 def strip_related(body):
     """Drop a hand-typed Related list: page() adds one from the catalog."""
     return re.sub(r'\s*<h2>Related</h2>\s*<ul class="qm-related">.*?</ul>', '', body, flags=re.S)
@@ -377,6 +488,7 @@ def strip_related(body):
 
 # ---- site-wide files ---------------------------------------------------------
 def put(rel, text):
+    os.makedirs(os.path.dirname(os.path.join(ROOT, rel)) or ROOT, exist_ok=True)
     with open(os.path.join(ROOT, rel), 'w', encoding='utf-8', newline='\n') as f:
         f.write(text)
 
@@ -385,7 +497,7 @@ def sitemap(session):
     """lastmod is the real date of the last change in substance, not of a build."""
     rows = [('/', session)]
     newest = lambda *k: max(i['revised'] for i in K.of(*k))
-    rows += [('/papers.html', newest(*K.RESEARCH)), ('/tools/', newest('tool')), ('/reports/', newest('report'))]
+    rows += [('/papers.html', newest(*K.RESEARCH)), ('/tools/', newest('tool')), ('/reports/', newest('report')), ('/topics/', newest('topic'))] + ([('/weekly/', newest('weekly'))] if K.of('weekly') else [])
     rows += [(i['url'], session if i.get('daily') else i['revised']) for i in K.ITEMS]
     body = ''.join(f'  <url><loc>{SITE}{u}</loc><lastmod>{d}</lastmod></url>\n' for u, d in rows)
     put('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<!-- Built by scripts/build_pages.py. The daily pipeline updates lastmod on data pages only. -->\n'
@@ -393,7 +505,7 @@ def sitemap(session):
 
 
 def feed():
-    items = PS.newest(K.of(*K.RESEARCH, 'tool'))[:25]
+    items = PS.newest(K.of(*K.RESEARCH, 'tool', 'weekly'))[:25]
     e = lambda s: html_mod.escape(s, quote=True)
     body = ''.join(f'<entry><title>{e(i["title"])}</title><link href="{SITE}{i["url"]}"/><id>{SITE}{i["url"]}</id><published>{i["published"]}T00:00:00Z</published>'
                    f'<updated>{i["revised"]}T00:00:00Z</updated><summary>{e(i["summary"])}</summary></entry>\n' for i in items)
@@ -424,12 +536,13 @@ def llms():
 > Not investment advice. Free to read and to cite with attribution.
 
 ''' + sec('Studies and experiments (results computed here)', ('study', 'experiment')) + sec('Verification reports', ('report',)) + sec('Research notes', ('paper',))
-        + sec('Explainers', ('explainer',)) + sec('Calculators', ('tool',)) + sec('Daily data', ('index',)) + f'''## Known limits
+        + sec('Explainers', ('explainer',)) + sec('Topic guides', ('topic',)) + sec('Calculators', ('tool',)) + sec('Daily data', ('index',)) + (sec('Weekly reports', ('weekly',)) if K.of('weekly') else '') + f'''## Known limits
 
 - Some Signal Breadth readings from 2026 were scored on the wrong session. Use the status column in {SITE}/data/breadth_history.csv.
 - The daily BUY list has no verified trading record, and none is claimed.
 - No VPIN is computed for real securities: that needs trade data this site does not have.
 
+Full text of the studies, experiments, guides and explainers: {SITE}/llms-full.txt
 Code: {K.GITHUB}
 Methodology: {SITE}/methodology.html
 Corrections: {SITE}/editorial-policy.html#corrections
@@ -447,6 +560,8 @@ def main():
     search_index()
     feed()
     llms()
+    full_text()
+    write_embeds()
     sitemap(render_data.load('data/quantum_signals.json')['market_date'])
     print(f'  {len(P)} pages generated')
     return 0

@@ -27,6 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import catalog as K       # noqa: E402
 import qm_config as C     # noqa: E402
 import site_chrome as chrome   # noqa: E402
+import weekly             # noqa: E402
 
 # Overridable so the test-suite can point the validator at a corrupted copy of
 # the site and prove that it actually fails. A validator that has only ever
@@ -57,7 +58,7 @@ def read(rel):
 
 # Directories that hold build inputs or vendored code, not published pages.
 NON_PAGE_DIRS = {'.git', '.github', 'node_modules', 'scripts', 'data',
-                 'docs', 'quantmedia-research', '__pycache__'}
+                 'docs', 'quantmedia-research', '__pycache__', 'private', 'content', 'embed'}
 
 
 RETIRED_MARK = '<!-- qm-retired -->'
@@ -789,7 +790,7 @@ def check_test_counts():
     files = {'vpin-order-flow-toxicity': 'vpin', 'hierarchical-risk-parity': 'hrp', 'spread-decomposition': 'spreads',
              'psr-moment-uncertainty': 'psr_uncertainty', 'vpin-classifier-sensitivity': 'vpin_sensitivity',
              'hrp-drift-anatomy': 'hrp_drift', 'dsr-trials': 'dsr_trials', 'degenerate-inputs': 'degenerate_inputs',
-             'breadth-predictive-test': 'breadth_predictive', 'breadth-history-note': 'breadth_note'}
+             'breadth-predictive-test': 'breadth_predictive', 'breadth-history-note': 'breadth_note', 'trading-rules': 'trading_rules'}
     for pkg, n in K.packages().items():
         if not n:
             continue
@@ -886,7 +887,38 @@ def check_datasets():
         err('data/latest_scan.csv: row count differs from the scan')
 
 
+def check_weekly():
+    """Stored weekly reports: approved by a person, not repeated, and still true to the data."""
+    if ROOT == weekly.ROOT:
+        for e in weekly.check():
+            err(e)
+
+
+def check_private():
+    """Nothing private is linked, and no page shows an ad slot without a real unit."""
+    if os.path.exists(os.path.join(ROOT, '.gitignore')) and 'private/' not in read('.gitignore').split():
+        err('.gitignore no longer covers private/')
+    for name, text in _pages():
+        if 'class="q-ad"' in text and not re.search(r'data-ad-slot="\d{10}"', text):
+            err(f'{name}: an advertising slot without a unit ID')
+        for _ in re.findall(r'href="/(?:private|content)/', text):
+            err(f'{name}: links to a private file')
+
+
+def check_embeds():
+    d = os.path.join(ROOT, 'embed')
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        t = read('embed/' + f)
+        if 'noindex' not in t or f'https://quantmedia.io/tools/{f}' not in t:
+            err(f'embed/{f}: must be noindex and point to the full page')
+        if re.search(r'googletagmanager|googlesyndication|gtag\(', t):
+            err(f'embed/{f}: embeds carry no analytics and no ads')
+
+
 QUALITY_CHECKS = [
+    ('embedded calculators',    check_embeds),
+    ('weekly reports',          check_weekly),
+    ('private files and ads',   check_private),
     ('links and anchors',       check_links),
     ('head metadata',           check_head),
     ('empty sections',          check_sections),

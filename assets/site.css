@@ -181,6 +181,9 @@ a.q-kind:hover{color:var(--tx);text-decoration:underline;text-underline-offset:3
 .q-shelf a::after{content:"";position:absolute;inset:0}
 .q-shelf li:hover a{text-decoration:underline;text-underline-offset:3px}
 .q-shelf span{display:block;font-size:15px;line-height:1.5;color:var(--tx2);margin-top:4px}
+.q-guides li{border-top-color:var(--ln2)}
+.q-guide{margin:-6px 0 14px}
+.q-body .q-guide{font-size:16px}
 .q-news{display:grid;grid-template-columns:minmax(0,1fr);gap:8px 48px;border-top:3px double var(--ln2);padding-top:22px;margin-top:60px}
 .q-news p{font-size:16.5px;color:var(--tx2);max-width:46em}
 @media(min-width:960px){.q-news{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}}

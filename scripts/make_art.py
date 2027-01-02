@@ -370,7 +370,57 @@ def weave(p):
         p.line([0, W], [y, y], WH, .6, 1.3)
 
 
+def pendulum(p):
+    """A swing that looks as if it must come back, and does so in its own time."""
+    cx, cy, L = 640, -60, 690
+    for i, a in enumerate(np.linspace(-.82, .82, 61)):
+        edge = abs(a) > .74
+        x, y = cx + L * math.sin(a), cy + L * math.cos(a)
+        p.line([cx, x], [cy, y], LEAF if edge else INK, .95 if edge else .26 + .3 * abs(a), 1.5 if edge else 1.)
+        p.dot(x, y, 15 if edge else 11, LEAF if edge else INK, .95 if edge else .2 + .5 * abs(a), ring=0 if edge else 1.5)
+    t = np.linspace(-.95, .95, 300)
+    for r in range(L + 34, L + 300, 15):
+        p.line(cx + r * np.sin(t), cy + r * np.cos(t), INK, .5 * math.exp(-(r - L) / 190), 1.)
+
+
+def braid(p):
+    """A quick line and a slow one, crossing again and again."""
+    x = np.linspace(-20, W + 20, 1100)
+    slow = 372 + 96 * np.sin(x / 236 + .5) + 26 * np.sin(x / 97)
+    fast = slow + (52 * np.sin(x / 61) + 62 * np.sin(x / 143 + 1.1)) * (.62 + .38 * np.sin(x / 400))
+    for k in range(34):
+        u = k / 33
+        p.line(x, slow + (fast - slow) * u, WH, .16 + .2 * abs(u - .5), .9)
+    for k in range(1, 15):
+        p.line(x, np.minimum(slow, fast) - 15 * k, WH, .3 * math.exp(-k / 6), .9)
+        p.line(x, np.maximum(slow, fast) + 15 * k, WH, .3 * math.exp(-k / 6), .9)
+    p.line(x, slow, WH, 1, 3.2)
+    p.line(x, fast, EM, 1, 3.2)
+    for i in np.flatnonzero(np.diff(np.sign(fast - slow))):
+        p.dot(x[i], slow[i], 13, p.bg, 1)
+        p.dot(x[i], slow[i], 13, WH, 1, ring=2.6)
+
+
+def shifted(p):
+    """One pattern of bars, and the same pattern slid along at random below it."""
+    rng = np.random.default_rng(12)
+    bars, x = [], 0
+    while x < W:
+        w, g = rng.choice([7, 12, 20, 34, 58]), rng.choice([8, 14, 24, 40])
+        bars.append((x, min(w, W - x)))
+        x += w + g
+    h = 34
+    for r in range(17):
+        off = 0 if r == 3 else rng.integers(60, W - 60)
+        for a, w in bars:
+            for base in (a + off, a + off - W):
+                if base < W and base + w > 0:
+                    y = 24 + r * 40
+                    p.fill([(base, y), (base + w, y), (base + w, y + h * .72), (base, y + h * .72)], WH, 1 if r == 3 else .17 + .1 * ((r * 7) % 3))
+
+
 ART = {
+    'rsi-swing': (pendulum, 'paper'), 'crossover': braid, 'random-entry': (shifted, 'emerald'),
     'breadth-predict': breadth_predict, 'breadth-twenty': (breadth_twenty, 'paper'), 'signal-anatomy': signal_anatomy, 'dsr-trials': (dsr_trials, 'emerald'),
     'psr-uncertainty': (psr_uncertainty, 'paper'), 'hrp-drift': hrp_drift, 'vpin-noise': vpin_noise, 'degenerate': (degenerate, 'paper'), 'verify': (verify, 'emerald'),
     'vpin': vpin, 'hrp': hrp, 'psr': psr, 'spread': spread, 'slippage': (slippage, 'emerald'),

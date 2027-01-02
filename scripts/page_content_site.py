@@ -40,6 +40,9 @@ def evidence(i):
 # One plate per piece, drawn by make_art.py. The text describes the picture; it is
 # an illustration, never a result.
 ART = {
+    '/learn/technical-analysis-vs-random-entry.html': ('random-entry', 'Rows of the same bar pattern, each slid sideways by a different amount, one row in white'),
+    '/learn/does-rsi-still-work.html': ('rsi-swing', 'A pendulum drawn at many points of its swing, the two ends in green'),
+    '/learn/moving-average-crossover-failure-rate.html': ('crossover', 'A green line winding around a white one, each crossing marked with a ring'),
     '/learn/does-signal-breadth-predict-returns.html': ('breadth-predict', 'Many threads rise together, then break into scattered dots beyond a vertical line'),
     '/learn/signal-breadth-twenty-days.html': ('breadth-twenty', 'Eighty-five small discs in rows, the first twenty filled'),
     '/learn/signal-anatomy-30-checks.html': ('signal-anatomy', 'Thirty strands gathering into nine cords'),
@@ -106,7 +109,9 @@ def related(url, n=4):
     items = K.related(url, n)
     if not items:
         return ''
-    return ((AUTHOR if K.BY_URL[url]['kind'] in K.RESEARCH else '') + '<h2>Related</h2><ul class="qm-related">' + ''.join(
+    g = K.guide(url)
+    lead = f'<p class="q-guide">Part of the guide to <a href="{g["url"]}">{esc(g["title"][0].lower() + g["title"][1:])}</a>.</p>' if g else ''
+    return ((AUTHOR if K.BY_URL[url]['kind'] in K.RESEARCH else '') + '<h2>Related</h2>' + lead + '<ul class="qm-related">' + ''.join(
         f'<li><a href="{i["url"]}">{esc(i["title"])}</a><span>{esc(i["summary"])}</span></li>' for i in items) + '</ul>')
 
 
@@ -125,14 +130,14 @@ def audit_counts():
 def home():
     wrong, published = audit_counts()
     tests = sum(K.packages().values())
-    research = [K.BY_URL[u] for u in ('/learn/does-signal-breadth-predict-returns.html', '/learn/signal-anatomy-30-checks.html', '/learn/dsr-trials-experiment.html', '/learn/hrp-drift-anatomy.html')]
+    research = [K.BY_URL[u] for u in ('/learn/technical-analysis-vs-random-entry.html', '/learn/does-rsi-still-work.html', '/learn/moving-average-crossover-failure-rate.html', '/learn/does-signal-breadth-predict-returns.html')]
     kinds = ''.join(f'<li class="k-{k}">{icons.kind(k)}<a href="/papers.html#{k}">{K.KINDS[k][0]}</a><span>{K.count(k)} published. {K.KINDS[k][1]}</span></li>' for k in K.RESEARCH)
     return f'''
   <section class="q-hero"><div>
   <p class="q-eyebrow">Independent quantitative finance research</p>
   <h1><span>Understand the method.</span> <span>Run the numbers.</span></h1>
   <p class="qm-lede">Quantitative finance you can check. We run published methods against inputs with a known answer, study our own daily market data, and share the code, the files and the mistakes.</p>
-  <div class="q-btns"><a class="q-btn" href="/tools/">Open the calculators</a><a class="q-btn alt" href="/learn/does-signal-breadth-predict-returns.html">Read the latest study</a></div>
+  <div class="q-btns"><a class="q-btn" href="/tools/">Open the calculators</a><a class="q-btn alt" href="/learn/technical-analysis-vs-random-entry.html">Read the latest study</a></div>
   </div>
 {region('HOME_BREADTH')}
   </section>
@@ -142,12 +147,16 @@ def home():
   <p>Every trading day we score {E['universe_count']} liquid US stocks on {E['n_signals']} technical checks and publish what comes out: the <a href="/quantum-signals.html">full list</a>, the <a href="/indices/signal-breadth.html">share that qualify</a>,
   and the <a href="/indices/sector-confluence.html">sector averages</a>, with <a href="/datasets.html">downloads</a>. It describes the market&rsquo;s recent past. We tested whether it says anything about the future, and the answer is below.</p></section>
 
-  <section class="q-sec"><div class="q-sh"><h2>Research from our own data and simulations</h2><a href="/papers.html">Research library</a></div>
+  <section class="q-sec"><div class="q-sh"><h2>Research with the code and the data behind it</h2><a href="/papers.html">Research library</a></div>
   <div class="q-lead">{story(research[0], 'big', '(max-width:700px) 345px, (max-width:960px) 92vw, 610px')}<div class="stack">{"".join(story(i) for i in research[1:])}</div></div></section>
 
   <section class="q-sec"><div class="q-sh"><h2>{K.words(K.count('tool')).capitalize()} calculators that show their working</h2><a href="/tools/">All calculators</a></div>
   <p class="q-sub">Each one prints every intermediate step, explains what the answer does not cover, and is tested against values computed separately in Python.</p>
 {instruments([K.BY_URL[f'/tools/{s}.html'] for s in ('monte-carlo-trading-simulator', 'portfolio-backtest-simulator', 'risk-of-ruin-calculator', 'backtest-overfitting-calculator', 'kelly-criterion-calculator', 'deflated-sharpe-ratio-calculator', 'position-size-calculator', 'correlation-matrix-calculator')])}</section>
+
+  <!-- AD -->
+  <section class="q-sec"><div class="q-sh"><h2>Start with a question</h2><a href="/topics/">All guides</a></div>
+  <ul class="q-shelf q-guides">{''.join(f'<li><a href="{i["url"]}">{esc(i["title"])}</a><span>{esc(i["summary"])}</span></li>' for i in K.of('topic'))}</ul></section>
 
   <section class="q-band"><div class="q-sh"><h2>We publish what goes wrong</h2></div>
   <p class="q-sub">Most finance sites show you results. We also show you the mistakes, because that is how you can judge the rest.</p>
@@ -168,7 +177,7 @@ def home():
 
 
 # ---- library, tools, search --------------------------------------------------
-TOPICS = [('sharpe', 'Sharpe ratios'), ('overfitting', 'Overfitting'), ('portfolio', 'Portfolios'), ('breadth', 'Market breadth'), ('signals', 'Signals'),
+TOPICS = [('rules', 'Trading rules'), ('risk', 'Risk'), ('sharpe', 'Sharpe ratios'), ('overfitting', 'Overfitting'), ('portfolio', 'Portfolios'), ('breadth', 'Market breadth'), ('signals', 'Signals'),
           ('microstructure', 'Microstructure'), ('execution', 'Trading costs'), ('statistics', 'Statistics'), ('verification', 'Verification')]
 
 
@@ -178,7 +187,6 @@ def library():
         items = newest(K.of(k))
         parts.append(f'<section data-kind="{k}"><div class="q-libh k-{k}">{icons.kind(k)}<h2 id="{k}">{K.KINDS[k][0]} <span class="q-tag">{len(items)}</span></h2><p>{K.KINDS[k][1]}</p></div><div class="q-two">{listing(items)}</div></section>')
     n = sum(K.count(k) for k in K.RESEARCH)
-    lead = K.BY_URL['/learn/does-signal-breadth-predict-returns.html']
     kinds = ''.join(f'<a class="q-chip k-{k}" href="#{k}">{icons.kind(k)}<i>{K.count(k)}</i> {K.KINDS[k][0]}</a>' for k in K.RESEARCH)
     used = {x for i in K.of(*K.RESEARCH) for x in i['topics']}
     topics = ''.join(f'<button class="q-chip" type="button" aria-pressed="false" data-topic="{s}">{name}</button>' for s, name in TOPICS if s in used)
@@ -219,7 +227,7 @@ def tools_hub():
     <li><strong>Against bad input.</strong> Impossible values, such as a kurtosis below its mathematical minimum or correlations that contradict each other, get an explanation instead of a number.</li>
   </ul>
   <p>The <a href="https://github.com/certurk23/certurk23.github.io/blob/main/assets/qm-math.js">formulas</a>, <a href="https://github.com/certurk23/certurk23.github.io/tree/main/scripts">tests</a> and
-  <a href="https://github.com/certurk23/certurk23.github.io/blob/main/scripts/tool_references.py">reference values</a> are public. The tools are for education and research, not investment advice.</p>
+  <a href="https://github.com/certurk23/certurk23.github.io/blob/main/scripts/tool_references.py">reference values</a> are public. The tools are for education and research, not investment advice. To put one on your own website, see <a href="/tools/embed.html">embedding</a>.</p>
 '''
 
 
@@ -514,7 +522,7 @@ def about():
 
   <h2 id="timeline">What has happened so far</h2>
 ''' + table(['When', 'What'], [
-        ('January 2027', f'Published the <a href="/learn/does-signal-breadth-predict-returns.html">pre-registered breadth study</a>. Found that {wrong} of {published} daily readings had used the wrong prices, repaired the pipeline and marked each one. Corrected the Sharpe ratio code in the <a href="/paper-probabilistic-sharpe-ratio.html">PSR note</a>. Added six calculators'),
+        ('January 2027', f'Published the <a href="/learn/does-signal-breadth-predict-returns.html">pre-registered breadth study</a>. Found that {wrong} of {published} daily readings had used the wrong prices, repaired the pipeline and marked each one. Corrected the Sharpe ratio code in the <a href="/paper-probabilistic-sharpe-ratio.html">PSR note</a>. Added six calculators. Google AdSense approved the site. Added the <a href="/tools/monte-carlo-trading-simulator.html">trading simulator</a>, ten more calculators and three <a href="/learn/technical-analysis-vs-random-entry.html">studies of trading rules</a>'),
         ('September 2026', 'Narrowed the site to methods that can be checked. Removed the news, currency and cryptocurrency pages and retired six papers. Published the <a href="/reports/">verification reports</a> and seven notes'),
         ('August 2026', 'Released the VPIN and Hierarchical Risk Parity code with tests. Started publishing Signal Breadth and Sector Confluence on 17 August'),
         ('April to August 2026', 'The daily job failed unnoticed from 14 April because of a configuration error, and was repaired in August. The site now shows how old its data is'),
@@ -573,7 +581,7 @@ PRIVACY = '''
   </ul>
   <p>Google explains how it uses data from sites like this one <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">here</a>.</p>
   <h2>Calculators and files you open</h2>
-  <p>Calculators and the trading simulator run in your browser. A file you open or a list you paste is read there, kept in memory and gone when you close the page. It is not uploaded, stored or added to shared links.</p>
+  <p>Calculators and the trading simulator run in your browser. A file you open or a list you paste is read there, kept in memory and gone when you close the page. It is not uploaded, stored or added to shared links. The calculators that other sites can embed load no analytics and no ads.</p>
   <h2>Email</h2>
   <p>If you write to us, we receive your address and your message, and use them to reply. If you ask for research updates, we keep your address to send them. To be removed, write to us and we will delete it. There are no forms on this site that collect personal data.</p>
   <h2>Other services</h2>
@@ -589,5 +597,5 @@ PRIVACY = '''
   <h2>Children</h2>
   <p>The site is meant for adults and is not directed at children under 16.</p>
   <h2>Changes</h2>
-  <p>When this policy changes, the date at the top changes with it. 2 January 2027: Google AdSense approved the site, so the advertising section now describes ads that can appear; listed the new usage events. 1 January 2027: added consent defaults by region, GitHub Pages and Google Fonts; removed the newsletter form and the data providers that are no longer used.</p>
+  <p>When this policy changes, the date at the top changes with it. 2 January 2027: Google AdSense approved the site, so the advertising section now describes ads that can appear; listed the new usage events, and recorded a fault: if you opened a shared calculator link and then edited a field, the numbers in that link could reach Google Analytics as part of an automatic form event. Links no longer stay in the address bar, and balances and pasted data are no longer part of them. 1 January 2027: added consent defaults by region, GitHub Pages and Google Fonts; removed the newsletter form and the data providers that are no longer used.</p>
 '''

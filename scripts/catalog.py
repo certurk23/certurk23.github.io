@@ -9,6 +9,9 @@ listed file is missing or a page exists that is not listed.
 `revised` changes only when the substance of a page does.
 """
 
+import json
+import os
+
 GITHUB = 'https://github.com/certurk23/certurk23.github.io/tree/main/quantmedia-research'
 
 KINDS = {
@@ -19,6 +22,8 @@ KINDS = {
     'explainer': ('Explainers', 'One method, one worked example, what it cannot tell you.'),
     'tool':      ('Calculators', 'They run in your browser and show every intermediate step.'),
     'index':     ('Daily data', 'Computed after each US close and free to download.'),
+    'topic':     ('Topic guides', 'Start here with a question. Each guide leads to the tools, studies and data that answer it.'),
+    'weekly':    ('Weekly reports', 'What changed in the daily scan over a week, read by an editor before it appears.'),
     'site':      ('About the site', ''),
 }
 
@@ -30,6 +35,18 @@ def _i(kind, url, title, summary, published, revised=None, topics=(), code=None,
 
 ITEMS = [
     # --- empirical ---
+    _i('study', '/learn/technical-analysis-vs-random-entry.html',
+       'Does technical analysis beat random entry?',
+       'Twelve textbook rules against a thousand randomly timed copies of each, on 49 US industries since 2000. None beat chance after correction, and the best rule before 2000 was the worst after.',
+       '2027-01-02', topics=('rules', 'overfitting', 'statistics', 'signals'), code='trading-rules', tests=11),
+    _i('study', '/learn/does-rsi-still-work.html',
+       'Does RSI still work in US stocks?',
+       'Buying oversold readings added nothing measurable since 2000, and lost money in the thirty years before. Tested without survivorship bias.',
+       '2027-01-02', topics=('rules', 'signals', 'statistics'), code='trading-rules', tests=11),
+    _i('study', '/learn/moving-average-crossover-failure-rate.html',
+       'How often do moving average crossovers fail?',
+       'Between 49% and 66% of crossover trades lost money, 12,812 trades in all. A few large winners carried the rest, and the timing still added nothing.',
+       '2027-01-02', topics=('rules', 'signals', 'risk'), code='trading-rules', tests=11),
     _i('study', '/learn/does-signal-breadth-predict-returns.html',
        'Does Signal Breadth Predict S&P 500 Returns? Evidence From a Pre-Registered Study',
        'The test announced in September, run at 85 observations. Nothing for the next session; a negative '
@@ -189,8 +206,20 @@ ITEMS = [
     _i('index', '/datasets.html', 'Datasets',
        'Every file the site publishes, what each column means, and which observations had errors.',
        '2027-01-01', topics=('breadth', 'signals')),
+    # --- topic guides ---
+    _i('topic', '/topics/trading-risk-management.html', 'Trading risk management',
+       'How much to risk, how long a losing run can last, and how to tell whether an account can survive it.', '2027-01-02', topics=('risk', 'sizing')),
+    _i('topic', '/topics/backtesting-strategy-validation.html', 'Backtesting and strategy validation',
+       'The ways a backtest goes wrong, in the order worth checking them.', '2027-01-02', topics=('overfitting', 'sharpe', 'statistics', 'verification')),
+    _i('topic', '/topics/portfolio-optimization.html', 'Portfolio optimization',
+       'What you really hold, six ways to set weights, and how to test them.', '2027-01-02', topics=('portfolio',)),
+    _i('topic', '/topics/quantitative-trading.html', 'Quantitative trading',
+       'From a written rule to an honest test, with the results of ours.', '2027-01-02', topics=('rules', 'execution', 'microstructure')),
+    _i('topic', '/topics/market-breadth-signals.html', 'Market breadth and technical signals',
+       'Breadth indicators compared, and what daily signals are worth.', '2027-01-02', topics=('breadth', 'signals')),
     # --- site ---
     _i('site', '/reproducibility.html', 'Reproducibility', 'Code, commands and expected output for each method.', '2026-08-08', '2027-01-01'),
+    _i('site', '/tools/embed.html', 'Embed a calculator', 'Six calculators for your own page, free and without tracking.', '2027-01-02'),
     _i('site', '/methodology.html', 'Methodology', 'How the daily scan works, what the data is, and what the site does not do.', '2026-08-07', '2027-01-01'),
     _i('site', '/editorial-policy.html', 'Editorial policy', 'Corrections, funding, sources and the use of AI tools.', '2026-08-16', '2027-01-01'),
     _i('site', '/about.html', 'About QuantMedia', 'What the site is, who runs it and what has gone wrong so far.', '2026-08-07', '2027-01-01'),
@@ -199,10 +228,33 @@ ITEMS = [
     _i('site', '/privacy.html', 'Privacy policy', 'Analytics, advertising and email.', '2026-08-07', '2027-01-01'),
 ]
 
+MONTHS = 'January February March April May June July August September October November December'.split()
+
+
+def _weekly():
+    """Weekly reports that an editor has approved, from content/weekly/. Drafts are
+    invisible, except in a local copy built with QM_WEEKLY_PREVIEW set."""
+    d = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'content', 'weekly')
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if f.endswith('.json'):
+            with open(os.path.join(d, f), encoding='utf-8') as h:
+                r = json.load(h)
+            if r['approved'] or os.environ.get('QM_WEEKLY_PREVIEW'):
+                b, e = r['facts']['breadth'], r['week_end']
+                yield _i('weekly', f'/weekly/{e}.html', f'Weekly Market Intelligence: {int(e[8:])} {MONTHS[int(e[5:7]) - 1]} {e[:4]}',
+                         f'Signal Breadth {b["start"]:.1f}% to {b["end"]:.1f}%, {len(r["facts"]["signals"]["new"])} new signals and {len(r["facts"]["signals"]["gone"])} gone.', r['approved_on'] or e, topics=('breadth', 'signals'))
+
+
+ITEMS += _weekly()
+
 # Listing pages built from the registry itself.
 HUBS = {
     '/': 'QuantMedia', '/papers.html': 'Research library', '/tools/': 'Calculators', '/reports/': 'Verification reports',
+    '/topics/': 'Topic guides',
 }
+# The weekly page exists once a report has been approved, never as an empty archive.
+if any(i['kind'] == 'weekly' for i in ITEMS):
+    HUBS['/weekly/'] = 'Weekly Market Intelligence'
 # On disk but deliberately outside the sitemap.
 UNLISTED = {'404.html', 'search.html', 'googleec1d57261eae6556.html'}
 
@@ -236,7 +288,7 @@ def related(url, n=4):
     me = BY_URL[url]
     scored = []
     for i in ITEMS:
-        if i['url'] == url or i['kind'] == 'site':
+        if i['url'] == url or i['kind'] in ('site', 'topic', 'weekly'):
             continue
         shared = len(set(i['topics']) & set(me['topics']))
         if shared:
@@ -248,6 +300,18 @@ def related(url, n=4):
             kinds[i['kind']] = kinds.get(i['kind'], 0) + 1
             out.append(i)
     return out[:n]
+
+
+def guide(url):
+    """The topic guide closest to a page, or None."""
+    me, best = BY_URL[url], None
+    if me['kind'] in ('topic', 'site'):
+        return None
+    for g in of('topic'):
+        n = sum(1 / (1 + k) for k, t in enumerate(me['topics']) if t in g['topics'])
+        if n and (best is None or n > best[0]):
+            best = (n, g)
+    return best and best[1]
 
 
 WORDS = ('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen '

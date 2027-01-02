@@ -10,6 +10,7 @@ exclude:
   - CONTENT_QUALITY_AUDIT.md
   - docs
   - private
+  - content
   - scripts
   - deploy.sh
   - requirements.txt

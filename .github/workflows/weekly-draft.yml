@@ -1,0 +1,74 @@
+name: Weekly Report Draft
+
+# Saturday morning, after the retries of Friday's scan. Writes a draft of the week
+# and opens a pull request. Nothing appears on the site until an editor has
+# rewritten the note, set "approved" to true with a name and a date, and merged.
+on:
+  schedule:
+    - cron: '37 13 * * 6'
+  workflow_dispatch:
+
+concurrency:
+  group: weekly-draft
+
+permissions:
+  contents: write          # push the draft branch, never main
+  pull-requests: write
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # Exit code 3 means "no draft": a session is missing or was scored on the
+      # wrong prices, the week already has a report, or the ideas have run out.
+      - name: Write the draft
+        id: draft
+        run: |
+          set +e
+          python scripts/weekly.py --draft | tee draft.txt
+          code=${PIPESTATUS[0]}
+          cat draft.txt >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" = 3 ]; then echo "made=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          [ "$code" = 0 ] || exit "$code"
+          echo "made=true" >> "$GITHUB_OUTPUT"
+          echo "week=$(git ls-files --others --exclude-standard content/weekly | head -1 | sed 's/.*\///; s/\.json//')" >> "$GITHUB_OUTPUT"
+
+      - name: Open a pull request
+        if: steps.draft.outputs.made == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WEEK: ${{ steps.draft.outputs.week }}
+        run: |
+          set -euo pipefail
+          BRANCH="weekly/$WEEK"
+          if git ls-remote --exit-code origin "refs/heads/$BRANCH" >/dev/null; then
+            echo "$BRANCH already exists" >> "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add "content/weekly/$WEEK.json"
+          git commit -m "Weekly report draft, week to $WEEK"
+          git push origin "HEAD:refs/heads/$BRANCH"
+          {
+            sed 1d draft.txt
+            echo
+            echo "Before merging:"
+            echo "- [ ] Write \`editor_note\` in \`content/weekly/$WEEK.json\`: what stood out, in your words, at least 250 characters."
+            echo "- [ ] Check the figures against the Signal Breadth and Sector Confluence pages."
+            echo "- [ ] Nothing reads as advice or a forecast."
+            echo "- [ ] Set \`approved\` to true, and fill in \`approved_by\` and \`approved_on\`."
+            echo "- [ ] Run \`python scripts/build_pages.py\` and commit the pages."
+            echo
+            echo "If the week has nothing worth saying, close this request. A week without a report is fine."
+          } > body.md
+          gh pr create --base main --head "$BRANCH" --title "Weekly report, week to $WEEK" --body-file body.md \
+            || echo "::warning::The draft is on branch $BRANCH. To let this job open pull requests, allow it under Settings, Actions, General."

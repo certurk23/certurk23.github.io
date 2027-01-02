@@ -70,6 +70,7 @@ NAV = [
     ('Daily Signals', '/quantum-signals.html', None),
     ('Indices', None, [('Signal Breadth', '/indices/signal-breadth.html'),
                        ('Sector Confluence', '/indices/sector-confluence.html'),
+                       *([('Weekly report', '/weekly/')] if K.of('weekly') else []),
                        ('Datasets and downloads', '/datasets.html')]),
     ('Tools', None, [('All calculators', '/tools/'),
                      ('Monte Carlo simulator', '/tools/monte-carlo-trading-simulator.html'),
@@ -81,7 +82,9 @@ NAV = [
                      ('Deflated Sharpe Ratio', '/tools/deflated-sharpe-ratio-calculator.html'),
                      ('Portfolio risk', '/tools/portfolio-risk-calculator.html')]),
     ('Research', None, [('Research library', '/papers.html'),
-                        ('Does breadth predict returns?', '/learn/does-signal-breadth-predict-returns.html'),
+                        ('Topic guides', '/topics/'),
+                        ('Technical analysis against random entry', '/learn/technical-analysis-vs-random-entry.html'),
+                        ('Does RSI still work?', '/learn/does-rsi-still-work.html'),
                         ('How to verify quant code', '/learn/how-to-verify-a-quant-implementation.html'),
                         ('Reproducibility and code', '/reproducibility.html')]),
     ('Verification Reports', '/reports/', None),
@@ -154,10 +157,11 @@ def header(slug):
 def footer():
     cols = [
         ('Data', [('Daily signals', '/quantum-signals.html'), ('Signal Breadth', '/indices/signal-breadth.html'),
-                  ('Sector Confluence', '/indices/sector-confluence.html'), ('Datasets', '/datasets.html')]),
+                  ('Sector Confluence', '/indices/sector-confluence.html'),
+                  *([('Weekly report', '/weekly/')] if K.of('weekly') else []), ('Datasets', '/datasets.html')]),
         ('Tools', [('All calculators', '/tools/'), ('Monte Carlo simulator', '/tools/monte-carlo-trading-simulator.html'),
                    ('Portfolio risk', '/tools/portfolio-risk-calculator.html'), ('Transaction costs', '/tools/transaction-cost-calculator.html')]),
-        ('Research', [('Library', '/papers.html'), ('Verification reports', '/reports/'), ('Reproducibility', '/reproducibility.html'),
+        ('Research', [('Library', '/papers.html'), ('Topic guides', '/topics/'), ('Verification reports', '/reports/'), ('Reproducibility', '/reproducibility.html'),
                       ('Code on GitHub', K.GITHUB), ('Feed', '/feed.xml')]),
         ('QuantMedia', [('About', '/about.html'), ('Author', '/author/cemil-erturk.html'), ('Methodology', '/methodology.html'),
                         ('Editorial policy', '/editorial-policy.html'), ('Contact', '/contact.html'), ('Privacy', '/privacy.html')]),
@@ -266,7 +270,7 @@ def sync():
     changed = 0
     for path in glob.glob(os.path.join(ROOT, '**', '*.html'), recursive=True):
         slug = os.path.relpath(path, ROOT).replace('\\', '/')
-        if slug.startswith('google'):
+        if slug.startswith(('google', 'embed/', 'private/')):      # embeds carry no menus and no analytics
             continue
         with open(path, encoding='utf-8') as f:
             old = f.read()

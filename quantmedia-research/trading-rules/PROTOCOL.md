@@ -122,6 +122,12 @@ Returns of single stocks; rules that use intraday prices, volume or short sales;
 taxes; market impact; whether an industry portfolio could have been traded at all
 before sector funds existed (the earliest US sector ETFs date from 1998).
 
-## Changes after the first results
+## Changes after this file was first committed
 
-None.
+Before any result existed:
+
+- **2 January 2027.** "All 49 industries have data throughout" was wrong by one
+  day: Software has no return for 11 March 1971. The index keeps its level on that
+  day. In the warm-up before 1970 some industries start late (July 1969), so the
+  252-day rules are not fully informed until mid 1970. Both are in the development
+  period. The test period has no gaps.

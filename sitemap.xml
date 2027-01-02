@@ -2,9 +2,13 @@
 <!-- Built by scripts/build_pages.py. The daily pipeline updates lastmod on data pages only. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://quantmedia.io/</loc><lastmod>2026-12-31</lastmod></url>
-  <url><loc>https://quantmedia.io/papers.html</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://quantmedia.io/papers.html</loc><lastmod>2027-01-02</lastmod></url>
   <url><loc>https://quantmedia.io/tools/</loc><lastmod>2027-01-02</lastmod></url>
   <url><loc>https://quantmedia.io/reports/</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://quantmedia.io/topics/</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://quantmedia.io/learn/technical-analysis-vs-random-entry.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://quantmedia.io/learn/does-rsi-still-work.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://quantmedia.io/learn/moving-average-crossover-failure-rate.html</loc><lastmod>2027-01-02</lastmod></url>
   <url><loc>https://quantmedia.io/learn/does-signal-breadth-predict-returns.html</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://quantmedia.io/learn/signal-breadth-twenty-days.html</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://quantmedia.io/learn/signal-anatomy-30-checks.html</loc><lastmod>2027-01-01</lastmod></url>
@@ -51,7 +55,13 @@
   <url><loc>https://quantmedia.io/indices/signal-breadth.html</loc><lastmod>2026-12-31</lastmod></url>
   <url><loc>https://quantmedia.io/indices/sector-confluence.html</loc><lastmod>2026-12-31</lastmod></url>
   <url><loc>https://quantmedia.io/datasets.html</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://quantmedia.io/topics/trading-risk-management.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://quantmedia.io/topics/backtesting-strategy-validation.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://quantmedia.io/topics/portfolio-optimization.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://quantmedia.io/topics/quantitative-trading.html</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://quantmedia.io/topics/market-breadth-signals.html</loc><lastmod>2027-01-02</lastmod></url>
   <url><loc>https://quantmedia.io/reproducibility.html</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://quantmedia.io/tools/embed.html</loc><lastmod>2027-01-02</lastmod></url>
   <url><loc>https://quantmedia.io/methodology.html</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://quantmedia.io/editorial-policy.html</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://quantmedia.io/about.html</loc><lastmod>2027-01-01</lastmod></url>

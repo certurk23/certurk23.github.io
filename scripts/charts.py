@@ -144,7 +144,7 @@ def scatter(points, xl, yl, label, W=860, H=340):
     return f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="{esc(label)}">{"".join(s)}</svg>'
 
 
-def intervals(rows, lo, hi, xl, label, W=860, L=250, RH=36):
+def intervals(rows, lo, hi, xl, label, W=860, L=250, RH=36, fmt=None):
     """Horizontal estimates with intervals. rows: (name, low, point, high, css).
     With L=0 each name stands above its line instead of beside it."""
     over = not L
@@ -154,7 +154,7 @@ def intervals(rows, lo, hi, xl, label, W=860, L=250, RH=36):
     s = []
     for v in ticks(lo, hi, 6):
         s.append(f'<line class="{"axis" if v == 0 else "grid"}" x1="{x(v):.1f}" x2="{x(v):.1f}" y1="{T}" y2="{H - 40}"/>'
-                 f'<text x="{x(v):.1f}" y="{H - 23}" text-anchor="middle">{v:+.1f}</text>'.replace('+0.0', '0'))
+                 f'<text x="{x(v):.1f}" y="{H - 23}" text-anchor="middle">{fmt.format(v) if fmt else f"{v:+.1f}".replace("+0.0", "0").replace("-", "&minus;")}</text>')
     for i, (name, a, p, b, c) in enumerate(rows):
         cy = T + RH * i + RH * (.72 if over else .5)
         at = f'x="{L}" y="{cy - 12:.1f}"' if over else f'x="{L - 16}" y="{cy + 4:.1f}" text-anchor="end"'

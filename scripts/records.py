@@ -62,10 +62,12 @@ def record(i):
         rows.append(('Code and results', f'<a href="{K.GITHUB}/{i["code"]}">{i["code"]}</a>' + (f', {i["tests"]} tests' if i['tests'] else '')))
     rows += [('Review', 'Independent research by <a href="/author/cemil-erturk.html">Cemil Ertürk</a>. Not peer reviewed. <a href="/editorial-policy.html#corrections">Corrections</a> are published'),
              ('Permanent address', f'<a href="{i["url"]}">{SITE}{i["url"]}</a>')]
+    escaped = ('Question', 'Data', 'Sample', 'Calculated', 'Main limit')
+    facts = ''.join(f'<dt>{a}</dt><dd>{html.escape(b) if a in escaped else b}</dd>' for a, b in rows)
     return f'''
   <section class="qm-record" id="record">
     <h2>{"Study record" if f else "About this page"}</h2>
-    <dl>{"".join(f"<dt>{a}</dt><dd>{html.escape(b) if a in ("Question", "Data", "Sample", "Calculated", "Main limit") else b}</dd>" for a, b in rows)}</dl>
+    <dl>{facts}</dl>
     <div class="qm-cite"><h3 id="cite">How to cite</h3>
       <pre class="plain" id="cite-text">{html.escape(citation(i))}</pre>
       <pre id="cite-bib">{html.escape(bibtex(i))}</pre>

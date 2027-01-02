@@ -104,6 +104,7 @@ node scripts/test_tools.js             # calculators against reference values
 node scripts/test_psr.js
 node scripts/test_mc.js                 # simulator against every possible outcome of small cases
 node scripts/test_series.js             # ruin, Kelly, correlation, overfitting, portfolios
+python scripts/check_py311.py           # GitHub runs 3.11: finds what a newer local Python hides
 python scripts/weekly.py --check        # weekly reports match the data and were approved
 python scripts/check_page_code.py      # runs every code example on the site
 node scripts/browser_checks.js         # needs Chrome and playwright-core

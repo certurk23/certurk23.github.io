@@ -69,6 +69,38 @@ def samples(trades, n, how, block=1):
             yield Fr(1, len(perms)), [f[i] for i in s]
 
 
+def full(weighted, ruin):
+    """The whole distribution: what the published reference case is checked against."""
+    rows = []
+    for p, seq in weighted:
+        low = e = Fr(1)
+        for f in seq:
+            e *= f
+            low = min(low, e)
+        rows.append((p, *walk(seq, ruin), low))
+    assert sum(r[0] for r in rows) == 1
+    share = lambda f: float(sum(r[0] for r in rows if f(r)))
+
+    def median(k):
+        acc, order = Fr(0), sorted(rows, key=lambda r: r[k])
+        for i, r in enumerate(order):
+            acc += r[0]
+            if acc > Fr(1, 2):
+                return float(r[k])
+            if acc == Fr(1, 2):                              # between two outcomes: their midpoint
+                return float((r[k] + order[i + 1][k]) / 2)
+    worst, left = Fr(0), Fr(1, 20)                            # mean of the worst 5% of final values
+    for r in sorted(rows, key=lambda r: r[1]):
+        take = min(left, r[0])
+        worst, left = worst + take * r[1], left - take
+    steps = ('.1', '.2', '.3', '.5')
+    return dict(mean=float(sum(r[0] * r[1] for r in rows)), median=median(1), below=share(lambda r: r[1] < 1), above=share(lambda r: r[1] > 1),
+                ruin=share(lambda r: r[3]), at_floor=share(lambda r: r[1] <= ruin), median_drawdown=median(2),
+                lost={x: share(lambda r: r[5] <= 1 - F(x)) for x in steps}, deeper={x: share(lambda r: r[2] >= F(x)) for x in steps},
+                streak={str(k): share(lambda r: r[4] >= k) for k in range(1, 11)}, shortfall=float(worst * 20) - 1,
+                best=float(max(r[1] for r in rows)), worst=float(min(r[1] for r in rows)))
+
+
 F = lambda s: Fr(str(s))
 TR = [F(x) for x in ('0.12', '-0.08', '-0.15', '0.20', '-0.05', '0.09')]
 OUT = {
@@ -79,6 +111,9 @@ OUT = {
     'trades': [float(t) for t in TR],
     'bootstrap': dict(n=7, ruin=.75, want=collect(samples(TR, 7, 'bootstrap'), F('.75'))),
     'block': dict(n=8, block=3, ruin=.75, want=collect(samples(TR, 8, 'block', 3), F('.75'))),
+    # +10% / -10%, ten trades, floor at 75%: the case printed on the page.
+    'reference': full([(Fr(1, 1024), [F('1.1') if x else F('.9') for x in s]) for s in itertools.product((1, 0), repeat=10)], F('.75')),
+    'reference_shuffle': full([(Fr(1, 252), [F('1.1') if i in up else F('.9') for i in range(10)]) for up in itertools.combinations(range(10), 5)], F('.75')),
     'shuffle': dict(n=6, ruin=.8, want=collect(samples(TR, 6, 'shuffle'), F('.8'))),
 }
 

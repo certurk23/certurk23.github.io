@@ -36,7 +36,7 @@ def risk():
         ('How do I get back from a loss?', T('drawdown-recovery-calculator', 'Drawdown and recovery'), 'The gain and time needed, and every past fall in a series')], num=False) + f'''
   <p>A worked comparison shows why size dominates. Take an edge with 45% wins, 1.6 to 1 payoff and small costs. Risking 2% a trade, the chance of losing half the account within 200 trades is 0.3%. At 5% it is 18%, and at 10% it is 55%. The edge never changed.</p>
   <h2>How long can a losing streak last?</h2>
-  <p>Longer than intuition says. With a 45% win rate, a run of at least eight losses somewhere in 100 trades happens about 30% of the time. A streak is not a sign that a strategy broke, and planning for one in advance is what keeps people from abandoning a sound method at the worst moment. The {T('position-size-calculator', 'position size page')} prints the exact odds.</p>
+  <p>Longer than intuition says. With a 45% win rate, a run of at least eight losses somewhere in 100 trades happens about 30% of the time, and ten in a row about 10% of the time. ({Lk('monte-carlo-trading-drawdown-position-sizing', 'Our simulation study')} has the table for other win rates.) A streak is not a sign that a strategy broke, and planning for one in advance is what keeps people from abandoning a sound method at the worst moment. The {T('position-size-calculator', 'position size page')} prints the exact odds.</p>
   <h2>Three mistakes that undo good sizing</h2>
   <ul>
     <li><strong>Counting five related trades as five.</strong> Open positions in similar stocks fall together. The {T('correlation-matrix-calculator', 'correlation matrix')} shows how many independent bets you really hold.</li>
@@ -44,7 +44,7 @@ def risk():
     <li><strong>Judging by the average path.</strong> The average of many simulated accounts is pulled up by a few lucky ones. The median is the one to plan with.</li>
   </ul>
   <h2>Tools and reading for this topic</h2>
-''' + pick('/tools/monte-carlo-trading-simulator.html', '/tools/risk-of-ruin-calculator.html', '/tools/kelly-criterion-calculator.html', '/tools/trading-expectancy-calculator.html', '/tools/position-size-calculator.html', '/tools/drawdown-recovery-calculator.html', '/learn/moving-average-crossover-failure-rate.html')
+''' + pick('/tools/monte-carlo-trading-simulator.html', '/tools/risk-of-ruin-calculator.html', '/tools/kelly-criterion-calculator.html', '/tools/trading-expectancy-calculator.html', '/tools/position-size-calculator.html', '/tools/drawdown-recovery-calculator.html', '/learn/monte-carlo-trading-drawdown-position-sizing.html', '/learn/moving-average-crossover-failure-rate.html')
 
 
 def validation():
@@ -56,7 +56,7 @@ def validation():
         ('Selection', 'The best of many versions, reported alone', f'{T("backtest-overfitting-calculator", "Probability of overfitting")} if you kept every version, {T("deflated-sharpe-ratio-calculator", "Deflated Sharpe Ratio")} if you know only how many'),
         ('Too little data', 'A high Sharpe ratio over two years', f'{T("sharpe-ratio-confidence-calculator", "Sharpe confidence and track record length")}'),
         ('Missing costs', 'Fills at the closing price, no spread', f'{T("transaction-cost-calculator", "Transaction costs")} and {Lk("how-to-model-slippage-in-backtests", "how to model slippage")}'),
-        ('A lucky stretch', 'A few months carry the whole result', f'{T("strategy-robustness-analyzer", "Robustness analyzer")}'),
+        ('A lucky stretch', 'A few months carry the whole result', f'{T("strategy-robustness-analyzer", "Robustness analyzer")}, and {T("monte-carlo-trading-simulator", "Monte Carlo simulation")} for the paths that could have been'),
         ('A world that changed', 'It was real, and it stopped', 'Test on a later period. No formula replaces that')], num=False) + f'''
   <h2>How many backtests are too many?</h2>
   <p>Fewer than people expect. In {Lk('dsr-trials-experiment', 'our simulation')}, the best of 100 strategies with no skill passed an ordinary significance test 99% of the time. Corrected for the search with the Deflated Sharpe Ratio, 0.1% passed. The correction has a price: with ten trials it recognised a genuine, modest edge only 19% of the time. A failed check means &ldquo;not shown&rdquo;, not &ldquo;worthless&rdquo;.</p>

@@ -106,7 +106,7 @@ print(f"{risk_of_ruin(.45, 1.6, 1, .05, .02, 200, .5):.4%}")
   <h2>What this cannot tell you</h2>
   <ul>
     <li><strong>It assumes your statistics are right.</strong> A win rate measured on 50 trades can be off by 14 points either way. Try the calculation with a lower one.</li>
-    <li><strong>It assumes independent trades of two sizes.</strong> Real losses cluster and vary. To use your own list of trades, run the <a href="/tools/monte-carlo-trading-simulator.html">Monte Carlo simulator</a>.</li>
+    <li><strong>It assumes independent trades of two sizes.</strong> Real losses cluster and vary, and <a href="/learn/monte-carlo-trading-drawdown-position-sizing.html#clusters">clusters can double the risk</a>. To use your own list of trades, run the <a href="/tools/monte-carlo-trading-simulator.html">Monte Carlo simulator</a>.</li>
     <li><strong>One position at a time.</strong> Five open trades in related stocks at 2% each are closer to one trade at 10%.</li>
     <li><strong>Stops can be missed.</strong> A gap makes one loss several times larger than planned. The <a href="/tools/position-size-calculator.html">position size calculator</a> shows by how much.</li>
   </ul>
@@ -189,6 +189,7 @@ for share in (0.25, 0.5, 1.0):
     <li><strong>Your true edge.</strong> If you overestimate the win rate, full Kelly on the wrong number is really more than Kelly on the right one. One and a half times Kelly grows about as fast as half of it, with a far higher chance of a deep fall. That is the usual argument for half Kelly.</li>
     <li><strong>What you can live with.</strong> The formula maximises growth and ignores discomfort. Full Kelly routinely loses half the account along the way.</li>
     <li><strong>Several bets at once.</strong> Simultaneous or related positions need a joint calculation. Adding single Kelly sizes overbets.</li>
+    <li><strong>The road there.</strong> Our <a href="/learn/monte-carlo-trading-drawdown-position-sizing.html#position-size">simulation of ten sizes</a> shows what accounts go through at each.</li>
     <li><strong>Trades that vary in size.</strong> The two-outcome formula uses averages. Rare large losses make the right size smaller. The <a href="/tools/monte-carlo-trading-simulator.html">simulator</a> can resample your actual trades.</li>
   </ul>
 ''' + refs('Kelly, J. L. (1956). “A New Interpretation of Information Rate.” <em>Bell System Technical Journal</em> 35(4), 917–926.',
@@ -629,6 +630,7 @@ print(f"Sharpe {sharpe(r):.2f}, 5th percentile {low:.2f}", {k: bool(v) for k, v 
   <ul>
     <li><strong>Whether the rules were fitted to this data.</strong> A strategy tuned on the whole record passes every check here. If you kept the results of the versions you rejected, use the <a href="/tools/backtest-overfitting-calculator.html">overfitting calculator</a>, which was built for that.</li>
     <li><strong>How sensitive the rules are.</strong> Change the parameters slightly and run the backtest again. A result that disappears when 20 days becomes 21 was never there.</li>
+    <li><strong>What the next year could look like.</strong> For that, resample your trades in the <a href="/tools/monte-carlo-trading-simulator.html">Monte Carlo trading simulator</a>.</li>
     <li><strong>Errors in the backtest.</strong> Look-ahead, missing delisted stocks and impossible fills make every test look better.</li>
   </ul>
 ''' + refs('Künsch, H. R. (1989). “The Jackknife and the Bootstrap for General Stationary Observations.” <em>Annals of Statistics</em> 17(3), 1217–1241.',

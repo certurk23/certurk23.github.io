@@ -64,6 +64,25 @@
     return x;
   }
 
+  /* ---- showing probabilities. One formatter for the whole site: a chance that is
+     not zero is never printed as 0%, and one that is not certain never as 100%. ---- */
+  function prob(p) {
+    need(p >= 0 && p <= 1, 'A probability must be between 0 and 1.');
+    if (p === 0) return '0%';
+    if (p === 1) return '100%';
+    var y = 100 * p, near = 100 * (1 - p), small = Math.min(y, near);
+    if (small < 1e-6) return y < 50 ? '<0.000001%' : '>99.999999%';
+    if (small >= 1) return y.toFixed(1) + '%';
+    var d = 1 - Math.floor(Math.log10(small)), s = y.toFixed(d);          // two figures of the small side
+    if (+s === 100) s = y.toFixed(d + 1);
+    return s.replace(/0+$/, '').replace(/\.$/, '') + '%';
+  }
+  /* Nothing seen in n independent tries: the one-sided upper limit for its chance. */
+  function zeroBound(n, conf) {
+    need(n >= 1, 'At least one try is needed.');
+    return 1 - Math.pow(1 - (conf || 0.95), 1 / n);
+  }
+
   /* ---- Sharpe ratio inference. All Sharpe ratios PER OBSERVATION. ---- */
   function sharpeVariance(sr, skew, kurt) {
     [[sr, 'Sharpe ratio'], [skew, 'Skewness'], [kurt, 'Kurtosis']].forEach(function (x) { finite(x[0], x[1]); });
@@ -297,7 +316,7 @@
       breakEvenParticipation: cap };
   }
 
-  return { normCdf: normCdf, normPdf: normPdf, normInv: normInv, mean: mean, sd: sd, sum: sum,
+  return { prob: prob, zeroBound: zeroBound, normCdf: normCdf, normPdf: normPdf, normInv: normInv, mean: mean, sd: sd, sum: sum,
     sharpeVariance: sharpeVariance, psr: psr, expectedMaxSharpe: expectedMaxSharpe, dsr: dsr,
     sharpeInterval: sharpeInterval, minTrackRecord: minTrackRecord, annualisationFactor: annualisationFactor,
     checkCorrelation: checkCorrelation, portfolioRisk: portfolioRisk, inverseVolWeights: inverseVolWeights,

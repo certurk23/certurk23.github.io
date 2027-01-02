@@ -92,7 +92,10 @@
     }
     need(isFinite(n) && Math.floor(n) === n && n >= 1 && n <= 10000, 'Number of trades must be a whole number from 1 to 10,000.');
     need(n * o.sims <= MAX_STEPS, 'That is ' + (n * o.sims / 1e6).toFixed(0) + ' million simulated trades. Keep trades times simulations at or below 100 million.');
-    return { mode: o.mode, n: n, sims: o.sims, seed: o.seed, ruin: o.ruin, block: o.block, winRate: o.winRate, base: base, sizes: sizes, risk: usesRisk ? o.risk : null, avgLoss: avgLoss };
+    return { mode: o.mode, n: n, sims: o.sims, seed: o.seed, ruin: o.ruin, block: o.block, winRate: o.winRate, base: base, sizes: sizes, risk: usesRisk ? o.risk : null, avgLoss: avgLoss,
+      /* What chance can change. 'constant': nothing at all. 'order': the way there, not the end. */
+      kind: (hist ? base.every(function (r) { return r === base[0]; }) : o.winRate === 0 || o.winRate === 1 || base[0] === base[1]) ? 'constant' : o.mode === 'shuffle' ? 'order' : 'random',
+      ev: hist ? base.reduce(function (s, r) { return s + r; }, 0) / base.length : o.winRate * base[1] + (1 - o.winRate) * base[0] };
   }
 
   /* Linear interpolation between order statistics: numpy's default. */
@@ -100,6 +103,7 @@
     var k = (sorted.length - 1) * q, i = Math.floor(k), v = sorted[i];
     return i + 1 < sorted.length ? v + (sorted[i + 1] - v) * (k - i) : v;
   }
+  var QS = [0.01, 0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99], LOSSES = [0.1, 0.2, 0.3, 0.5];
   function five(sorted) { return [0.05, 0.25, 0.5, 0.75, 0.95].map(function (q) { return quantile(sorted, q); }); }
 
   function simulate(o, progress) {
@@ -109,7 +113,7 @@
     var steps = Math.min(n, 120), at = []; for (var i = 0; i <= steps; i++) at.push(Math.round(i * n / steps));
     var grid = new Float32Array((steps + 1) * S);              // base size, one row per checkpoint
     var fin = F.map(function () { return new Float64Array(S); }), dd = F.map(function () { return new Float64Array(S); });
-    var ruined = new Float64Array(K), broke = new Float64Array(K), run = new Uint16Array(S);
+    var ruined = new Float64Array(K), broke = new Float64Array(K), run = new Uint16Array(S), lost = LOSSES.map(function () { return 0; });
     var idx = new Int32Array(n), m = c.base.length, tick = Math.max(1, Math.floor(S / 50));
     // Reordering cannot change a product, so every shuffled path must end on one value, not on rounding noise around it.
     var fixed = c.mode === 'shuffle' ? F.map(function (f) { return f.reduce(function (p, v) { return v <= 0 ? 0 : p * v; }, 1); }) : null;
@@ -135,24 +139,32 @@
         }
         fin[k][s] = fixed && e > 0 ? fixed[k] : e; dd[k][s] = worst;
         if (low <= c.ruin * (1 + EPS)) ruined[k]++;
-        if (own) run[s] = best;
+        if (own) { run[s] = best; for (j = 0; j < LOSSES.length; j++) if (low <= (1 - LOSSES[j]) * (1 + EPS)) lost[j]++; }
       }
       if (progress && s % tick === tick - 1) progress((s + 1) / S * 0.9);
     }
     var bands = at.map(function (_, g) { return five(grid.slice(g * S, g * S + S).sort()); });
     var paths = []; for (i = 0; i < Math.min(40, S); i++) paths.push(at.map(function (_, g) { return grid[g * S + i]; }));
     var levels = F.map(function (f, k) {
-      var a = fin[k].slice().sort(), b = dd[k].slice().sort(), below = 0, sum = 0;
-      for (var i = 0; i < S; i++) { if (a[i] < 1 - 1e-9) below++; sum += a[i]; }
+      var a = fin[k].slice().sort(), b = dd[k].slice().sort(), below = 0, above = 0, atFloor = 0, sum = 0, tail = 0, worst = Math.max(1, Math.ceil(0.05 * S - 1e-9)), med = quantile(a, 0.5), over = 0, under = 0;
+      for (var i = 0; i < S; i++) {
+        if (a[i] < 1 - 1e-9) below++; else if (a[i] > 1 + 1e-9) above++;
+        if (a[i] <= c.ruin * (1 + 1e-9)) atFloor++;
+        if (a[i] > med * (1 + 1e-9)) over++; else if (a[i] < med * (1 - 1e-9)) under++;
+        sum += a[i]; if (i < worst) tail += a[i];
+      }
       var ex = c.mode === 'parametric' ? exact(n, c.winRate, f[1], f[0], c.ruin) : null;
       return { size: c.sizes[k], risk: c.risk === null ? null : c.risk * c.sizes[k], final: five(a), mean: sum / S, drawdown: five(b),
+        percentiles: QS.map(function (q) { return [q, quantile(a, q), quantile(b, q)]; }), min: a[0], max: a[S - 1], profit: above / S, atFloor: atFloor / S, shortfall: tail / worst - 1,
+        ties: { above: over / S, below: under / S, equal: 1 - (over + under) / S }, deeper: LOSSES.map(function (x) { var i = 0, z = S; while (i < z) { var mid = (i + z) >> 1; if (b[mid] >= x - 1e-12) z = mid; else i = mid + 1; } return [x, (S - i) / S]; }),
         below: below / S, ruin: ruined[k] / S, bankrupt: broke[k] / S, exact: ex, finals: k === one ? a : null, drawdowns: k === one ? b : null };
     });
     var longest = Array.from(run).sort(function (a, b) { return a - b; });
     var q = [0.5, 0.95].map(function (p) { return longest[Math.min(S - 1, Math.ceil(p * S) - 1)]; }), table = [];
     for (i = 1; i <= Math.min(longest[S - 1], 60); i++) table.push([i, longest.filter(function (v) { return v >= i; }).length / S]);
     if (progress) progress(1);
-    return { config: { mode: c.mode, n: n, sims: S, seed: c.seed, ruin: c.ruin, block: c.block, risk: c.risk, avgLoss: c.avgLoss, lossRate: c.mode === 'parametric' ? (c.base[1] < 0 ? 1 : 1 - c.winRate) : lose.reduce(function (s, v) { return s + v; }, 0) / m },
+    var e1 = c.mode === 'parametric' && n <= 3000 ? LOSSES.map(function (x) { return exact(n, c.winRate, F[one][1], F[one][0], 1 - x).ruin; }) : null;
+    return { lost: LOSSES.map(function (x, i) { return [x, lost[i] / S, e1 ? e1[i] : null]; }), config: { kind: c.kind, ev: c.ev, mode: c.mode, n: n, sims: S, seed: c.seed, ruin: c.ruin, block: c.block, risk: c.risk, avgLoss: c.avgLoss, lossRate: c.mode === 'parametric' ? (c.base[1] < 0 ? 1 : 1 - c.winRate) : lose.reduce(function (s, v) { return s + v; }, 0) / m },
       at: at, bands: bands, paths: paths, levels: levels, base: one, streak: { median: q[0], p95: q[1], table: table } };
   }
 
@@ -160,13 +172,14 @@
      headline probabilities have exact answers, which check the simulation. */
   function exact(n, p, up, down, ruin) {
     var q = 1 - p;
+    var mean = Math.pow(p * Math.max(0, up) + q * Math.max(0, down), n);
     if (down <= 0) {                                             // one loss ends everything
       var alive = Math.pow(p, n);
-      return { below: up >= 1 - EPS ? 1 - alive : 1, ruin: up >= 1 || Math.pow(up, n) > ruin ? 1 - alive : 1 };
+      return { mean: mean, atFloor: up >= 1 || Math.pow(up, n) > ruin ? 1 - alive : 1, below: up >= 1 - EPS ? 1 - alive : 1, ruin: up >= 1 || Math.pow(up, n) > ruin ? 1 - alive : 1 };
     }
-    if (up <= 0) return { below: 1, ruin: 1 };
+    if (up <= 0) return { mean: mean, atFloor: 1, below: 1, ruin: 1 };
     var lu = Math.log(up), ld = Math.log(down), floor = ruin > 0 ? Math.log(ruin) + 1e-12 : -Infinity;
-    var live = new Float64Array(n + 2), all = new Float64Array(n + 2), hit = 0, below = 0; live[0] = all[0] = 1;
+    var live = new Float64Array(n + 2), all = new Float64Array(n + 2), hit = 0, below = 0, atFloor = 0; live[0] = all[0] = 1;
     for (var t = 1; t <= n; t++) {
       for (var w = t; w >= 0; w--) {
         all[w] = all[w] * q + (w ? all[w - 1] * p : 0);
@@ -174,13 +187,32 @@
         if (live[w] && w * lu + (t - w) * ld <= floor) { hit += live[w]; live[w] = 0; }
       }
     }
-    for (w = 0; w <= n; w++) if (w * lu + (n - w) * ld < -1e-9) below += all[w];
-    return { below: Math.min(1, below), ruin: Math.min(1, hit) };
+    for (w = 0; w <= n; w++) { var z = w * lu + (n - w) * ld; if (z < -1e-9) below += all[w]; if (z <= floor) atFloor += all[w]; }
+    return { mean: mean, atFloor: Math.min(1, atFloor), below: Math.min(1, below), ruin: Math.min(1, hit) };
   }
   /* 95% Wilson interval for a simulated share. */
   function wilson(p, n) {
     var z = 1.959963984540054, a = 1 + z * z / n, mid = (p + z * z / (2 * n)) / a, h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / a;
     return [Math.max(0, mid - h), Math.min(1, mid + h)];
+  }
+
+  /* ---- a scenario from a link. Only the settings below are accepted, each within
+     its range. Balances, trades and anything unknown are dropped, never shown. ---- */
+  var SHARED = ['mode', 'win', 'avgwin', 'avgloss', 'unit', 'example', 'block', 'risk', 'cost', 'ruin', 'n', 'sims', 'seed', 'sizes'];
+  var RANGE = { win: [0, 100], avgwin: [0, 1e9], avgloss: [1e-9, 1e9], block: [1, 1e5, 1], risk: [0.0001, 100], cost: [0, 1e9], ruin: [0, 99.99], n: [1, 10000, 1], sims: [100, 100000, 1], seed: [0, 4294967295, 1] };
+  var WORDS = { mode: MODES, unit: ['pct', 'r', 'money'], example: ['forty', 'alternating', 'clustered'] };
+  function scenario(text) {
+    var got = {}, dropped = 0, p = new URLSearchParams(String(text || '').slice(0, 600));
+    p.forEach(function (v, k) {
+      v = v.trim(); var r = RANGE[k], ok = false;
+      if (r) { ok = /^\d+(\.\d+)?$/.test(v) && v.length < 20 && +v >= r[0] && +v <= r[1] && (!r[2] || +v % 1 === 0); }
+      else if (WORDS[k]) ok = WORDS[k].indexOf(v) > -1;
+      else if (k === 'sizes') { var s = v.split(/[\s,;]+/); ok = s.length <= 8 && s.every(function (x) { return /^\d+(\.\d+)?$/.test(x) && +x > 0 && +x <= 100; }); v = s.join(' '); }
+      if (ok) got[k] = v; else dropped++;
+    });
+    if (got.mode && got.mode !== 'parametric' && !got.example) got.example = 'forty';
+    var q = new URLSearchParams(); SHARED.forEach(function (k) { if (got[k] !== undefined) q.set(k, got[k]); });
+    return { values: got, dropped: dropped, text: q.toString() };
   }
 
   /* ---- reading pasted text or a CSV file. Rows are never dropped silently. ---- */
@@ -244,5 +276,5 @@
     return { values: out, name: name, column: column, columns: columns };
   }
 
-  return { simulate: simulate, prepare: prepare, walk: walk, exact: exact, quantile: quantile, wilson: wilson, stream: stream, parseTrades: parseTrades, MODES: MODES };
+  return { simulate: simulate, prepare: prepare, walk: walk, exact: exact, quantile: quantile, wilson: wilson, stream: stream, parseTrades: parseTrades, scenario: scenario, SHARED: SHARED, MODES: MODES };
 });

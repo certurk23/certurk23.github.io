@@ -422,7 +422,7 @@ Before 2000 the 10/50-day rule did add +2.9% a year (+0.7% to +5.2%). That is th
 
 ## What to do with this
 
-- Expect losing runs. At a failure rate of 55%, a run of eight losses or more turns up in about a third of all stretches of 100 trades. The position size calculator gives the exact chance, and the simulator shows what it does to an account.
+- Expect losing runs. At a failure rate of 55%, a run of eight losses or more turns up in about a third of all stretches of 100 trades. The position size calculator gives the exact chance, and the Monte Carlo trading simulator shows what it does to an account.
 
 - Do not judge a rule by its hit rate. Combine it with the size of wins and losses: that is expectancy .
 
@@ -517,6 +517,289 @@ Cemil Ertürk Independent quantitative researcher and engineer. Writes the resea
 
 ========================================================================
 
+Source: https://quantmedia.io/learn/monte-carlo-trading-drawdown-position-sizing.html
+Published: 2027-01-02   Revised: 2027-01-02
+
+Experiment notes
+
+# Monte Carlo Trading Simulation: What 100,000 Paths Reveal About Drawdown, Risk and Position Sizing
+By Cemil Ertürk Published 2 January 2027 Code monte-carlo-trading , 9 tests Not peer reviewed
+Short answer
+A genuine edge does not protect an account from deep falls. With a 45% win rate, wins 1.6 times the size of losses, small costs and 2% at risk, 14.3% of accounts are below their start after 200 trades, and 25.2% fall 30% or more from a high on the way.
+Doubling the risk lifts the median result from 15,114 to 20,018 and takes the chance of that fall to 90.8%.
+
+The method matters as much as the inputs. When losses come in clusters, drawing trades one by one put the chance of a 30% fall at 25.2%. The truth was 58.7%.
+
+Everything here is synthetic. The trades are invented and the accounts are hypothetical. The study shows how risk behaves under stated rules. It says nothing about any market, strategy or trader.
+
+## Key findings
+
+- Two strategies with the same average trade can differ tenfold in risk. Winning 60% at 1 to 1 and winning 40% at 2 to 1 both earn 0.15 R a trade after costs. A 30% drawdown hits 2.8% of the first and 31.4% of the second.
+
+- Time heals losses and deepens falls. From 50 to 500 trades, the chance of being below the start drops from 28.6% to 3.9%, while the chance of a 30% drawdown climbs from 2.2% to 57.3%.
+
+- The size with the best median result is far too large to live with. Among the ten sizes tested it was 8% a trade, where 42.3% of accounts lose half at some point.
+
+- Costs decide more than they seem to. Raising costs from 0.05 to 0.15 of the amount risked moves the chance of ending below the start from 14.3% to 47.3%.
+
+- A shortcut formula nearly doubles the odds of a losing streak. For ten losses in a row within 200 trades at a 45% win rate the one some online calculators use gives 38.4%. The exact answer is 19.9%.
+
+## What was simulated
+
+Each account starts at 10,000 and risks a fixed share of its current value. A win adds risk × (payoff − cost), a loss takes risk × (1 + cost), where payoff and cost are measured in units of the amount risked. Each scenario has 100,000 paths. Drawdown is the fall from the highest value so far, the start included. Paths continue after any fall.
+
+The example used throughout is the one the simulator opens with: 45% wins, payoff 1.6, cost 0.05, risk 2%, 200 trades. The average trade makes 0.12 R. Open it in the simulator .
+
+## Win rate and payoff
+
+From 10,000, 200 trades at 2% risk, cost 0.05. Results and shares are exact, the last two columns are simulated. The full grid of 24 combinations is in the download.
+Win rate | Payoff | Average trade | Median result | Below the start | 30% drawdown | Typical worst fall | One in twenty
+40% | 1 to 1 | −0.25 R | 3,531 | 99.986% | 99.87% | 67% | 79%
+45% | 1 to 1 | −0.15 R | 5,270 | 98.6% | 95.3% | 52% | 69%
+50% | 1 to 1 | −0.05 R | 7,865 | 78.2% | 65.8% | 35% | 55%
+55% | 1 to 1 | +0.05 R | 11,738 | 26.1% | 21.2% | 22% | 40%
+60% | 1 to 1 | +0.15 R | 17,519 | 1.9% | 2.8% | 16% | 27%
+40% | 1.5 to 1 | −0.05 R | 7,712 | 78.7% | 77.5% | 40% | 61%
+45% | 1.5 to 1 | +0.07 R | 12,691 | 26.2% | 34.3% | 26% | 45%
+50% | 1.5 to 1 | +0.20 R | 20,884 | 2.0% | 7.6% | 19% | 32%
+55% | 1.5 to 1 | +0.33 R | 34,366 | 0.026% | 1% | 15% | 24%
+60% | 1.5 to 1 | +0.45 R | 56,554 | <0.01% | 0.081% | 12% | 19%
+40% | 2 to 1 | +0.15 R | 16,717 | 10.9% | 31.4% | 26% | 44%
+45% | 2 to 1 | +0.30 R | 30,304 | 0.4% | 7.5% | 19% | 32%
+50% | 2 to 1 | +0.45 R | 54,932 | <0.01% | 1.2% | 16% | 25%
+55% | 2 to 1 | +0.60 R | 99,575 | <0.01% | 0.14% | 13% | 21%
+60% | 2 to 1 | +0.75 R | 180,502 | <0.01% | 0.013% | 11% | 17%
+
+Read the rows with the same average trade against each other. At +0.15 R, the 60% strategy ends at a median of 17,519 and the 40% strategy at 16,717: almost the same reward. One account in twenty of the first falls 27% at some point, and of the second 44%. Fewer, larger wins mean longer waits between them.
+
+## Position size
+
+More risk, a little more growth, much more danger The same edge at ten position sizes, 200 trades. Exact shares of paths, not simulated.
+Fall of 30% or more from a high Ever lose half of the start End below the start
+
+The same edge, 200 trades. All figures are exact.
+Risk per trade | Median result | 5th percentile | Below the start | 30% drawdown | Ever lose half
+0.5% | 11,228 | 9,608 | 11.3% | <0.01% | <0.01%
+1% | 12,501 | 9,157 | 11.3% | 0.64% | <0.01%
+2% | 15,114 | 8,122 | 14.3% | 25.2% | 0.33%
+3% | 17,680 | 6,979 | 14.3% | 66.8% | 3.4%
+4% | 20,018 | 5,812 | 17.8% | 90.8% | 9.8%
+5% | 21,942 | 4,690 | 17.8% | 98.5% | 17.9%
+6% | 23,290 | 3,669 | 21.7% | 99.81% | 26.4%
+8% | 23,849 | 2,047 | 26.2% | >99.99% | 42.3%
+10% | 21,523 | 1,009 | 31.0% | >99.99% | 55.3%
+15% | 9,628 | 100 | 52.9% | 100% | 77.5%
+
+The median grows until about 8% and then shrinks. That turning point is the Kelly size . Most of the gain comes early and most of the pain comes late: going from 2% to 4% adds a third to the median result, and from 4% to 8% adds a fifth, while the chance of ever losing half goes from 0.33% to 9.8% to 42.3%.
+
+## Number of trades
+
+The same edge at 2% risk.
+Trades | Median result | Below the start | 30% drawdown | Typical worst fall | One in twenty | Ever lose half
+50 | 10,805 | 28.6% | 2.2% | 14% | 27% | <0.01%
+100 | 12,294 | 24.1% | 9.9% | 19% | 34% | 0.039%
+200 | 15,114 | 14.3% | 25.2% | 24% | 41% | 0.33%
+500 | 28,083 | 3.9% | 57.3% | 32% | 50% | 1%
+
+A drawdown can only be matched or exceeded as the record grows. So “my worst drawdown was 15%” after 50 trades is not a limit. For this strategy, 32% is typical after 500.
+
+## Costs
+
+One R is the amount risked. With a stop 2% away, 0.05 R is 0.1% of the position.
+Cost per trade | Average trade | Median result | Below the start | 30% drawdown | Ever lose half
+0 R | +0.17 R | 18,452 | 5.1% | 13.6% | 0.059%
+0.02 R | +0.15 R | 17,037 | 6.7% | 17.9% | 0.12%
+0.05 R | +0.12 R | 15,114 | 14.3% | 25.2% | 0.33%
+0.1 R | +0.07 R | 12,377 | 26.2% | 41.0% | 1.5%
+0.15 R | +0.02 R | 10,134 | 47.3% | 58.3% | 4.9%
+0.2 R | −0.03 R | 8,296 | 69.1% | 74.6% | 13.1%
+
+At 0.17 R the edge is gone and the average trade breaks even. Costs cut the average and widen the falls at once, because every losing trade also gets a little larger.
+
+## Losing streaks
+
+Exact chance of at least one such run of losses, for independent trades.
+Win rate | Trades | 5 in a row | 8 in a row | 10 in a row | 12 in a row | 15 in a row
+40% | 100 | 97.6% | 49.0% | 20.5% | 7.7% | 1.6%
+40% | 200 | 99.948% | 75.0% | 38.0% | 15.4% | 3.5%
+45% | 100 | 92.0% | 30.7% | 10.1% | 3.1% | 0.5%
+45% | 200 | 99.42% | 53.0% | 19.9% | 6.4% | 1.1%
+50% | 100 | 81.0% | 17.0% | 4.4% | 1.1% | 0.13%
+50% | 200 | 96.6% | 32.0% | 9.0% | 2.3% | 0.28%
+55% | 100 | 64.7% | 8.4% | 1.7% | 0.34% | 0.03%
+55% | 200 | 88.0% | 16.5% | 3.5% | 0.72% | 0.065%
+60% | 100 | 45.9% | 3.6% | 0.58% | 0.09% | <0.01%
+60% | 200 | 71.4% | 7.4% | 1.2% | 0.19% | 0.012%
+
+A common shortcut is 1 − (1 − q k ) n − k + 1 , with loss rate q, run length k and n trades. It treats every stretch of k trades as a separate attempt. They overlap, so a long run is counted several times.
+
+The simulated column comes from 100,000 paths.
+Run of losses in 200 trades, 45% wins | Shortcut | Exact | Simulated
+8 in a row | 80.3% | 53.0% | 52.9%
+10 in a row | 38.4% | 19.9% | 19.9%
+12 in a row | 13.5% | 6.4% | 6.3%
+15 in a row | 2.3% | 1.1% | 1.1%
+
+The exact value comes from following the current length of the run from trade to trade. The position size calculator and the simulator both use it.
+
+## Same trades, different order
+
+Two lists, each with five gains of 10% and five losses of 10%. List A alternates. In list B the wins come first and the losses last. Both end at 9,510, since order cannot change a product. Their worst falls differ: 13.5% for A and 41.0% for B.
+
+The same ten trades in two orders Account value from 100. Both lists hold five gains of 10% and five losses of 10%.
+List A, alternating List B, wins first
+
+Now give both lists to the common Monte Carlo methods, and ask how often an account falls to 75% of its start.
+
+Exact, by listing every possible outcome. 100,000 simulated paths agree with each figure within sampling error.
+Method | List A: touch 75% | List B: touch 75% | List A: 30% drawdown | List B: 30% drawdown | Outcomes counted
+IID bootstrap | 34.4% | 34.4% | 33.6% | 33.6% | 1,024
+Moving blocks of 2 | 0% | 36.3% | 0% | 53.8% | 59,049
+Moving blocks of 5 | 0% | 41.7% | 0% | 58.3% | 36
+Random permutation | 17.9% | 17.9% | 18.3% | 18.3% | 252
+
+- The IID bootstrap and the permutation cannot tell the lists apart. They throw the order away before they start. If your losses cluster, they will not notice.
+
+- Moving blocks can. In list A a loss always follows a win, so no block holds two losses in a row, and no path falls to 75%. In list B many blocks do.
+
+- The permutation fixes the ending. It answers one question only: how lucky was the order I had?
+
+- Ten trades are too few for blocks. With blocks of five there are just 36 possible paths. The example shows the mechanism. Nobody should size positions from it.
+
+Try them: list A with blocks of 2 , list B with blocks of 2 , list B in random order .
+
+## What clustered losses do to a risk estimate
+
+Here the truth is known. We built a trading process with the same 45% win rate and the same win and loss sizes as the example, in which a loss makes another loss more likely (correlation 0.3 between neighbouring trades). Then we took one history of 1,000 trades, as a trader would have, and let each method estimate the risk of the next 200. We repeated this for 30 histories.
+
+Chance of a 30% drawdown when losses cluster Point: average of 30 trade histories. Line: the middle 80% of them. The first row is the process itself.
+
+| 30% drawdown | Typical worst fall | One in twenty | Ever lose half | Losing run, one in twenty
+What really happens | 58.7% | 32% | 54% | 3.3% | 18
+Trades drawn one by one | 25.2% | 24% | 41% | 0.34% | 12
+Blocks of 5 | 49.2% | 30% | 50% | 2.0% | 16
+Blocks of 10 | 52.4% | 31% | 52% | 2.5% | 17
+Blocks of 20 | 53.2% | 31% | 52% | 2.6% | 16
+
+Drawing trades one by one misses more than half of the danger. Blocks recover most of it and still fall a little short, because every block boundary breaks a cluster. Longer blocks help the average and make single estimates less stable: with blocks of 20, one history says 42.7% and another 64.7%.
+
+## How many paths are enough?
+
+The chance of a 30% drawdown, whose exact value is 25.2%, estimated again and again with new random numbers.
+Paths | Repeated | Lowest answer | Highest answer | Typical error | Error by formula
+100 | 400 times | 13.0% | 38.0% | ±4.55 points | ±4.34 points
+1,000 | 400 times | 21.6% | 29.2% | ±1.35 points | ±1.37 points
+10,000 | 60 times | 24.2% | 25.9% | ±0.43 points | ±0.43 points
+100,000 | 12 times | 25.1% | 25.3% | ±0.08 points | ±0.14 points
+
+The error shrinks with the square root of the number of paths: a hundred times more work for one more digit. Ten thousand are enough to choose a position size. For events rarer than one in a thousand, use 100,000. If something never happens in 100,000 paths, its chance can still be as high as 0.003% (95% confidence).
+
+More paths only make the answer to your question more precise. They do nothing about a wrong win rate.
+
+## How the results were checked
+
+A small case can be solved completely. Ten trades of +10% or −10%, equally likely, have 1,024 sequences. We listed them all with exact fractions and compared the simulation.
+
+Exact values come from all 1,024 sequences, and all 252 orders for the last row.
+Ten trades of +10% or −10%, start 10,000 | Exact | 100,000 paths
+Average final value | 10,000.00 | 10,000.34
+Median final value | 9,509.90 | 9,509.90
+End below the start | 62.3047% | 62.35%
+Ever at or below 7,500 | 34.3750% | 34.36%
+End at or below 7,500 | 17.1875% | 17.24%
+Median worst fall | 27.1% | 27.1%
+Ten wins, ten losses | 25,937.42 and 3,486.78 | only reached by chance
+Five wins and five losses, shuffled: ever at or below 7,500 | 17.8571% | 17.80%
+
+For the larger scenarios there are too many sequences to list. Their final values and their shares below the start and below a floor were calculated by adding up probabilities trade by trade, and the drawdown shares by tracking wins and losses since the last high. All 44 scenarios agree with those exact values within sampling error, and a test repeats the comparison on every change to the code.
+
+## Reproduce it
+
+Seed 20270102, numpy 2.4.6. The full run takes about two minutes and needs no data.
+
+git clone https://github.com/certurk23/certurk23.github.io
+cd certurk23.github.io/quantmedia-research
+pip install -r requirements-verified.txt
+python monte-carlo-trading/run.py
+python tests/test_monte_carlo_trading.py # expected: 9 passed
+
+The order experiment on its own:
+
+import numpy as np
+
+def touches(draw, floor=0.75):
+ return (np.cumprod(1 + draw, axis=1).min(axis=1) <= floor + 1e-12).mean()
+
+A, B = np.array([.1, -.1] * 5), np.array([.1] * 5 + [-.1] * 5)
+rng, paths = np.random.default_rng(1), 100_000
+
+for name, x in (("A", A), ("B", B)):
+ one_by_one = x[rng.integers(0, 10, (paths, 10))]
+ starts = rng.integers(0, 9, (paths, 5))
+ blocks = x[(starts[..., None] + np.arange(2)).reshape(paths, 10)]
+ shuffled = rng.permuted(np.tile(x, (paths, 1)), axis=1)
+ print(name, f"one by one {touches(one_by_one):.1%} blocks of 2 {touches(blocks):.1%} shuffled {touches(shuffled):.1%}")
+
+## Data
+
+- scenarios.csv : 44 scenarios, simulated and exact results side by side
+
+- results.json : everything on this page
+
+- List A and list B , ready to open in the simulator
+
+- Code and tests
+
+The data is free to use and cite with attribution to QuantMedia. The code is under the MIT licence.
+
+## What this does not show
+
+- Real trades are messier. Wins and losses have one size each here, except in the two lists. Outliers make falls deeper.
+
+- The clustering is a simple model. Real clusters come from changing markets, and they may be stronger, weaker or differently shaped.
+
+- One position at a time. Several open trades in related instruments behave like one larger trade.
+
+- The edge is given. In practice it is estimated, usually too kindly. That error is larger than any simulation error on this page.
+
+## References
+
+- Künsch, H. R. (1989). “The Jackknife and the Bootstrap for General Stationary Observations.” Annals of Statistics 17(3), 1217–1241.
+- Efron, B. (1979). “Bootstrap Methods: Another Look at the Jackknife.” Annals of Statistics 7(1), 1–26.
+- Feller, W. (1968). An Introduction to Probability Theory and Its Applications , vol. 1, 3rd ed., ch. XIII (success runs).
+- Magdon-Ismail, M., Atiya, A. F., Pratap, A. and Abu-Mostafa, Y. S. (2004). “On the Maximum Drawdown of a Brownian Motion.” Journal of Applied Probability 41(1), 147–161.
+- Kelly, J. L. (1956). “A New Interpretation of Information Rate.” Bell System Technical Journal 35(4), 917–926.
+
+## Study record
+
+Question How do win rate, payoff, costs, size, time and the order of trades change the risk of a trading account with a known edge?
+Data Synthetic trades and accounts. No market data
+Sample 44 scenarios of 100,000 paths, two lists of ten trades, 30 clustered histories of 1,000 trades
+Calculated 2 January 2027, seed 20270102, numpy 2.4.6
+Main limit Simple models of wins, losses and clustering. Not evidence about any market
+Published 2 January 2027
+Code and results monte-carlo-trading , 9 tests
+Review Independent research by Cemil Ertürk . Not peer reviewed. Corrections are published
+Permanent address https://quantmedia.io/learn/monte-carlo-trading-drawdown-position-sizing.html
+
+### How to cite
+
+Ertürk, C. (2027). Monte Carlo trading simulation: what 100,000 paths reveal about drawdown, risk and position sizing. QuantMedia. https://quantmedia.io/learn/monte-carlo-trading-drawdown-position-sizing.html
+
+@misc{erturk2027montecarlo,
+ author = {Ert{\"u}rk, Cemil},
+ title = {Monte Carlo trading simulation: what 100,000 paths reveal about drawdown, risk and position sizing},
+ year = {2027},
+ month = {jan},
+ howpublished = {QuantMedia},
+ url = {https://quantmedia.io/learn/monte-carlo-trading-drawdown-position-sizing.html},
+ note = {Revised 2027-01-02. Not peer reviewed}
+}
+
+Cemil Ertürk Independent quantitative researcher and engineer. Writes the research and builds the data pipeline behind QuantMedia.
+
+========================================================================
+
 Source: https://quantmedia.io/topics/trading-risk-management.html
 Published: 2027-01-02   Revised: 2027-01-02
 
@@ -543,7 +826,7 @@ A worked comparison shows why size dominates. Take an edge with 45% wins, 1.6 to
 
 ## How long can a losing streak last?
 
-Longer than intuition says. With a 45% win rate, a run of at least eight losses somewhere in 100 trades happens about 30% of the time. A streak is not a sign that a strategy broke, and planning for one in advance is what keeps people from abandoning a sound method at the worst moment. The position size page prints the exact odds.
+Longer than intuition says. With a 45% win rate, a run of at least eight losses somewhere in 100 trades happens about 30% of the time, and ten in a row about 10% of the time. ( Our simulation study has the table for other win rates.) A streak is not a sign that a strategy broke, and planning for one in advance is what keeps people from abandoning a sound method at the worst moment. The position size page prints the exact odds.
 
 ## Three mistakes that undo good sizing
 
@@ -561,6 +844,7 @@ Longer than intuition says. With a 45% win rate, a run of at least eight losses 
 - Trading expectancy calculator What the average trade is worth, and whether luck alone could explain it.
 - Position size and risk calculator Units to trade for a fixed loss, the break-even win rate, and what a gap does.
 - Drawdown and recovery calculator Paste returns to see every fall from a high, and what it takes to climb back.
+- Monte Carlo trading simulation: what 100,000 paths reveal about drawdown, risk and position sizing The same edge, 44 settings, exact answers beside every simulation. Drawing trades one by one misses more than half of the danger when losses cluster.
 - How often do moving average crossovers fail? Between 49% and 66% of crossover trades lost money, 12,812 trades in all. A few large winners carried the rest, and the timing still added nothing.
 
 ========================================================================
@@ -580,7 +864,7 @@ Cause | What it looks like | How to check
 Selection | The best of many versions, reported alone | Probability of overfitting if you kept every version, Deflated Sharpe Ratio if you know only how many
 Too little data | A high Sharpe ratio over two years | Sharpe confidence and track record length
 Missing costs | Fills at the closing price, no spread | Transaction costs and how to model slippage
-A lucky stretch | A few months carry the whole result | Robustness analyzer
+A lucky stretch | A few months carry the whole result | Robustness analyzer , and Monte Carlo simulation for the paths that could have been
 A world that changed | It was real, and it stopped | Test on a later period. No formula replaces that
 
 ## How many backtests are too many?

@@ -323,7 +323,7 @@ def _position():
   <ul>
     <li><strong>Break-even win rate</strong> is how often you must be right to come out level after costs. Compare it with a win rate you have measured, not one you hope for.</li>
     <li><strong>The gap line</strong> is the loss if the price jumps past the stop. For single stocks around earnings this is an ordinary event.</li>
-    <li><strong>The losing-run table</strong> gives the exact chance of at least one run that long, assuming each trade is independent. Runs are longer than intuition suggests.</li>
+    <li><strong>The losing-run table</strong> gives the exact chance of at least one run that long, assuming each trade is independent. Runs are longer than intuition suggests, and <a href="/learn/monte-carlo-trading-drawdown-position-sizing.html#streaks">a common shortcut formula overstates them</a>.</li>
     <li><strong>The Kelly fraction</strong> is the stake that maximises long-run growth if the win rate and payoff are exactly right. They never are, so it is an upper limit, not a target.</li>
   </ul>
 
@@ -411,7 +411,7 @@ ulcer index      = sqrt( mean of drawdown(t)^2 )</div>
 ''' + table(['Drawdown', 'Gain to recover', 'Periods at 0.5%', 'at 1%', 'at 2%'], rows, 'The arithmetic of recovery. A 50% loss needs a 100% gain.') + '''
   <h2>What this cannot tell you</h2>
   <ul>
-    <li><strong>The past maximum is not a limit.</strong> A longer record can deepen it and never shrink it.</li>
+    <li><strong>The past maximum is not a limit.</strong> A longer record can deepen it and never shrink it. The <a href="/tools/monte-carlo-trading-simulator.html">Monte Carlo simulator</a> shows how deep the same strategy could have fallen with other luck.</li>
     <li><strong>Frequency matters.</strong> Month-end values hide falls that daily values would show, so compare drawdowns only at the same frequency.</li>
     <li><strong>Deposits and withdrawals distort it.</strong> Use returns, not account balances, if money moved in or out.</li>
     <li><strong>Recovery time assumes steady growth.</strong> Real recoveries are uneven, and the estimate ignores volatility.</li>

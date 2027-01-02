@@ -1168,6 +1168,17 @@ REPRO_BODY = """
     All tools and examples are freely accessible.</p></div>
   <h2>Available implementations</h2>
 
+  <h3>Monte Carlo trading simulation</h3>
+  <table class="qm-kv"><tbody>
+    <tr><th>Research question</th><td>How do win rate, payoff, costs, position size, time and the order of trades change the risk of an account with a known edge?</td></tr>
+    <tr><th>Study</th><td><a href="/learn/monte-carlo-trading-drawdown-position-sizing.html">What 100,000 paths reveal</a></td></tr>
+    <tr><th>Interactive tool</th><td><a href="/tools/monte-carlo-trading-simulator.html">Monte Carlo trading simulator</a></td></tr>
+    <tr><th>Code</th><td><a href="https://github.com/certurk23/certurk23.github.io/tree/main/quantmedia-research/monte-carlo-trading">GitHub: monte-carlo-trading</a> &mdash; <code>mc.py</code>, <code>run.py</code></td></tr>
+    <tr><th>Data</th><td>Synthetic, seed 20270102. Two trade lists and 44 scenarios as CSV</td></tr>
+    <tr><th>Tests</th><td>9, comparing every scenario with its exact answer</td></tr>
+    <tr><th>Status</th><td><strong>Reproducible</strong></td></tr>
+  </tbody></table>
+
   <h3>Trading rules on US industries</h3>
   <table class="qm-kv"><tbody>
     <tr><th>Research question</th><td>Do textbook trading rules time the market better than random entry, and how often do their trades fail?</td></tr>

@@ -504,22 +504,61 @@ svg.nar{display:none!important}
 .q-f.wide{grid-column:1/-1}
 .q-hyp{font-size:14.5px;line-height:1.5;color:var(--tx2);border-left:3px solid var(--am);background:var(--amw);padding:8px 14px;margin:0 0 20px}
 .q-hyp strong{color:var(--tx)}
-.q-run{align-items:center}.q-run progress{flex:1 1 100%;height:8px;accent-color:var(--em);width:100%}
-.q-out.stale .q-res{opacity:.45;transition:opacity .15s}
-.q-out.stale+*,.q-out.stale~*{opacity:1}
+.q-sim .q-in2 fieldset{margin:18px 0 0}
+.q-run{align-items:center;margin:18px 0 6px}.q-run .q-btn{flex:1 1 auto}.q-run progress{flex:1 1 100%;height:8px;accent-color:var(--em);width:100%}
+.q-sim .q-status{margin:4px 0 0}.q-sim .q-status:empty{display:none}
+.q-adv,.q-why{border-top:1px solid var(--ln);margin-top:16px}
+.q-adv summary,.q-why summary,.q-part summary{cursor:pointer;font-weight:600;font-size:16px;color:var(--tx);min-height:46px;padding:11px 0;list-style:none;display:flex;align-items:baseline;gap:10px}
+:is(.q-adv,.q-why,.q-part) summary::-webkit-details-marker{display:none}
+:is(.q-adv,.q-why,.q-part) summary::before{content:"";flex:none;width:7px;height:7px;border:solid var(--em);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(-45deg);transition:transform .15s}
+:is(.q-adv,.q-why,.q-part)[open]>summary::before{transform:translateY(-3px) rotate(45deg)}
+.q-adv summary span,.q-part summary span{font-weight:400;font-size:14.5px;color:var(--tx3)}
+.q-adv .q-fields{padding-top:6px}
+.q-why #mcWhy p{font-size:16px;line-height:1.6;color:var(--tx2);margin:0 0 10px;max-width:none}
+.q-sim .q-read{margin-bottom:10px}.q-sim .q-why{margin:0 0 6px}
+.q-out.stale .q-res{opacity:.5;transition:opacity .15s}
 .q-seg{display:flex;gap:8px;margin:4px 0 0}
-.q-seg button{min-height:40px;padding:6px 14px;border:1px solid var(--ln2);border-radius:20px;background:none;color:var(--tx2);font-size:14.5px;cursor:pointer}
+.q-seg button{min-height:44px;padding:6px 14px;border:1px solid var(--ln2);border-radius:22px;background:none;color:var(--tx2);font-size:14.5px;cursor:pointer}
 .q-seg button[aria-pressed="true"]{border-color:var(--em);color:var(--tx);background:var(--emw)}
 .q-open{margin:8px 0 0}
 .q-legend i.thin{border-top-width:1px;border-color:var(--tx3)}.q-legend i.ruin{border-top:1px dashed var(--am)}
 .q-mcmore{margin:22px 0 8px}
-.q-full .q-mcmore .q-h3{font:600 18.5px/1.35 var(--sans);color:var(--tx);margin:4px 0 8px}.q-full .q-mcmore p{font-size:16px;line-height:1.6;color:var(--tx2);margin:0 0 12px}
+.q-part{border-top:1px solid var(--ln)}.q-part:last-child{border-bottom:1px solid var(--ln)}
+.q-part .in{padding:6px 0 22px}.q-part .q-table{margin:0}.q-part .q-steps{background:var(--s1)}
 .q-duo{display:grid;grid-template-columns:minmax(0,1fr);gap:0 48px}
-.q-duo .q-fig{margin:0 0 24px}
+.q-duo .q-fig{margin:0 0 12px}
 @media(min-width:960px){.q-duo{grid-template-columns:1fr 1fr}}
-@media(pointer:coarse){.q-seg button{min-height:44px}}
-.js .q-mcmore:empty{min-height:900px}
-@media(max-width:959px){.js .q-mcmore:empty{min-height:1900px}}
+.js .q-mcmore:empty{min-height:1180px}
+.q-simbar{display:none}
+@media(max-width:999px){
+  .js .q-mcmore:empty{min-height:420px}
+  .q-simbar.on{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:120;gap:10px;align-items:center;padding:8px var(--gut) calc(8px + env(safe-area-inset-bottom));background:var(--s2);border-top:1px solid var(--ln2)}
+  .q-simbar .q-btn{min-height:46px;flex:1 1 0;padding:6px 12px;font-size:15.5px}
+  .q-simbar progress{position:absolute;left:0;right:0;top:-5px;width:100%;height:5px;accent-color:var(--em)}
+  #mcJump{display:flex;gap:8px;flex:0 1 auto}#mcJump b{font-weight:600;color:var(--emt)}
+  .q-sim :is(form,.q-out){scroll-margin-top:calc(var(--head) + 6px)}
+}
+@media(max-width:600px){
+  .q-sim .q-in2{padding:14px 14px 8px}.q-sim .q-out{padding:16px 14px 12px}
+  .q-sim .q-fields{grid-template-columns:1fr 1fr;gap:10px 12px}
+  .q-sim .q-f label{font-size:14.5px;margin-bottom:4px}.q-sim .q-f :is(input,select){min-height:44px;padding:7px 10px}
+  /* the hint of a field appears with the field: on a phone ten hints are a page of scrolling */
+  .q-sim .q-ess .q-f small,.q-sim .q-adv .q-f small{display:none}.q-sim .q-f:focus-within small{display:block}
+  .q-sim .q-run{margin-top:14px}.q-sim .q-hyp{margin-bottom:14px;padding:6px 12px;font-size:14px}
+  .q-sim .q-out .q-tile:first-child .v{font-size:38px}.q-sim .q-out .q-tiles{margin-bottom:12px}.q-sim .q-read{font-size:16px;line-height:1.5}
+  .q-four{display:grid;grid-template-columns:1fr 1fr;gap:10px}.q-four .q-btn:first-child{grid-column:1/-1}
+  .q-adv summary span{display:block}
+  .q-part summary{flex-wrap:wrap;gap:0 10px}.q-part summary b{flex:1}.q-part summary span{flex:1 1 100%;padding-left:17px}
+}
+@media(max-width:700px){
+  .q-cards,.q-cards tbody,.q-cards tr,.q-cards th,.q-cards td{display:block}
+  .q-cards caption{display:block;max-width:none}
+  .q-cards thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .q-cards tbody tr{padding:10px 0;border-bottom:1px solid var(--ln)}.q-cards tbody tr:last-child{border:0}
+  .q-cards tbody th{border:0;padding:0 0 4px;font-weight:600;font-size:16px}
+  .q-cards td.n{display:flex;justify-content:space-between;gap:16px;border:0;padding:3px 0;white-space:normal;color:var(--tx)}
+  .q-cards td.n::before{content:attr(data-h);color:var(--tx3);text-align:left}
+}
 .calc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:17px 18px;padding-bottom:18px}
 .calc-out .big{font-size:clamp(42px,5vw,54px);line-height:1.05;letter-spacing:-.035em;font-weight:600;color:var(--tx);margin:6px 0 10px}
 .calc-out .k{font-size:16px;font-weight:600}

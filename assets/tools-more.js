@@ -5,7 +5,7 @@
   var K = window.QMKit, Q = window.QSeries, S = window.QMSim, M = window.QMath, T = window.QMTools;
   var num = K.num, pct = K.pct, money = K.money, esc = K.esc, f5 = function (v) { return v.toFixed(5); };
   function p0(v) { return pct(v, 0); } function p1(v) { return pct(v, 1); }
-  function small(p) { return p > 0 && p < 0.0005 ? '<0.1%' : p > 0.9995 && p < 1 ? '>99.9%' : pct(p, 1); }
+  var small = M.prob;                                        // never rounds a real chance to 0% or 100%
   function seq(n, f) { return Array.from({ length: n }, function (_, i) { return f(i); }); }
   function unit(ppy) { return { 252: 'days', 52: 'weeks', 12: 'months', 4: 'quarters', 1: 'years' }[ppy] || 'periods'; }
   function ratio(v) { return isFinite(v) ? num(v, 2) : 'n/a'; }

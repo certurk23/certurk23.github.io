@@ -142,12 +142,13 @@
       if (line) { line.setAttribute('x1', p[0]); line.setAttribute('x2', p[0]); line.style.visibility = 'visible'; }
     }
     function hide() { tip.style.display = 'none'; if (line) line.style.visibility = 'hidden'; }
-    svg.addEventListener('pointermove', function (e) {
+    svg.style.touchAction = 'pan-y';                       // a sideways finger reads the chart, an upright one scrolls
+    ['pointerdown', 'pointermove'].forEach(function (ev) { svg.addEventListener(ev, function (e) {
       var box = svg.getBoundingClientRect(), x = (e.clientX - box.left) * svg.viewBox.baseVal.width / box.width;
       var best = 0, gap = Infinity;
       pts.forEach(function (p, k) { var g = Math.abs(p[0] - x); if (g < gap) { gap = g; best = k; } });
       show(best);
-    });
+    }); });
     svg.addEventListener('pointerleave', hide);
     svg.addEventListener('blur', hide);
     svg.addEventListener('keydown', function (e) {
@@ -233,11 +234,11 @@
       navigator.clipboard.writeText(src.textContent.trim()).then(function () {
         var old = b.textContent; b.textContent = 'Copied';
         setTimeout(function () { b.textContent = old; }, 1600);
-        track(b.getAttribute('data-track') || 'citation_copy', { page: location.pathname });
+        track(b.getAttribute('data-track') || 'research_citation_copied', { page: location.pathname });
       });
     });
   });
-  $$('.qm-copy[data-target]').forEach(function (b) { b.addEventListener('click', function () { track('citation_copy', { page: location.pathname }); }); });
+  $$('.qm-copy[data-target]').forEach(function (b) { b.addEventListener('click', function () { track('research_citation_copied', { page: location.pathname }); }); });
   $$('a[data-track]').forEach(function (a) { a.addEventListener('click', function () { track(a.getAttribute('data-track'), { method: 'email link opened' }); }); });
   /* Code examples: a copy button on each block that is a program. */
   $$('.q-body pre,.q-body .qm-formula').forEach(function (p) {
@@ -254,7 +255,7 @@
   });
   d.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href^="/data/"],a[download]');
-    if (a && !/^blob:/.test(a.href)) track('dataset_download', { file: a.getAttribute('href').slice(0, 80) });
+    if (a && !/^blob:/.test(a.href)) track(/^\/quantmedia-research\//.test(a.getAttribute('href')) ? 'research_dataset_downloaded' : 'dataset_download', { file: a.getAttribute('href').slice(0, 80) });
   });
 
   /* ---- any chart can be saved as a picture, with its title and its source ---- */
@@ -303,7 +304,7 @@
         png(fig, function (blob, title) {
           var l = d.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'quantmedia-' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) + '.png';
           d.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(l.href); }, 1000);
-          track('chart_download', { page: location.pathname });
+          track(fig.closest('[data-hypothetical]') ? 'simulation_chart_downloaded' : 'chart_download', { page: location.pathname });
         });
       });
       fig.appendChild(b);

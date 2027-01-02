@@ -292,9 +292,9 @@
     }
   };
 
-  /* Counts per bin. o.bins: [from, to, count]; o.mark: [value, name] draws a line. */
+  /* Counts per bin. o.bins: [from, to, count]; o.marks: [value, name] each draw a line, with the names stacked above the bars. */
   function histogram(o) {
-    var W = CW, H = W < 480 ? 230 : 260, L = 46, R = 12, T = 24, B = 44, b = o.bins, a = b[0][0], z = b[b.length - 1][1], top = Math.max.apply(null, b.map(function (x) { return x[2]; })) || 1;
+    var W = CW, H = W < 480 ? 230 : 260, L = 46, R = 12, N = (o.marks || []).length, T = N > 1 ? 9 + 15 * N : 24, B = 44, b = o.bins, a = b[0][0], z = b[b.length - 1][1], top = Math.max.apply(null, b.map(function (x) { return x[2]; })) || 1;
     function X(v) { return L + (v - a) / (z - a) * (W - L - R); }
     function Y(v) { return T + (1 - v / top) * (H - T - B); }
     var s = '';
@@ -304,8 +304,8 @@
     s += '<line class="axis" x1="' + L + '" x2="' + (W - R) + '" y1="' + (H - B) + '" y2="' + (H - B) + '"/><text x="' + (L + W - R) / 2 + '" y="' + (H - 4) + '" text-anchor="middle">' + esc(o.xl) + '</text>';
     (o.marks || []).forEach(function (m, i) {
       if (m[0] < a || m[0] > z) return;
-      var x = X(m[0]), right = x > W * .6;
-      s += '<line class="ref" style="stroke:var(--tx);stroke-dasharray:' + (i ? '4 4' : 'none') + '" x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + (T - 10) + '" y2="' + (H - B) + '"/><text class="lb" x="' + (x + (right ? -6 : 6)).toFixed(1) + '" y="' + (T - 3 + 15 * i) + '" text-anchor="' + (right ? 'end' : 'start') + '">' + esc(m[1]) + '</text>';
+      var x = X(m[0]), right = x > W * .6, y = T - 3 - 15 * (N - 1 - i);
+      s += '<line class="ref" style="stroke:var(--tx);stroke-dasharray:' + (i ? '4 4' : 'none') + '" x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + (y - 10) + '" y2="' + (H - B) + '"/><text class="lb" x="' + (x + (right ? -6 : 6)).toFixed(1) + '" y="' + y + '" text-anchor="' + (right ? 'end' : 'start') + '">' + esc(m[1]) + '</text>';
     });
     return figure(o, '', W, H, s);
   }

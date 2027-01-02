@@ -20,5 +20,6 @@ exclude:
   - quantmedia-research/README.md
   - quantmedia-research/tests
   - quantmedia-research/hierarchical-risk-parity/README.md
+  - quantmedia-research/monte-carlo-trading/README.md
   - quantmedia-research/vpin-order-flow-toxicity/README.md
   - quantmedia-research/trading-rules/PROTOCOL.md

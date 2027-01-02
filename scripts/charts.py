@@ -165,6 +165,24 @@ def intervals(rows, lo, hi, xl, label, W=860, L=250, RH=36, fmt=None):
     return f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="{esc(label)}">{"".join(s)}</svg>'
 
 
+def curves(xs, series, xl, fx, fy, label, y0, y1, W=860, H=300, names=()):
+    """Up to three lines over a numeric axis, with a read-out of all of them."""
+    L, R, T, B = 48, 16, 12, 44
+    x = lambda v: L + (v - xs[0]) / (xs[-1] - xs[0]) * (W - L - R)
+    y = lambda v: T + (y1 - v) / (y1 - y0) * (H - T - B)
+    s = []
+    for v in ticks(y0, y1):
+        s.append(f'<line class="grid" x1="{L}" x2="{W - R}" y1="{y(v):.1f}" y2="{y(v):.1f}"/><text x="{L - 8}" y="{y(v) + 4:.1f}" text-anchor="end">{fy(v)}</text>')
+    for v in ticks(xs[0], xs[-1], 6):
+        s.append(f'<text x="{x(v):.1f}" y="{H - 24}" text-anchor="middle">{fx(v)}</text>')
+    s.append(f'<text x="{(L + W - R) / 2}" y="{H - 5}" text-anchor="middle">{esc(xl)}</text>')
+    for k, ys in enumerate(series):
+        s.append(f'<path class="l{k + 1}" d="M' + 'L'.join(f'{x(a):.1f} {y(b):.1f}' for a, b in zip(xs, ys)) + '"/>')
+    s.append(f'<line class="cross" y1="{T}" y2="{H - B}"/>')
+    pts = [[round(x(a), 1), round(y(series[0][i]), 1), f'{fx(a)}: ' + ', '.join(f'{names[k]} {ys[i]:.1f}' for k, ys in enumerate(series))] for i, a in enumerate(xs)]
+    return (f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="{esc(label)}" data-points="{esc(json.dumps(pts, separators=(",", ":")))}">{"".join(s)}</svg>')
+
+
 def spark(values, label):
     lo, hi = min(values), max(values)
     span = (hi - lo) or 1

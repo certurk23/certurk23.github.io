@@ -23,6 +23,7 @@ import page_content as PC                 # noqa: E402
 import page_content_examples as PCE       # noqa: E402
 import page_content_experiments as PCX    # noqa: E402
 import page_content_identity as PCI       # noqa: E402
+import page_content_mc as MC              # noqa: E402
 import page_content_reports as PCR        # noqa: E402
 import page_content_rules as RU           # noqa: E402
 import page_content_site as PS            # noqa: E402
@@ -118,7 +119,7 @@ def byline(item):
 
 
 def page(slug, title, description, h1, crumb, body, schema_type='Article', extra_schema=None,
-         noindex=False, show_related=False, scripts=''):
+         noindex=False, show_related=False, scripts='', dataset=None, cite=False):
     item = K.BY_URL.get(chrome.url_of(slug))
     published = item['published'] if item else '2026-08-07'
     modified = item['revised'] if item else published
@@ -128,6 +129,10 @@ def page(slug, title, description, h1, crumb, body, schema_type='Article', extra
 
     trail = [('Home', '/')] + ([crumb] if crumb else [])
     nodes = [main_schema(schema_type, name, description, url, published, modified, extra_schema, card(slug))]
+    if dataset:
+        nodes.append({'@context': 'https://schema.org', '@type': 'Dataset', 'name': dataset['name'], 'description': dataset['description'], 'url': url + '#data', 'creator': AUTHOR_REF, 'publisher': PUBLISHER, 'datePublished': published,
+                      'license': url + '#data', 'isAccessibleForFree': True, 'variableMeasured': dataset['variableMeasured'],
+                      'distribution': [{'@type': 'DataDownload', 'encodingFormat': 'text/csv' if f.endswith('csv') else 'application/json', 'contentUrl': f'{SITE}/{f}'} for f in dataset['files']]})
     if slug == 'index.html':
         nodes.append({'@context': 'https://schema.org', '@type': 'Organization', '@id': SITE + '/#organization', **{k: v for k, v in PUBLISHER.items() if k != '@type'},
                       'description': 'Independent quantitative finance research, calculators and open data.', 'email': 'contact@quantmedia.io', 'founder': AUTHOR_REF, 'sameAs': ['https://github.com/certurk23/certurk23.github.io']})
@@ -146,7 +151,7 @@ def page(slug, title, description, h1, crumb, body, schema_type='Article', extra
     full, split, text = body.partition('<!-- cols -->')
     if not split:
         full, text = ('', body) if slug not in ('index.html', 'papers.html') else (body, '')
-    if research or item and item['kind'] == 'weekly':
+    if research or cite or item and item['kind'] == 'weekly':
         text += records.record(item)
     text += rel
     place = 'home' if slug == 'index.html' else 'tool' if item and item['kind'] == 'tool' else 'article'
@@ -283,7 +288,7 @@ def build_specs():
         f'Original quant finance studies, {K.count("tool")} free calculators and a daily scan of {U} US stocks. Methods are tested against known answers, and errors are published.',
         'Understand the method. Run the numbers.', None,
         PS.home(), schema_type='WebSite')
-    add('tools/embed.html', 'Embed a Free Finance Calculator | QuantMedia', 'Put a free position size, risk of ruin, Kelly, expectancy, CAGR or drawdown calculator on your website. No account, no tracking, attribution optional.', 'Embed a calculator', ('Tools', '/tools/'), embed_page(), schema_type='WebPage')
+    add('tools/embed.html', 'Embed a Free Finance Calculator | QuantMedia', 'Put a free Monte Carlo trading simulator or a position size, ruin, Kelly, expectancy, CAGR or drawdown calculator on your site. No tracking, attribution optional.', 'Embed a calculator', ('Tools', '/tools/'), embed_page(), schema_type='WebPage')
     add('papers.html', 'Quantitative Finance Research Library | QuantMedia',
         'Studies, simulations, research notes, verification reports and explainers on Sharpe ratios, VPIN, risk parity, market breadth and trading costs. With code.',
         'Research library', None, PS.library(), schema_type='CollectionPage',
@@ -328,10 +333,11 @@ def build_specs():
         schema_type='WebPage', noindex=True)
 
     js = lambda *names: '\n'.join(f'<script src="{chrome.asset("assets/" + n)}"></script>' for n in names)
-    add('tools/monte-carlo-trading-simulator.html', 'Monte Carlo Trading Simulator: Free, Runs in Your Browser | QuantMedia',
-        'Simulate 10,000 versions of a trading strategy from win rate or your own trades. Equity bands, drawdown, risk of ruin and losing streaks. Free and private.',
-        'Monte Carlo trading simulator', ('Tools', '/tools/'), sim_page.body().replace('{engine}', chrome.asset('assets/mc-engine.js')), schema_type='WebApplication', show_related=True,
-        scripts=js('qm-math.js', 'mc-engine.js', 'tools.js', 'mc-ui.js'))
+    add('tools/monte-carlo-trading-simulator.html', 'Monte Carlo Trading Simulator – Free Backtest & Risk Tool | QuantMedia',
+        'Free Monte Carlo simulator for trading strategies. Use a win rate or your own trade list (CSV) to see drawdowns, losing streaks and risk of ruin. No upload.',
+        'Monte Carlo Trading Simulator', ('Tools', '/tools/'), sim_page.body().replace('{engine}', chrome.asset('assets/mc-engine.js')), schema_type='WebApplication', show_related=True, cite=True,
+        extra_schema={'name': 'Monte Carlo Trading Simulator', 'featureList': ['Win rate and payoff simulation', 'Bootstrap of a trade list', 'Moving-block bootstrap', 'Trade order permutation', 'CSV import', 'Drawdown, risk of ruin and losing streaks', 'Position size comparison', 'CSV and HTML report'], 'softwareHelp': {'@type': 'CreativeWork', 'url': f'{SITE}/tools/monte-carlo-trading-simulator.html#how-to'}},
+        scripts=js('qm-math.js', 'mc-engine.js', 'mc-text.js', 'tools.js', 'mc-ui.js'))
     for spec in T.TOOL_PAGES + T2.TOOL_PAGES:
         add(spec['slug'], spec['title'], spec['description'], spec['h1'], ('Tools', '/tools/'), spec['body'], schema_type='WebApplication', show_related=True,
             scripts=js('qm-math.js', 'mc-engine.js', 'qm-series.js', 'tools.js', 'tools-more.js') if spec.get('more') else js('qm-math.js', 'tools.js'))
@@ -365,6 +371,9 @@ def build_specs():
     ]:
         add(slug, title, desc, h1, LIB, strip_related(body), show_related=True)
 
+    add('learn/monte-carlo-trading-drawdown-position-sizing.html', 'Monte Carlo Trading Simulation: What 100,000 Paths Reveal | QuantMedia',
+        'Drawdown, ruin and losing streaks for 44 trading scenarios, simulated and exact. Why clustered losses break the usual bootstrap. Data and Python included.',
+        'Monte Carlo Trading Simulation: What 100,000 Paths Reveal About Drawdown, Risk and Position Sizing', LIB, MC.body(), show_related=True, dataset=MC.DATASET)
     for slug, title, desc, h1, body in [
         ('technical-analysis-vs-random-entry', 'Does Technical Analysis Beat Random Entry? 12 Rules Tested', 'Twelve trading rules against 1,000 random versions of each on 49 US industries, 2000 to 2026. None beat chance after correction. Method, code and data.', 'Does technical analysis beat random entry?', RU.random_body()),
         ('does-rsi-still-work', 'Does RSI Still Work in US Stocks? Tested 1970 to 2026', 'Buying RSI below 30 added +0.7% a year since 2000, interval -1.7% to +2.8%, and lost money before. 49 industries, no survivorship bias, code included.', 'Does RSI still work in US stocks?', RU.rsi_body()),
@@ -407,7 +416,7 @@ def build_specs():
 
 
 # ---- calculators for other people's pages --------------------------------------
-EMBEDS = ('position-size-calculator', 'risk-of-ruin-calculator', 'kelly-criterion-calculator', 'trading-expectancy-calculator', 'cagr-calculator', 'drawdown-recovery-calculator')
+EMBEDS = ('monte-carlo-trading-simulator', 'position-size-calculator', 'risk-of-ruin-calculator', 'kelly-criterion-calculator', 'trading-expectancy-calculator', 'cagr-calculator', 'drawdown-recovery-calculator')
 
 
 def embed_page():
@@ -432,10 +441,12 @@ def embed_page():
 def write_embeds():
     """The calculator block of each tool page, in a bare document."""
     specs = {s['slug'][6:-5]: s for s in T.TOOL_PAGES + T2.TOOL_PAGES}
+    specs['monte-carlo-trading-simulator'] = dict(body=sim_page.body().replace('{engine}', chrome.asset('assets/mc-engine.js')))
     for s in EMBEDS:
         spec, i = specs[s], K.BY_URL[f'/tools/{s}.html']
-        block = re.search(r'<div class="q-tool">.*?(?=\n  <p class="q-note">Everything)', spec['body'], re.S).group(0)
-        files = ['qm-math.js', 'mc-engine.js', 'qm-series.js', 'site.js', 'tools.js', 'tools-more.js'] if spec.get('more') else ['qm-math.js', 'site.js', 'tools.js']
+        block = re.search(r'<div class="q-tool[ "].*?(?=\n  <p class="q-note">Everything)', spec['body'], re.S).group(0)
+        block = re.sub(r'href="(#[a-z]|/assets/)', lambda m: f'target="_blank" rel="noopener" href="{SITE}' + (i['url'] if m.group(1)[0] == '#' else '') + m.group(1), block)
+        files = ['qm-math.js', 'mc-engine.js', 'mc-text.js', 'site.js', 'tools.js', 'mc-ui.js'] if s.startswith('monte') else ['qm-math.js', 'mc-engine.js', 'qm-series.js', 'site.js', 'tools.js', 'tools-more.js'] if spec.get('more') else ['qm-math.js', 'site.js', 'tools.js']
         js = ''.join(f'<script src="{chrome.asset("assets/" + n)}"></script>\n' for n in files)
         put(f'embed/{s}.html', f'''<!DOCTYPE html>
 <html lang="en" data-theme="light" class="js">

@@ -684,7 +684,7 @@ def check_links():
                 rel += '/index.html'
             if not os.path.isfile(os.path.join(ROOT, rel)):
                 err(f'{name}: broken link {u}')
-            elif frag and rel.endswith('.html') and frag not in anchors(rel):
+            elif frag and '=' not in frag and rel.endswith('.html') and frag not in anchors(rel):      # key=value is a calculator scenario
                 err(f'{name}: link {u} points to a section that does not exist')
 
 
@@ -790,7 +790,7 @@ def check_test_counts():
     files = {'vpin-order-flow-toxicity': 'vpin', 'hierarchical-risk-parity': 'hrp', 'spread-decomposition': 'spreads',
              'psr-moment-uncertainty': 'psr_uncertainty', 'vpin-classifier-sensitivity': 'vpin_sensitivity',
              'hrp-drift-anatomy': 'hrp_drift', 'dsr-trials': 'dsr_trials', 'degenerate-inputs': 'degenerate_inputs',
-             'breadth-predictive-test': 'breadth_predictive', 'breadth-history-note': 'breadth_note', 'trading-rules': 'trading_rules'}
+             'breadth-predictive-test': 'breadth_predictive', 'breadth-history-note': 'breadth_note', 'trading-rules': 'trading_rules', 'monte-carlo-trading': 'monte_carlo_trading'}
     for pkg, n in K.packages().items():
         if not n:
             continue

@@ -40,6 +40,7 @@ def evidence(i):
 # One plate per piece, drawn by make_art.py. The text describes the picture; it is
 # an illustration, never a result.
 ART = {
+    '/learn/monte-carlo-trading-drawdown-position-sizing.html': ('monte-carlo', 'Lines falling through a triangle of pins into a heap, one of them in green'),
     '/learn/technical-analysis-vs-random-entry.html': ('random-entry', 'Rows of the same bar pattern, each slid sideways by a different amount, one row in white'),
     '/learn/does-rsi-still-work.html': ('rsi-swing', 'A pendulum drawn at many points of its swing, the two ends in green'),
     '/learn/moving-average-crossover-failure-rate.html': ('crossover', 'A green line winding around a white one, each crossing marked with a ring'),
@@ -130,7 +131,7 @@ def audit_counts():
 def home():
     wrong, published = audit_counts()
     tests = sum(K.packages().values())
-    research = [K.BY_URL[u] for u in ('/learn/technical-analysis-vs-random-entry.html', '/learn/does-rsi-still-work.html', '/learn/moving-average-crossover-failure-rate.html', '/learn/does-signal-breadth-predict-returns.html')]
+    research = [K.BY_URL[u] for u in ('/learn/technical-analysis-vs-random-entry.html', '/learn/monte-carlo-trading-drawdown-position-sizing.html', '/learn/does-rsi-still-work.html', '/learn/does-signal-breadth-predict-returns.html')]
     kinds = ''.join(f'<li class="k-{k}">{icons.kind(k)}<a href="/papers.html#{k}">{K.KINDS[k][0]}</a><span>{K.count(k)} published. {K.KINDS[k][1]}</span></li>' for k in K.RESEARCH)
     return f'''
   <section class="q-hero"><div>
@@ -522,7 +523,7 @@ def about():
 
   <h2 id="timeline">What has happened so far</h2>
 ''' + table(['When', 'What'], [
-        ('January 2027', f'Published the <a href="/learn/does-signal-breadth-predict-returns.html">pre-registered breadth study</a>. Found that {wrong} of {published} daily readings had used the wrong prices, repaired the pipeline and marked each one. Corrected the Sharpe ratio code in the <a href="/paper-probabilistic-sharpe-ratio.html">PSR note</a>. Added six calculators. Google AdSense approved the site. Added the <a href="/tools/monte-carlo-trading-simulator.html">trading simulator</a>, ten more calculators and three <a href="/learn/technical-analysis-vs-random-entry.html">studies of trading rules</a>'),
+        ('January 2027', f'Published the <a href="/learn/does-signal-breadth-predict-returns.html">pre-registered breadth study</a>. Found that {wrong} of {published} daily readings had used the wrong prices, repaired the pipeline and marked each one. Corrected the Sharpe ratio code in the <a href="/paper-probabilistic-sharpe-ratio.html">PSR note</a>. Added six calculators. Google AdSense approved the site. Added the <a href="/tools/monte-carlo-trading-simulator.html">trading simulator</a>, ten more calculators and three <a href="/learn/technical-analysis-vs-random-entry.html">studies of trading rules</a> and a <a href="/learn/monte-carlo-trading-drawdown-position-sizing.html">simulation study of drawdown and position size</a>'),
         ('September 2026', 'Narrowed the site to methods that can be checked. Removed the news, currency and cryptocurrency pages and retired six papers. Published the <a href="/reports/">verification reports</a> and seven notes'),
         ('August 2026', 'Released the VPIN and Hierarchical Risk Parity code with tests. Started publishing Signal Breadth and Sector Confluence on 17 August'),
         ('April to August 2026', 'The daily job failed unnoticed from 14 April because of a configuration error, and was repaired in August. The site now shows how old its data is'),
@@ -567,7 +568,7 @@ PRIVACY = '''
   <h2>Who is responsible</h2>
   <p>Cemil Ertürk operates quantmedia.io and is responsible for the data described here. Contact: <a href="mailto:contact@quantmedia.io">contact@quantmedia.io</a>.</p>
   <h2>Analytics</h2>
-  <p>The site uses Google Analytics 4 to see which pages are read. It processes your approximate location, browser, device type, the pages you open, the page you came from, and a few events: that a calculator or simulation was run, that the signal table was filtered, that the site search was used, or that a file, chart, citation, code example or link was downloaded or copied. What you type is never included: no calculator inputs, no uploaded files and no search words. Google Analytics 4 does not store IP addresses.</p>
+  <p>The site uses Google Analytics 4 to see which pages are read. It processes your approximate location, browser, device type, the pages you open, the page you came from, and a few events: that a calculator was used, that a simulation was started, finished or cancelled and with which method, that a trade file was opened, that the signal table was filtered, that the site search was used, or that a file, chart, report, citation, code example or link was downloaded or copied. What you type is never included: no calculator inputs, no trades, no file names and no search words. Google Analytics 4 does not store IP addresses.</p>
   <p>If you are in the European Economic Area, the United Kingdom, Switzerland or Türkiye, analytics and advertising storage is switched off by default through Google&rsquo;s Consent Mode. Google then receives signals without cookies, which it uses for aggregate estimates. Elsewhere, analytics cookies are used. Anyone can block them in the browser or with <a href="https://tools.google.com/dlpage/gaoptout" rel="noopener">Google&rsquo;s opt-out add-on</a>. Google describes its processing in its <a href="https://policies.google.com/privacy" rel="noopener">privacy policy</a>.</p>
   <h2>Advertising</h2>
   <p>Google AdSense approved this site in January 2027. The AdSense script loads on some pages, and those pages can show ads served by Google and its partners. Ads are labelled, and nobody pays for a place in our research or data.</p>

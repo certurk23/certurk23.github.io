@@ -57,6 +57,10 @@ ITEMS = [
        'The pre-registration. What a young series supports, how long a real test takes, and the protocol fixed in advance.',
        '2026-09-15', '2027-01-01', topics=('breadth', 'statistics', 'signals'), code='breadth-history-note', tests=4),
     # --- experiments ---
+    _i('experiment', '/learn/monte-carlo-trading-drawdown-position-sizing.html',
+       'Monte Carlo trading simulation: what 100,000 paths reveal about drawdown, risk and position sizing',
+       'The same edge, 44 settings, exact answers beside every simulation. Drawing trades one by one misses more than half of the danger when losses cluster.',
+       '2027-01-02', topics=('risk', 'sizing', 'overfitting', 'statistics'), code='monte-carlo-trading', tests=9),
     _i('experiment', '/learn/signal-anatomy-30-checks.html',
        'What 30 technical signals really measure',
        'Our own stock score, taken apart on 17,184 stock-days. The 30 checks act like about nine, and two are the same test.',
@@ -219,7 +223,7 @@ ITEMS = [
        'Breadth indicators compared, and what daily signals are worth.', '2027-01-02', topics=('breadth', 'signals')),
     # --- site ---
     _i('site', '/reproducibility.html', 'Reproducibility', 'Code, commands and expected output for each method.', '2026-08-08', '2027-01-02'),
-    _i('site', '/tools/embed.html', 'Embed a calculator', 'Six calculators for your own page, free and without tracking.', '2027-01-02'),
+    _i('site', '/tools/embed.html', 'Embed a calculator', 'The trading simulator and other calculators for your own page, free and without tracking.', '2027-01-02'),
     _i('site', '/methodology.html', 'Methodology', 'How the daily scan works, what the data is, and what the site does not do.', '2026-08-07', '2027-01-01'),
     _i('site', '/editorial-policy.html', 'Editorial policy', 'Corrections, funding, sources and the use of AI tools.', '2026-08-16', '2027-01-02'),
     _i('site', '/about.html', 'About QuantMedia', 'What the site is, who runs it and what has gone wrong so far.', '2026-08-07', '2027-01-02'),

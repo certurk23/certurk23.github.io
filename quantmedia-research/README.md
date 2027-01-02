@@ -38,6 +38,7 @@ workflow runs it alongside the implementation tests and calculator checks.
 | [`dsr-trials/`](dsr-trials/) | [DSR: false positives and power](https://quantmedia.io/learn/dsr-trials-experiment.html) | Reproducible (tolerance tests) | 5 |
 | [`degenerate-inputs/`](degenerate-inputs/) | [Degenerate inputs](https://quantmedia.io/learn/degenerate-inputs.html) | Reproducible | 5 |
 | [`breadth-history-note/`](breadth-history-note/) | [Signal Breadth: twenty days](https://quantmedia.io/learn/signal-breadth-twenty-days.html) | Reads live data; invariants tested | 4 |
+| [`monte-carlo-trading/`](monte-carlo-trading/) | [Monte Carlo trading simulation](https://quantmedia.io/learn/monte-carlo-trading-drawdown-position-sizing.html) | Reproducible | 9 |
 
 The Probabilistic Sharpe Ratio is published as an
 [interactive calculator](https://quantmedia.io/tools/probabilistic-sharpe-ratio-calculator.html)
@@ -66,6 +67,7 @@ python tests/test_hrp_drift.py  # 6 tests
 python tests/test_dsr_trials.py  # 5 tests
 python tests/test_degenerate_inputs.py  # 5 tests
 python tests/test_breadth_note.py  # 4 tests
+python tests/test_monte_carlo_trading.py  # 9 tests
 ```
 
 Python 3.9+. Dependencies: numpy, pandas, scipy.

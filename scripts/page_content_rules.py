@@ -176,7 +176,7 @@ def crossover_body():
 
   <h2>What to do with this</h2>
   <ul>
-    <li><strong>Expect losing runs.</strong> At a failure rate of {share(f1['failed'])}, a run of eight losses or more turns up in about a third of all stretches of 100 trades. The <a href="/tools/position-size-calculator.html">position size calculator</a> gives the exact chance, and the <a href="/tools/monte-carlo-trading-simulator.html">simulator</a> shows what it does to an account.</li>
+    <li><strong>Expect losing runs.</strong> At a failure rate of {share(f1['failed'])}, a run of eight losses or more turns up in about a third of all stretches of 100 trades. The <a href="/tools/position-size-calculator.html">position size calculator</a> gives the exact chance, and the <a href="/tools/monte-carlo-trading-simulator.html">Monte Carlo trading simulator</a> shows what it does to an account.</li>
     <li><strong>Do not judge a rule by its hit rate.</strong> Combine it with the size of wins and losses: that is <a href="/tools/trading-expectancy-calculator.html">expectancy</a>.</li>
     <li><strong>Compare with the same exposure.</strong> A rule that is invested two thirds of the time in a rising market will look profitable without any skill.</li>
   </ul>

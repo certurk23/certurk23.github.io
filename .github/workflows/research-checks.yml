@@ -45,6 +45,7 @@ jobs:
         run: |
           node scripts/test_tools.js
           node scripts/test_mc.js
+          node scripts/test_mc_reference.js
           node scripts/test_series.js
           node scripts/test_psr.js
 

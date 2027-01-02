@@ -244,24 +244,68 @@ const settled = p => p.waitForFunction(() => [...document.fonts].some(f => /Plex
     for (const n of await p.locator('[data-private]').evaluateAll(es => es.map(e => e.name))) assert.ok(!link.includes(n + '='), n + ' is private and in the link');
     await q.close(); await p.close();
   }));
-  await check('Monte Carlo simulator: exact figures, same seed, cancel, files, downloads, private links', async () => {
-    const p = await open('/tools/monte-carlo-trading-simulator.html'), tile = i => p.locator('.q-out .q-tile .v').nth(i).innerText(), done = () => p.waitForFunction(() => /^Done/.test(document.getElementById('mcSay').textContent) && !document.querySelector('.q-out.stale'));
-    await done(); const ex = (await text(p, 'main')).split('Worked example').pop();
+  // --- the simulator
+  const SIM = '/tools/monte-carlo-trading-simulator.html', HASH = o => '#' + new URLSearchParams({ mode: 'parametric', win: '50', avgwin: '1', avgloss: '1', risk: '10', cost: '0', ruin: '75', n: '10', sims: '20000', seed: '42', sizes: '1', ...o });
+  const simDone = p => p.waitForFunction(() => /^Done/.test(document.getElementById('mcSay').textContent) && !document.querySelector('.q-out.stale') && document.querySelector('.q-out').getAttribute('aria-busy') === 'false');
+  const simState = p => p.evaluate(() => ({ n: document.querySelector('[name=n]').value, win: document.querySelector('[name=win]').value, mode: document.querySelector('[name=mode]').value, capital: document.querySelector('[name=capital]').value, read: document.querySelector('.q-read').textContent, hash: location.hash, assume: document.getElementById('mcAssume').textContent, rows: document.querySelector('[data-part=sizes] tbody').rows.length }));
+  await check('simulator: exact figures, same seed, cancel, files, downloads', async () => {
+    const p = await open(SIM), tile = i => p.locator('.q-out .q-tile .v').nth(i).innerText();
+    await simDone(p); const ex = (await text(p, 'main')).split('Worked example, with exact').pop();
     assert.ok(Math.abs(parseFloat(await tile(1)) - parseFloat(ex.match(/wins\s+= ([\d.]+)%/)[1])) < 1.6, 'share below the start'); assert.ok(Math.abs(parseFloat(await tile(2)) - parseFloat(ex.match(/losing half\s+= ([\d.]+)%/)[1])) < 0.35, 'ruin');
     const med = parseFloat((await tile(0)).replace(/,/g, '')), want = parseFloat(ex.match(/= ([\d,]+)\nmean/)[1].replace(/,/g, '')); assert.ok(Math.abs(med / want - 1) < 0.06, med + ' vs ' + want);
-    const first = await text(p, '.q-read'); assert.match(await text(p, '#mc-more'), /Ruin, exact/i);
-    await p.fill('[name=seed]', '43'); assert.match(await text(p, '#mcSay'), /Run again/); await p.locator('#mcRun').click(); await done(); assert.notEqual(await text(p, '.q-read'), first);
-    await p.fill('[name=seed]', '42'); await p.locator('#mcRun').click(); await done(); assert.equal(await text(p, '.q-read'), first, 'same seed, same result');
-    await p.fill('[name=capital]', '987654'); await p.fill('[name=n]', '1000'); await p.fill('[name=sims]', '100000'); await p.locator('#mcRun').click(); await p.locator('#mcStop').click(); assert.match(await text(p, '#mcSay'), /Cancelled/);
-    await p.fill('[name=sims]', '2000'); await p.locator('#mcRun').click(); await done();
-    await p.locator('#mcLink').click(); await p.locator('#mcLink[data-url]').waitFor(); const link = await p.locator('#mcLink').getAttribute('data-url'); assert.match(link, /n=1000/); assert.doesNotMatch(link, /987654|capital|trades=/);
-    for (const mode of ['bootstrap', 'block', 'shuffle']) { await p.selectOption('[name=mode]', mode); await p.locator('#mcRun').click(); await done(); assert.doesNotMatch(await text(p, '.q-out'), /NaN|undefined|Infinity/); }
-    assert.match(await text(p, '.q-read'), /cannot change where they end/);
-    await p.locator('input[type=file]').setInputFiles({ name: 't.csv', mimeType: 'text/csv', buffer: Buffer.from('date,profit,fee\n2026-01-02,120,1\n2026-01-03,-80,1\n2026-01-04,60,1\n') }); await p.waitForFunction(() => /^3 trades read from "profit"/.test(document.getElementById('mcRead').textContent));
+    const first = await text(p, '.q-out'); assert.match(await text(p, '#mc-more'), /Touch ruin, exact/i);
+    await p.fill('[name=seed]', '43'); assert.match(await text(p, '#mcSay'), /Run again/); await p.locator('#mcRun').click(); await simDone(p); assert.notEqual(await text(p, '.q-out'), first);
+    await p.fill('[name=seed]', '42'); await p.locator('#mcRun').click(); await simDone(p); assert.equal(await text(p, '.q-out'), first, 'same seed, same result');
+    await p.fill('[name=n]', '1000'); await p.fill('[name=sims]', '100000'); await p.locator('#mcRun').click(); await p.locator('#mcStop').click(); assert.match(await text(p, '#mcSay'), /Cancelled/); assert.ok(await p.locator('#mcRun').isVisible());
+    await p.fill('[name=sims]', '2000'); await p.locator('#mcRun').click(); await simDone(p);
+    for (const mode of ['bootstrap', 'block', 'shuffle']) { await p.selectOption('[name=mode]', mode); await simDone(p); assert.doesNotMatch(await text(p, '.q-out') + await p.locator('#mc-more').textContent(), /NaN|undefined|Infinity/); }
+    assert.match(await text(p, '.q-read'), /order cannot change/);
+    await p.locator('input[type=file]').setInputFiles({ name: 't.csv', mimeType: 'text/csv', buffer: Buffer.from('date,profit,fee\n2026-01-02,120,1\n2026-01-03,-80,1\n2026-01-04,60,1\n') }); await p.waitForFunction(() => /^3 trades read from "profit"/.test(document.getElementById('mcRead').textContent)); assert.equal(await p.inputValue('[name=example]'), 'own');
     await p.locator('input[type=file]').setInputFiles({ name: 'bad.csv', mimeType: 'text/csv', buffer: Buffer.from('profit\n1\noops\n3\n') }); await p.waitForFunction(() => /line 3 \("oops"\)/.test(document.getElementById('f-trades-err').textContent)); assert.ok(!(await p.locator('.q-res').isVisible()));
-    await p.locator('button[type=reset]').click(); await done();
-    const [d] = await Promise.all([p.waitForEvent('download'), p.locator('#mcCsv').click()]), csv = fs.readFileSync(await d.path(), 'utf8'); assert.match(csv, /^# Hypothetical simulation/); assert.match(csv, /\ntrade,p05,p25,median,p75,p95\n0,10000,/); assert.doesNotMatch(csv, /NaN|undefined/);
-    const [g] = await Promise.all([p.waitForEvent('download'), p.locator('#mcFan .q-save').click()]), png = fs.readFileSync(await g.path()); assert.equal(png.toString('latin1', 1, 4), 'PNG'); assert.ok(png.length > 20000); await p.close();
+    await p.locator('button[type=reset]').click(); await simDone(p);
+    const get = async s => { const [d] = await Promise.all([p.waitForEvent('download'), p.locator(s).click()]); return [d.suggestedFilename(), fs.readFileSync(await d.path())]; };
+    const csv = (await get('#mcCsv'))[1].toString(); assert.match(csv, /^# Hypothetical simulation/); assert.match(csv, /\ntrade,p05,p25,median,p75,p95\n0,10000,/); assert.match(csv, /\npercentile,final_value,max_drawdown\n1,/); assert.doesNotMatch(csv, /NaN|undefined/);
+    const [name, html] = await get('#mcReport'); assert.match(name, /\.html$/); assert.match(html.toString(), /Hypothetical\.<\/strong>/); assert.match(html.toString(), /<svg/); assert.match(html.toString(), /random seed 42/); assert.doesNotMatch(html.toString(), /NaN|undefined|<script|data-points/);
+    const png = (await get('#mcFan .q-save'))[1]; assert.equal(png.toString('latin1', 1, 4), 'PNG'); assert.ok(png.length > 20000);
+    const sample = await p.request.get(base + '/assets/examples/trades-example.csv'); assert.match(await sample.text(), /^trade,return_pct\n1,/); await p.close();
+  });
+  await check('simulator links: the same tab, a new tab, reload, back and forward', async () => {
+    const p = await open(SIM + HASH({})); await simDone(p); let a = await simState(p); assert.equal(a.n, '10'); assert.equal(a.hash, '', 'the address is cleaned'); const ten = a.read;
+    await p.goto(base + SIM + HASH({ n: '20', win: '60' })); await p.waitForFunction(() => document.querySelector('[name=n]').value === '20'); await simDone(p); a = await simState(p);      // same document: no page load
+    assert.deepEqual([a.n, a.win, a.hash, a.rows], ['20', '60', '', 1]); assert.match(a.assume, /Trades per path: 20/); assert.match(a.read, /20 trades/); assert.notEqual(a.read, ten);
+    await p.goto(base + SIM + HASH({ mode: 'shuffle', example: 'clustered', sims: '5000' })); await p.waitForFunction(() => document.querySelector('[name=mode]').value === 'shuffle'); await simDone(p); a = await simState(p); assert.match(a.read, /9,510/); assert.match(a.assume, /permutation/); assert.ok(!(await p.locator('[name=win]').isVisible()));
+    await p.goBack(); await p.waitForFunction(() => document.querySelector('[name=n]').value === '20' && document.querySelector('[name=mode]').value === 'parametric'); await simDone(p); assert.match((await simState(p)).assume, /Trades per path: 20/);
+    await p.goBack(); await p.waitForFunction(() => document.querySelector('[name=n]').value === '10'); await simDone(p); assert.equal((await simState(p)).read, ten, 'back shows the first scenario again');
+    await p.goForward(); await p.waitForFunction(() => document.querySelector('[name=n]').value === '20'); await simDone(p);
+    await p.reload(); await simDone(p); assert.equal((await simState(p)).n, '20', 'a reload keeps the scenario');
+    await p.evaluate(() => { location.hash = '#methods'; }); await p.waitForTimeout(150); await p.fill('[name=n]', '33'); await p.goBack(); await p.waitForTimeout(250); assert.equal((await simState(p)).n, '33', 'a section link must not reset the form');
+    for (const n of ['11', '12', '13', '14']) await p.evaluate(h => { location.hash = h; }, HASH({ n, sims: '100000' }).slice(1));                // four links before any can finish
+    await p.waitForFunction(() => document.querySelector('[name=n]').value === '14'); await simDone(p); a = await simState(p); assert.match(a.assume, /Trades per path: 14/); assert.match(a.read, /14 trades/); await p.close();
+  });
+  await check('simulator links: nothing private goes out or comes in, bad values are refused', async () => {
+    const p = await open(SIM + '#mode=parametric&win=55&capital=987654&trades=1+2&n=abc&seed=-5&sizes=1+2&evil=%3Cimg%3E'); await simDone(p); let a = await simState(p);
+    assert.deepEqual([a.win, a.capital, a.n], ['55', '10000', '200']); assert.match(await text(p, '#mcNote'), /could not be used/); assert.doesNotMatch(JSON.stringify(await p.evaluate(() => history.state)), /987654|trades|evil/);
+    await p.fill('[name=capital]', '987654'); await p.locator('#mcLink').click(); await p.locator('#mcLink[data-url]').waitFor(); let link = await p.locator('#mcLink').getAttribute('data-url'); assert.match(link, /win=55/); assert.doesNotMatch(link, /987654|capital|trades/); assert.equal(new URL(p.url()).hash, '');
+    await p.selectOption('[name=mode]', 'bootstrap'); await simDone(p); await p.locator('#mcLink').click(); link = await p.locator('#mcLink').getAttribute('data-url'); assert.match(link, /example=forty/); assert.doesNotMatch(link, /trades=/);
+    await p.fill('[name=trades]', '1.2345 -6.789 3'); await p.locator('#mcLink').evaluate(b => b.removeAttribute('data-url')); await p.locator('#mcLink').click(); assert.match(await text(p, '#mcNote'), /never put in a link/); assert.equal(await p.locator('#mcLink').getAttribute('data-url'), null); await p.close();
+  });
+  await check('simulator: small chances, certain outcomes and wording on the page', async () => {
+    const p = await open(SIM + HASH({ win: '99.9', risk: '1', n: '50', ruin: '50', sims: '100000' })); await simDone(p); let all = await text(p, '.q-out') + await p.locator('#mc-more').textContent();
+    const bits = await p.evaluate(() => [...document.querySelectorAll('.q-out *,#mc-more *')].filter(e => !e.children.length && !e.closest('svg')).map(e => e.textContent)); assert.deepEqual(bits.filter(x => /(^|[^\d.])0\.0+%/.test(x)), [], 'a rounded zero'); assert.doesNotMatch(all, /Reorder|every order/); assert.match(all, /0 of 100,000/); assert.match(all, /impossible with these inputs/);
+    await p.goto(base + SIM + HASH({ win: '100', n: '1' })); await p.waitForFunction(() => document.querySelector('[name=win]').value === '100'); await simDone(p); assert.match(await text(p, '.q-read'), /Every trade wins, so nothing here is random.*after 1 trade\./);
+    await p.goto(base + SIM + HASH({})); await p.waitForFunction(() => document.querySelector('[name=win]').value === '50'); await simDone(p); assert.match(await text(p, '.q-read'), /exactly there/); const tiles = await p.locator('.q-out .q-tile .v').allInnerTexts(), why = await p.locator('#mcWhy').textContent(); assert.equal(tiles[0], '9,510'); assert.ok(why.includes(tiles[1]) && why.includes(tiles[2]) && why.includes('27.1%')); await p.close();
+  });
+  await check('simulator on phones: started from the first screen, bar with the tool only, no sideways scrolling', async () => {
+    for (const [width, height] of [[320, 568], [360, 640], [390, 844], [430, 932]]) {
+      const m = await context({ viewport: { width, height }, isMobile: true, hasTouch: true }, width === 360 ? 'light' : 'dark'), p = await m.newPage(); await p.goto(base + SIM); await settled(p); await simDone(p); await p.waitForTimeout(150);
+      const first = await p.evaluate(() => ['#mcRun', '#mcRun2'].some(s => { const r = document.querySelector(s).getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; })); assert.ok(first, 'no run button on the first screen at ' + width);
+      assert.ok(await p.evaluate(() => document.querySelector('#mcRun').getBoundingClientRect().top + scrollY) < 800);
+      await p.locator('.q-adv summary').tap(); await p.fill('[name=sims]', '3000'); await p.evaluate(() => { const b = document.querySelector('#mcDock.on #mcRun2') || document.querySelector('#mcRun'); b.click(); }); await simDone(p); await p.waitForFunction(() => { const r = document.querySelector('.q-out .q-tile .v').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; }, null, { timeout: 4000 });
+      await p.locator('#mcJump.back').waitFor(); assert.match(await text(p, '#mcJump'), /Edit inputs/); await p.locator('#mcJump').tap(); await p.waitForFunction(() => Math.abs(document.querySelector('#simulator').getBoundingClientRect().top) < 120, null, { timeout: 4000 });
+      for (const s of await p.locator('#mc-more summary').all()) await s.click(); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), 'wider than ' + width);
+      assert.ok(await p.evaluate(() => [...document.querySelectorAll('.q-cards')].every(t => t.scrollWidth <= t.parentElement.clientWidth + 1)), 'a table is cut at ' + width);
+      await p.locator('#methods').scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, 900)); await p.waitForTimeout(300); assert.ok(!(await p.locator('#mcDock').isVisible()), 'the bar must leave with the tool'); await m.close();
+    }
   });
   await check('charts on research pages can be saved as images', async () => {
     const p = await open('/indices/signal-breadth.html'); const [d] = await Promise.all([p.waitForEvent('download'), p.locator('.q-save').first().click()]);

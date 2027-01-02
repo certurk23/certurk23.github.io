@@ -10,6 +10,9 @@ MONTHS = 'January February March April May June July August September October No
 
 # Facts that are not in the catalog. Every one can be found in the page or its package.
 FACTS = {
+    '/learn/monte-carlo-trading-drawdown-position-sizing.html': dict(
+        q='How do win rate, payoff, costs, size, time and the order of trades change the risk of a trading account with a known edge?', data='Synthetic trades and accounts. No market data',
+        sample='44 scenarios of 100,000 paths, two lists of ten trades, 30 clustered histories of 1,000 trades', run='2 January 2027, seed 20270102, numpy 2.4.6', limit='Simple models of wins, losses and clustering. Not evidence about any market'),
     '/learn/does-rsi-still-work.html': dict(
         q='Does buying US industries on an oversold RSI beat holding the same exposure all the time?', data='49 US industry portfolios, daily, CRSP via the Kenneth R. French Data Library. No survivorship bias',
         sample='6,748 trading days, 3 January 2000 to 30 October 2026 (test); 7,582 days from 1970 (development)', run='2 January 2027', limit='Industry portfolios, not single stocks. Two settings of one indicator'),
@@ -71,6 +74,6 @@ def record(i):
     <div class="qm-cite"><h3 id="cite">How to cite</h3>
       <pre class="plain" id="cite-text">{html.escape(citation(i))}</pre>
       <pre id="cite-bib">{html.escape(bibtex(i))}</pre>
-      <div class="q-btns"><button class="q-btn alt" type="button" data-copy="cite-text" data-track="citation_copy">Copy citation</button><button class="q-btn alt" type="button" data-copy="cite-bib" data-track="citation_copy">Copy BibTeX</button></div>
+      <div class="q-btns"><button class="q-btn alt" type="button" data-copy="cite-text" data-track="research_citation_copied">Copy citation</button><button class="q-btn alt" type="button" data-copy="cite-bib" data-track="research_citation_copied">Copy BibTeX</button></div>
     </div>
   </section>'''

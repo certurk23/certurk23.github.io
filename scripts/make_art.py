@@ -419,7 +419,30 @@ def shifted(p):
                     p.fill([(base, y), (base + w, y), (base + w, y + h * .72), (base, y + h * .72)], WH, 1 if r == 3 else .17 + .1 * ((r * 7) % 3))
 
 
+def galton(p):
+    """Balls falling through a field of pins: one path is drawn, the heap is all of them."""
+    rng, n, dx, dy, x0, y0 = np.random.default_rng(31), 15, 52, 27, 640, 40
+    for r in range(n):
+        for k in range(r + 1):
+            p.dot(x0 + (k - r / 2) * dx, y0 + r * dy, 4.2, INK, .62)
+    for t in range(46):
+        k, xs, ys = 0, [x0], [y0 - 26]
+        for r in range(n):
+            k += rng.random() < .5
+            xs.append(x0 + (k - (r + 1) / 2) * dx)
+            ys.append(y0 + (r + .5) * dy)
+        xs.append(xs[-1])
+        ys.append(y0 + n * dy + 12)
+        p.line(xs, ys, LEAF if t == 45 else INK, 1 if t == 45 else .17, 4 if t == 45 else 1.1)
+    for k in range(n + 1):
+        h = 232 * math.comb(n, k) / math.comb(n, n // 2)
+        x = x0 + (k - n / 2) * dx
+        for i in range(int(h // 9) + 1):
+            p.line([x - 20, x + 20], [690 - 9 * i, 690 - 9 * i], LEAF if abs(k - n / 2) > 3.2 else INK, .9 if abs(k - n / 2) > 3.2 else .6, 3.4)
+
+
 ART = {
+    'monte-carlo': (galton, 'paper'),
     'rsi-swing': (pendulum, 'paper'), 'crossover': braid, 'random-entry': (shifted, 'emerald'),
     'breadth-predict': breadth_predict, 'breadth-twenty': (breadth_twenty, 'paper'), 'signal-anatomy': signal_anatomy, 'dsr-trials': (dsr_trials, 'emerald'),
     'psr-uncertainty': (psr_uncertainty, 'paper'), 'hrp-drift': hrp_drift, 'vpin-noise': vpin_noise, 'degenerate': (degenerate, 'paper'), 'verify': (verify, 'emerald'),

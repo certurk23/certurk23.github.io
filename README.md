@@ -28,8 +28,9 @@ registration.
 | Pre-registered test of Signal Breadth | `quantmedia-research/breadth-predictive-test/` | 7 |
 | The pre-registration itself | `quantmedia-research/breadth-history-note/` | 4 |
 | Trading rules on 49 US industries: RSI, crossovers, random entry | `quantmedia-research/trading-rules/` | 11, and a second calculation |
+| Monte Carlo trading study: drawdown, size, clustered losses | `quantmedia-research/monte-carlo-trading/` | 9, against exact answers |
 | The 30 checks, one by one | `quantmedia-research/signal-anatomy/` | checks itself on every stock-day |
-| Monte Carlo trading simulator | `assets/mc-engine.js`, `assets/mc-ui.js` | 23, against full enumeration |
+| Monte Carlo trading simulator | `assets/mc-engine.js`, `mc-text.js`, `mc-ui.js` | 23 + 12, against full enumeration, and in a browser |
 | Seventeen calculators | `assets/qm-math.js`, `assets/qm-series.js`, `assets/tools.js`, `assets/tools-more.js` | 17 + 20 + 12, and in a browser |
 
 Everything that went wrong is listed in the
@@ -103,6 +104,7 @@ python scripts/test_scan.py            # scan stage on synthetic prices
 node scripts/test_tools.js             # calculators against reference values
 node scripts/test_psr.js
 node scripts/test_mc.js                 # simulator against every possible outcome of small cases
+node scripts/test_mc_reference.js       # the published reference case, and what the page says about results
 node scripts/test_series.js             # ruin, Kelly, correlation, overfitting, portfolios
 python scripts/check_py311.py           # GitHub runs 3.11: finds what a newer local Python hides
 python scripts/weekly.py --check        # weekly reports match the data and were approved
